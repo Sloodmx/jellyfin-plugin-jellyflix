@@ -274,6 +274,10 @@
                             <input id="PauseScreenDelay" name="PauseScreenDelay" type="number" is="emby-input" min="2" max="60" label="Pause screen delay (seconds)" />
                             <div class="fieldDescription">How long the video stays paused before the pause screen appears.</div>
                         </div>
+                        <div class="selectContainer">
+                            <select is="emby-select" id="DefaultAudio" name="DefaultAudio" label="Default audio version"><option value="">Automatic (Jellyfin language settings)</option><option value="VFQ">Quebec French (VFQ)</option><option value="VFF">France French (VFF)</option><option value="VO">Original version</option></select>
+                            <div class="fieldDescription">For users who have not chosen one. Everyone can change theirs in the profile menu, Language and playback. Applies to every device.</div>
+                        </div>
                     </div>
 
                     <div class="verticalSection amb-cfg-section" data-tab="signin">
@@ -334,7 +338,7 @@
                 bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowGenres", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl"],
-                selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source"]
+                selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio"]
             };
 
             (function () {

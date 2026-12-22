@@ -74,7 +74,6 @@
 
 - **Audio version:** Quebec French, France French or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too.
 - **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
-- **What to watch?** One unwatched suggestion by available time, type and genre.
 - **Watch history** by day, with a check to take a title out or put it back.
 - **Are you still watching?** Asked after 3 episodes without input, adjustable or off.
 
@@ -166,6 +165,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs. Changes apply at t
 | Restyled player controls | on | Seek bar, buttons, skip intro and the next-episode card. |
 | Pause screen | on | Shows the title, summary and end time after the video has been paused for a while. |
 | Pause screen delay (seconds) | `10` | How long the video stays paused before the pause screen appears. |
+| Default audio version | Automatic | Quebec French (VFQ), France French (VFF) or original version for users who have not chosen one. Each user can change theirs in the profile menu. |
 | **Sign-in** | | |
 | Background | Jellyfin default | Jellyfin's splash screen, a plain background, or a poster wall (random posters, ratings above 13 skipped). |
 | Forgot password link | empty | Optional https:// page (for example an LDAP self-service portal). Empty keeps Jellyfin's own reset flow. |

@@ -86,6 +86,16 @@ public class FrenchDubTests
     }
 
     [Theory]
+    [InlineData(null, "VFQ", "VFQ")]
+    [InlineData("", "VFQ", "")]
+    [InlineData("VFF", "VFQ", "VFF")]
+    [InlineData(null, "", "")]
+    [InlineData(null, "nonsense", "")]
+    [InlineData(null, null, "")]
+    public void Store_UserChoiceWinsOverTheServerDefault(string? chosen, string? fallback, string expected)
+        => Assert.Equal(expected, UserPreferenceStore.Resolve(chosen, fallback));
+
+    [Theory]
     [InlineData("VFQ", true)]
     [InlineData("", true)]
     [InlineData("vfq", false)]

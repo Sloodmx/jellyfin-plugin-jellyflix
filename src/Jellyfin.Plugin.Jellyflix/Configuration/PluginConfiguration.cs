@@ -121,6 +121,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public int PauseScreenDelay { get; set; } = 10;
 
     /// <summary>
+    /// Gets or sets the audio version for users who have not chosen one themselves:
+    /// empty (Jellyfin's language settings), VFQ, VFF or VO.
+    /// </summary>
+    public string DefaultAudio { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether season pages show the redesigned episode list.
     /// </summary>
     public bool EpisodeList { get; set; } = true;

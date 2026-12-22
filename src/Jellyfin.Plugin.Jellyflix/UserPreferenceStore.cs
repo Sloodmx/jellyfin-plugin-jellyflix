@@ -38,8 +38,19 @@ public class UserPreferenceStore
     /// Gets the audio version a user prefers.
     /// </summary>
     /// <param name="userId">User id.</param>
-    /// <returns>The preference, empty for Jellyfin's own rules.</returns>
-    public string GetAudio(Guid userId) => Load().TryGetValue(userId, out var v) ? v : string.Empty;
+    /// <returns>The user's choice, else the server default. Empty for Jellyfin's own rules.</returns>
+    public string GetAudio(Guid userId)
+        => Resolve(Load().TryGetValue(userId, out var v) ? v : null, Plugin.Instance?.Configuration.DefaultAudio);
+
+    /// <summary>
+    /// Combines a user's choice with the server default. "Automatic" is a
+    /// choice too, so an empty value is not the same as none.
+    /// </summary>
+    /// <param name="chosen">What the user chose, null when nothing.</param>
+    /// <param name="fallback">Server default.</param>
+    /// <returns>The version to use.</returns>
+    public static string Resolve(string? chosen, string? fallback)
+        => chosen ?? (IsValid(fallback) ? fallback! : string.Empty);
 
     /// <summary>
     /// Saves the audio version a user prefers.
@@ -51,14 +62,7 @@ public class UserPreferenceStore
         var all = Load();
         lock (_lock)
         {
-            if (value.Length == 0)
-            {
-                all.TryRemove(userId, out _);
-            }
-            else
-            {
-                all[userId] = value;
-            }
+            all[userId] = value;
 
             var path = FilePath();
             if (path is null)

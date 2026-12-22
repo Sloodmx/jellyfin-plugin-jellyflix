@@ -913,17 +913,6 @@
     return found;
   }
 
-  /* One entry that opens a panel instead of a page (41-tonight.js). */
-  var navExtra = null;
-  document.addEventListener('click', function (e) {
-    var a = navExtra && e.target.closest && e.target.closest('[data-key="' + navExtra.key + '"]');
-    if (a) {
-      e.preventDefault();
-      e.stopPropagation();
-      navExtra.run();
-    }
-  }, true);
-
   function navEntries() {
     var views = viewsCache.views;
     var order = ['movies', 'tvshows'];
@@ -943,9 +932,6 @@
     customTabs().forEach(function (c) {
       out.push(c);
     });
-    if (navExtra) {
-      out.push({ href: '#/home', label: t(navExtra.label), key: navExtra.key });
-    }
     // Collections are left out of the navigation on every device.
     views.filter(function (v) {
       return order.indexOf(v.CollectionType) < 0 && v.CollectionType !== 'boxsets';
@@ -2550,9 +2536,6 @@
     getItem: getItem,
     setFavorite: setFavorite,
     menuItems: menuItems,
-    setNavExtra: function (x) {
-      navExtra = x;
-    },
     changed: watchStateChanged,
     bindFavorite: bindFavorite,
     top10Ids: top10Ids,

@@ -1,7 +1,7 @@
 /* Jellyflix module: me
    What belongs to one user: playback choices (audio version, "still
    watching?"), thumbs up / down, and the full-screen panel shared by the
-   pages Jellyflix adds itself (playback choices, tonight picker, history,
+   pages Jellyflix adds itself (playback choices, history,
    chapters). */
 (function () {
   'use strict';
@@ -83,9 +83,6 @@
       var s = Math.max(0, ahead) * (dir[0] ? 1 : 3) + side;
       if (s < score) { score = s; best = n; }
     });
-    // Coming down to the action buttons: Play first, whatever is above it.
-    var bar = best && dir[1] && best.closest('.nf-tn-actions');
-    if (bar && !bar.contains(from)) { best = bar.querySelector('button'); }
     if (best) { focus(best); } else if (dir[1] && panel.scroll) { panel.scroll.scrollTop += dir[1] * 120; }
   }
 
