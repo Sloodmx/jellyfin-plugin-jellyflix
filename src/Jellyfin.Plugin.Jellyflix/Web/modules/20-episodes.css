@@ -677,3 +677,150 @@ html.jellyflix .itemDetailPage.amb-eps-on #listChildrenCollapsible {
 html.jellyflix.amb-episodes .amb-ep .listViewUserDataButtons [is='emby-playstatebutton']:not(.playstatebutton-played) .material-icons {
   color: rgba(255, 255, 255, 0.35) !important;
 }
+
+/* ---- Watched counts and states on the series page ---- */
+html.jellyflix .amb-eps-total {
+  padding-top: 5px;
+  color: #a3a3a3;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+html.jellyflix .amb-eps-select-n {
+  margin-left: auto;
+  color: #bcbcbc;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+html.jellyflix .amb-eps-opt {
+  position: relative;
+  align-items: center;
+  min-width: 230px;
+}
+html.jellyflix .amb-eps-opt .material-icons {
+  margin-left: auto;
+  font-size: 18px;
+  visibility: hidden;
+}
+html.jellyflix .amb-eps-opt.is-done .material-icons {
+  visibility: visible;
+}
+html.jellyflix .amb-eps-opt-n {
+  min-width: 3em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+html.jellyflix .amb-eps-opt-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+html.jellyflix .amb-eps-opt-fill {
+  display: block;
+  height: 100%;
+  background: #e50914;
+}
+html.jellyflix .amb-eps-season-seen {
+  width: auto;
+  gap: 6px;
+  padding: 0 14px 0 10px;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+html.jellyflix .amb-eps-tag {
+  display: none;
+  color: #a3a3a3;
+  font-size: 14px;
+}
+html.jellyflix .amb-eps-row.is-played .amb-eps-tag {
+  display: inline;
+}
+html.jellyflix .amb-eps-row.is-played .amb-eps-title,
+html.jellyflix .amb-eps-row.is-played .amb-eps-dur,
+html.jellyflix .amb-eps-row.is-played .amb-eps-idx {
+  color: #a3a3a3;
+}
+html.jellyflix .amb-eps-row.is-played .amb-eps-ov {
+  color: #8c8c8c;
+}
+html.jellyflix .amb-eps-row.is-played .amb-eps-thumb img {
+  filter: brightness(0.5);
+}
+html.jellyflix .amb-eps-seen {
+  width: 30px;
+  height: 30px;
+}
+html.jellyflix .amb-eps-seen .material-icons {
+  font-size: 19px;
+}
+html.jellyflix .amb-nf-watched {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+  font-weight: 600;
+}
+html.jellyflix .amb-nf-watched[hidden] {
+  display: none;
+}
+html.jellyflix .amb-nf-watched .material-icons {
+  font-size: 1.25em;
+}
+@media (max-width: 800px) {
+  html.jellyflix .amb-eps-head {
+    gap: 10px;
+  }
+  html.jellyflix .amb-eps-total {
+    display: none;
+  }
+  html.jellyflix .amb-eps-season-seen {
+    width: 36px;
+    padding: 0;
+  }
+  html.jellyflix .amb-eps-season-lbl {
+    display: none;
+  }
+  html.jellyflix .amb-eps-tag {
+    font-size: 13px;
+  }
+}
+html.jellyflix.nf-tv .amb-eps-total,
+html.jellyflix.nf-tv .amb-eps-select-n,
+html.jellyflix.nf-tv .amb-eps-opt-n,
+html.jellyflix.nf-tv .amb-eps-tag,
+html.jellyflix.nf-tv .amb-eps-season-seen {
+  font-size: 1.05vw;
+}
+html.jellyflix.nf-tv .amb-eps-season-seen {
+  height: 2.5vw;
+  border-radius: 1.25vw;
+}
+html.jellyflix.nf-tv .amb-eps-season-seen:focus {
+  background: #fff;
+  color: #141414;
+  outline: 0;
+}
+html.jellyflix.nf-tv .amb-eps-seen {
+  width: 2.1vw;
+  height: 2.1vw;
+}
+html.jellyflix.nf-tv .amb-eps-seen .material-icons {
+  font-size: 1.3vw;
+}
+html.jellyflix.nf-tv .amb-eps-seen:focus {
+  outline: 0;
+  background: #fff;
+  color: #141414;
+  box-shadow: 0 0 0 0.17vw #141414, 0 0 0 0.34vw #fff;
+  opacity: 1;
+}
+html.jellyflix.nf-tv .amb-eps-select:focus .amb-eps-select-n,
+html.jellyflix.nf-tv .amb-eps-opt:focus .material-icons {
+  color: #141414;
+}

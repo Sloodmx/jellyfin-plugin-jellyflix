@@ -7,12 +7,15 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ### Added
 - TV layout (LG webOS, TV browsers): new ten-foot home. Full-screen billboard, and going down shows the focused title's art, logo, facts and summary above its row. Every row remembers its position, and coming back from a title returns to its card.
 - TV layout: top menu with search, Movies, TV Shows, My List, custom tabs, clock and profile (libraries could not be reached from home before).
-- TV layout: the remote's Play button starts the focused title, and OK on an episode plays it.
+- TV layout: the remote's Play button starts the focused title, and OK on an episode plays it. Right on an episode reaches its watched check.
 - "/" opens the search from anywhere on desktop.
+- Series page: watched counts (3/8) next to the Episodes title, on the season picker and for every season in its list, with a progress bar and a check on finished seasons. They follow every watched change at once.
+- Movie and episode pages: "Watched" next to the year once watched.
 
 ### Changed
 - TV layout: details page, episodes, library grids and player redrawn for a TV distance, with one white focus style everywhere.
 - Samsung TV app (stylesheet only): larger posters, title art or poster and logo on the details page, a labelled Play button, larger episode stills, and library buttons at the top of home.
+- Series page: the season button says what it does ("Mark season as watched"), watched episodes are dimmed and labelled, and the check on the still is larger.
 - Details page on large desktop windows: logo, text and spacing grow with the window.
 - Series page Episodes list: clicking the still plays the episode; clicking anywhere else on the row opens the episode page.
 

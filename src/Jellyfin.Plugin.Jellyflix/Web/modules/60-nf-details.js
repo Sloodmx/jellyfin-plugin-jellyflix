@@ -261,8 +261,26 @@
     specs.forEach(function (s) {
       m.appendChild(A.el('span', 'amb-nf-tech-badge amb-nf-tech-' + s.kind, s.label));
     });
+    if (withQuality && item.Type !== 'Series' && item.UserData) {
+      var w = A.el('span', 'amb-nf-watched');
+      w.appendChild(A.icon('check'));
+      w.appendChild(A.el('span', null, A.t('epSeen')));
+      w.hidden = !item.UserData.Played;
+      m.insertBefore(w, m.firstChild);
+    }
     return m;
   }
+
+  /* The check button of the page was used: show it next to the year too. */
+  document.addEventListener('jellyflix:stale', function (e) {
+    var page = activePage();
+    var w = page && page.querySelector('.amb-nf-watched');
+    var id = A.hashParams().get('id');
+    if (!w || !id || !e.detail || e.detail.reason !== 'watched') { return; }
+    A.getItem(id).then(function (it) {
+      w.hidden = !(it.UserData && it.UserData.Played);
+    }).catch(function () { /* unchanged */ });
+  });
 
   function link(text, href) {
     var a = A.el('a', 'amb-nf-link', text);

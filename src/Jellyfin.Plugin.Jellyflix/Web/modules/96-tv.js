@@ -624,6 +624,9 @@
     } else if (root.classList.contains('nf-tvhome') && home.host) {
       done = homeKey(k);
     }
+    if (!done && !menu && A.route() === '/details') {
+      done = episodesKey(k);
+    }
     if (!done && k === 'up' && A.route() === '/details') {
       done = detailsUp();
     }
@@ -686,6 +689,33 @@
     }
     var play = Array.prototype.filter.call(box.querySelectorAll('.btnResume, .btnPlay'), shown)[0];
     return focus(play);
+  }
+
+  /* Episodes: right on a row reaches its watched check, left comes back.
+     The ends of a line hold the focus instead of jumping to another section. */
+  function episodesKey(k) {
+    var a = document.activeElement;
+    if ((k !== 'left' && k !== 'right') || !a || !a.closest) {
+      return false;
+    }
+    var row = a.closest('.amb-eps-row');
+    if (row) {
+      if (k === 'right') {
+        focus(row.querySelector('.amb-eps-seen'));
+      } else {
+        focus(row);
+      }
+      return true;
+    }
+    if (a.closest('.amb-eps-menu')) {
+      return true;
+    }
+    var head = a.closest('.amb-eps-head');
+    if (head) {
+      focus(head.querySelector(k === 'right' ? '.amb-eps-season-seen' : '.amb-eps-select'));
+      return true;
+    }
+    return false;
   }
 
   /* Follow a menu choice into the page it opened. */

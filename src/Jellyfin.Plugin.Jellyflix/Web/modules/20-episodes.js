@@ -7,10 +7,10 @@
   if (!A) { return; }
 
   A.addStrings({
-    en: { epTitle: 'Episodes', epLabel: 'Episode {0}', epSpecial: 'Special', epCount: '{0} episodes', epCount1: '1 episode', epLeft: '{0} left', epSeen: 'Watched', epSeasonSeen: 'Mark season as watched' },
-    fr: { epTitle: '\u00c9pisodes', epLabel: 'Épisode {0}', epSpecial: 'Spécial', epCount: '{0} épisodes', epCount1: '1 épisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue' },
-    de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren' },
-    es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista' }
+    en: { epTitle: 'Episodes', epLabel: 'Episode {0}', epSpecial: 'Special', epCount: '{0} episodes', epCount1: '1 episode', epLeft: '{0} left', epSeen: 'Watched', epSeasonSeen: 'Mark season as watched', epSeasonDone: 'Season watched', epOf: '{0} watched' },
+    fr: { epTitle: '\u00c9pisodes', epLabel: 'Épisode {0}', epSpecial: 'Spécial', epCount: '{0} épisodes', epCount1: '1 épisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue', epSeasonDone: 'Saison vue', epOf: '{0} vus' },
+    de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren', epSeasonDone: 'Staffel gesehen', epOf: '{0} gesehen' },
+    es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista', epSeasonDone: 'Temporada vista', epOf: '{0} vistos' }
   });
 
   var root = document.documentElement;
@@ -214,6 +214,79 @@
     if (b) { b.setAttribute('aria-expanded', 'false'); }
   }
 
+  /* ---- watched counts: "3/8" on the picker, in its list and by the title ---- */
+  function countOf(s) {
+    var n = s.ChildCount || s.RecursiveItemCount || 0;
+    var left = (s.UserData && s.UserData.UnplayedItemCount) || 0;
+    return { n: n, seen: s.UserData && s.UserData.Played ? n : Math.max(0, n - left) };
+  }
+
+  function paintCounts(box) {
+    var all = { n: 0, seen: 0 };
+    (series.seasons || []).forEach(function (s) {
+      var c = countOf(s);
+      if (s.IndexNumber !== 0) { all.n += c.n; all.seen += c.seen; }
+      var txt = c.n ? c.seen + '/' + c.n : '';
+      var done = c.n > 0 && c.seen === c.n;
+      var o = box.querySelector('.amb-eps-opt[data-id="' + s.Id + '"]');
+      if (o) {
+        o.classList.toggle('is-done', done);
+        o.querySelector('.amb-eps-opt-n').textContent = txt;
+        o.querySelector('.amb-eps-opt-fill').style.width = (c.n ? c.seen / c.n * 100 : 0) + '%';
+      }
+      if (s.Id === series.cur) {
+        var n = box.querySelector('.amb-eps-select-n');
+        if (n) { n.textContent = txt; }
+      }
+    });
+    var total = box.querySelector('.amb-eps-total');
+    if (total) { total.textContent = all.n ? A.t('epOf', all.seen + '/' + all.n) : ''; }
+  }
+
+  /* The rows on screen are the truth for the season they show. */
+  function countRows(box) {
+    var s = (series.seasons || []).filter(function (x) { return x.Id === series.cur; })[0];
+    var rows = box.querySelectorAll('.amb-eps-row');
+    if (s && rows.length) {
+      var seen = box.querySelectorAll('.amb-eps-row.is-played').length;
+      s.ChildCount = rows.length;
+      s.UserData = s.UserData || {};
+      s.UserData.UnplayedItemCount = rows.length - seen;
+      s.UserData.Played = seen === rows.length;
+    }
+    paintCounts(box);
+  }
+
+  /* Watched state changed elsewhere (hero button, player): new counts, and
+     new rows only when the season on screen no longer matches. */
+  function reloadSeasons(box, show) {
+    var st = series;
+    var api = A.api();
+    if (!api) { return; }
+    api.getSeasons(show.Id, { userId: api.getCurrentUserId(), fields: 'ChildCount,RecursiveItemCount' }).then(function (r) {
+      if (series !== st || !box.isConnected || !r || !r.Items || !r.Items.length) { return; }
+      st.seasons = r.Items;
+      var cur = r.Items.filter(function (s) { return s.Id === st.cur; })[0];
+      var rows = box.querySelectorAll('.amb-eps-row').length;
+      if (cur && rows - box.querySelectorAll('.amb-eps-row.is-played').length !== ((cur.UserData || {}).UnplayedItemCount || 0)) {
+        st.reqs = {};
+        showSeason(box, show, st.cur);
+        afterChange(show);
+      } else {
+        paintCounts(box);
+      }
+    }).catch(function () { /* keep the old counts */ });
+  }
+
+  document.addEventListener('jellyflix:stale', function (e) {
+    if (!e.detail || e.detail.reason !== 'watched' || !series.node || !series.seasons || !series.show) { return; }
+    var box = series.node;
+    var show = series.show;
+    reloadSeasons(box, show);
+    /* A long series takes the server a few seconds. */
+    setTimeout(function () { if (series.node === box) { reloadSeasons(box, show); } }, 3000);
+  });
+
   function buildSelect(box, show) {
     var wrap = A.el('div', 'amb-eps-pick');
     var btn = A.el('button', 'amb-eps-select focusable');
@@ -221,6 +294,7 @@
     btn.setAttribute('aria-haspopup', 'listbox');
     btn.setAttribute('aria-expanded', 'false');
     btn.appendChild(A.el('span', 'amb-eps-select-txt'));
+    btn.appendChild(A.el('span', 'amb-eps-select-n'));
     btn.appendChild(A.icon('arrow_drop_down'));
     var menu = A.el('div', 'amb-eps-menu');
     menu.setAttribute('role', 'listbox');
@@ -231,8 +305,11 @@
       o.setAttribute('role', 'option');
       o.setAttribute('data-id', s.Id);
       o.appendChild(A.el('span', 'amb-eps-opt-name', s.Name));
-      var n = s.ChildCount || s.RecursiveItemCount;
-      if (n) { o.appendChild(A.el('span', 'amb-eps-opt-n', '(' + (n === 1 ? A.t('epCount1') : A.t('epCount', n)) + ')')); }
+      o.appendChild(A.icon('check'));
+      o.appendChild(A.el('span', 'amb-eps-opt-n'));
+      var track = A.el('span', 'amb-eps-opt-bar');
+      track.appendChild(A.el('span', 'amb-eps-opt-fill'));
+      o.appendChild(track);
       o.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -366,6 +443,11 @@
     b.classList.toggle('is-on', all);
     b.setAttribute('aria-pressed', all ? 'true' : 'false');
     b.hidden = !rows.length;
+    var lbl = A.t(all ? 'epSeasonDone' : 'epSeasonSeen');
+    b.title = lbl;
+    b.setAttribute('aria-label', lbl);
+    b.querySelector('.amb-eps-season-lbl').textContent = lbl;
+    countRows(box);
   }
 
   function seasonBtn(box, show) {
@@ -374,6 +456,7 @@
     b.title = A.t('epSeasonSeen');
     b.setAttribute('aria-label', A.t('epSeasonSeen'));
     b.appendChild(A.icon('check'));
+    b.appendChild(A.el('span', 'amb-eps-season-lbl', A.t('epSeasonSeen')));
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
@@ -431,6 +514,7 @@
     if (ep.IndexNumber != null) { tt.setAttribute('data-n', ep.IndexNumber + '. '); }
     top.appendChild(tt);
     var side = A.el('span', 'amb-eps-side');
+    side.appendChild(A.el('span', 'amb-eps-tag', A.t('epSeen')));
     var d = A.duration(ep.RunTimeTicks);
     if (d) { side.appendChild(A.el('span', 'amb-eps-dur', d)); }
     top.appendChild(side);
@@ -533,7 +617,9 @@
     series = { id: id, node: box, seasons: null, cur: null, nextId: null, reqs: {} };
     var st = series;
     var head = A.el('div', 'amb-eps-head');
+    series.show = show;
     head.appendChild(A.el('h2', 'sectionTitle amb-eps-h', A.t('epTitle')));
+    head.appendChild(A.el('span', 'amb-eps-total'));
     box.appendChild(head);
     box.appendChild(A.el('div', 'amb-eps-list'));
     var uid = api.getCurrentUserId();
@@ -584,6 +670,7 @@
       if (series !== st || !box.isConnected) { return; }
       st.nextId = nu ? nu.Id : null;
       showSeason(box, show, st.cur);
+      reloadSeasons(box, show);
     });
   }
 
