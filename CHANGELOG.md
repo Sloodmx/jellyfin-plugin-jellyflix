@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.3.2.4] - 2026-12-22
 
 ### Added
 - Setting "Default audio version" (Player tab): VFQ, VFF or original version for every user who has not chosen one. Personal choices still win, "Automatic" included.
