@@ -517,24 +517,6 @@ html.jellyflix .amb-nf-card-img::after {
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0%, transparent 40%);
 }
 
-/* Red rank badge top-left on card image */
-html.jellyflix .amb-nf-card-rank {
-  position: absolute;
-  z-index: 2;
-  top: 8px;
-  left: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  border-radius: 3px;
-  background: #e50914;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-}
 html.jellyflix .amb-nf-card-logo {
   position: absolute;
   z-index: 1;
@@ -1002,4 +984,36 @@ html.jellyflix body .personCard .cardOverlayContainer .cardOverlayButton {
   bottom: 6px !important;
   transform: translateX(-50%) !important;
   margin: 0 !important;
+}
+
+/* Large screens: the page was drawn in fixed pixels, so on a 1080p or 1440p
+   window the title art was the size of a thumbnail and the text looked lost.
+   Everything on the first screen now grows with the window. */
+@media (min-width: 1200px) {
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .detailRibbon {
+    margin-top: calc(-1 * min(460px, 42vh));
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .amb-detail-logo {
+    max-width: min(32vw, 640px);
+    max-height: clamp(110px, 8.8vw, 200px);
+    margin-bottom: 20px;
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .detailRibbon .itemName {
+    font-size: clamp(2.4rem, 3.4vw, 4.4rem);
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .amb-nf-info,
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .detailPagePrimaryContent .detailSection,
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .amb-nf-coll {
+    max-width: clamp(1100px, 72vw, 1500px);
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .amb-nf-main-col > .amb-nf-meta {
+    font-size: clamp(14px, 0.86vw, 18px);
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-overview {
+    max-width: 78ch;
+    font-size: clamp(15px, 0.94vw, 20px);
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-side-col {
+    font-size: clamp(13px, 0.8vw, 17px);
+  }
 }

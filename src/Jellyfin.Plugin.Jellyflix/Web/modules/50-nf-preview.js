@@ -248,23 +248,10 @@
       row.appendChild(play);
 
       /* Round list button */
-      var fav = !!ud.IsFavorite;
       // Always a +: a white disc means the title is in My List (same
       // language as the watched button next to it).
-      var list = roundBtn('add', fav ? A.t('unlist') : A.t('list'), 'amb-nfp-list' + (fav ? ' is-on' : ''));
-      list.addEventListener('click', function (e) {
-        e.preventDefault();
-        var c = A.api();
-        var next = !fav;
-        c.updateFavoriteStatus(c.getCurrentUserId(), item.Id, next).then(function () {
-          fav = next;
-          if (item.UserData) { item.UserData.IsFavorite = next; }
-          A.forgetItem(item.Id);
-          list.title = next ? A.t('unlist') : A.t('list');
-          list.setAttribute('aria-label', list.title);
-          list.classList.toggle('is-on', next);
-        }).catch(function () { /* unchanged */ });
-      });
+      var list = roundBtn('add', A.t('list'), 'amb-nfp-list');
+      A.bindFavorite(list, item);
       row.appendChild(list);
 
       /* Round watched button: white disc when watched. */

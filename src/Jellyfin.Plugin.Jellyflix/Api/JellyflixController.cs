@@ -227,8 +227,10 @@ public class JellyflixController : ControllerBase
         // No script on TV apps: drop the boot curtain (it waits for the script).
         css = System.Text.RegularExpressions.Regex.Replace(css, @"html:not\(\.amb-ready\)[^{]*\{[^}]*\}", string.Empty);
 
-        // Settings the script would turn on by default.
-        foreach (var flag in new[] { ".amb-player-skin", ".amb-episodes", ".amb-newbadges", ".amb-hide-mymedia", ".amb-pause-screen" })
+        // Settings the script would turn on by default. Not .amb-hide-mymedia:
+        // without the script's menu, the library tiles are the only way to
+        // reach Movies and TV Shows (tv-extra.css turns them into buttons).
+        foreach (var flag in new[] { ".amb-player-skin", ".amb-episodes", ".amb-newbadges", ".amb-pause-screen" })
         {
             css = css.Replace("html.jellyflix" + flag, "html.jellyflix", StringComparison.Ordinal);
         }

@@ -32,7 +32,7 @@
     HoverPreview: true,
     UnwatchedDots: false,
     HideMyMediaRow: true,
-    HeroOnPhone: true,
+    HeroOnPhone: false,
     NewBadgeDays: 7,
     LoginBackdrops: false
   };
@@ -341,58 +341,130 @@
     return meta;
   }
 
+  /* Items carry the user's progress, so they are only kept for a minute and
+     dropped after playback: a cached copy hid "Resume" on the details page
+     and showed an old progress bar in the previews. */
+  var ITEM_TTL = 60000;
   var itemCache = new Map();
 
   function getItem(id) {
-    if (itemCache.has(id)) {
-      return itemCache.get(id);
+    var hit = itemCache.get(id);
+    if (hit && Date.now() - hit.at < ITEM_TTL) {
+      return hit.p;
+    }
+    if (itemCache.size > 200) {
+      itemCache.clear();
     }
     var p = api().getItem(api().getCurrentUserId(), id).catch(function (e) {
       itemCache.delete(id);
       throw e;
     });
-    itemCache.set(id, p);
+    itemCache.set(id, { p: p, at: Date.now() });
     return p;
+  }
+
+  function emit(name, detail) {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
+  }
+
+  /* Watch state changed outside our own buttons (player, native details
+     buttons): forget cached items and let the pages redraw. */
+  function watchStateChanged(reason) {
+    itemCache.clear();
+    document.querySelectorAll('.itemDetailPage').forEach(function (p) {
+      p.removeAttribute('data-amb-id');
+      if (reason === 'playback') {
+        p.removeAttribute('data-nf-id');
+      }
+    });
+    emit('jellyflix:stale', { reason: reason });
+    schedule();
+  }
+
+  /* Leaving the player: the server gets the final position a moment after
+     the page changes, so wait for it before reading anything again. */
+  var wasInPlayer = false;
+  function trackPlayer() {
+    var now = route() === '/video';
+    if (wasInPlayer && !now) {
+      setTimeout(function () {
+        watchStateChanged('playback');
+      }, 900);
+    }
+    wasInPlayer = now;
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.mainDetailButtons .btnUserRating, .mainDetailButtons .btnPlaystate');
+    if (b) {
+      setTimeout(function () {
+        watchStateChanged(b.classList.contains('btnUserRating') ? 'list' : 'watched');
+      }, 700);
+    }
+  }, true);
+
+  /* My List: one entry point for every + button. The change shows at once on
+     every button of that title and is rolled back if the server refuses. */
+  function setFavorite(item, on) {
+    var c = api();
+    if (!c) {
+      return Promise.reject(new Error('signed out'));
+    }
+    function apply(v) {
+      if (item.UserData) {
+        item.UserData.IsFavorite = v;
+      }
+      document.querySelectorAll('[data-fav-id="' + item.Id + '"]').forEach(function (n) {
+        if (n._paintFav) {
+          n._paintFav(v);
+        }
+      });
+    }
+    apply(on);
+    return c.updateFavoriteStatus(c.getCurrentUserId(), item.Id, on).then(function () {
+      itemCache.delete(item.Id);
+      emit('jellyflix:stale', { reason: 'list' });
+      schedule();
+    }, function (e) {
+      apply(!on);
+      throw e;
+    });
+  }
+
+  function bindFavorite(b, item, paint) {
+    var on = !!(item.UserData && item.UserData.IsFavorite);
+    b.setAttribute('data-fav-id', item.Id);
+    b._paintFav = function (v) {
+      on = v;
+      b.title = v ? t('unlist') : t('list');
+      b.setAttribute('aria-label', b.title);
+      b.setAttribute('aria-pressed', v ? 'true' : 'false');
+      b.classList.toggle('is-on', v);
+      if (paint) {
+        paint(v);
+      }
+    };
+    b._paintFav(on);
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setFavorite(item, !on).catch(function () {
+        /* rolled back */
+      });
+    });
   }
 
   /* "My List" is Jellyfin's favorites: the same list the native heart
      button and the Favorites tab use, so nothing new is stored. */
   function myListButton(item, cls, withLabel) {
-    var on = !!(item.UserData && item.UserData.IsFavorite);
-    var b = el('button', cls + (on ? ' is-on' : ''));
+    var b = el('button', cls);
     b.type = 'button';
-    function paint() {
-      b.title = on ? t('unlist') : t('list');
-      b.setAttribute('aria-label', b.title);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.textContent = '';
-      // Always a +: a white fill means "in My List".
-      b.appendChild(icon('add'));
-      if (withLabel) {
-        b.appendChild(el('span', 'amb-label', t('myList')));
-      }
-      b.classList.toggle('is-on', on);
+    // Always a +: a white fill means "in My List".
+    b.appendChild(icon('add'));
+    if (withLabel) {
+      b.appendChild(el('span', 'amb-label', t('myList')));
     }
-    paint();
-    b.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var c = api();
-      if (!c) {
-        return;
-      }
-      var next = !on;
-      c.updateFavoriteStatus(c.getCurrentUserId(), item.Id, next).then(function () {
-        on = next;
-        if (item.UserData) {
-          item.UserData.IsFavorite = next;
-        }
-        itemCache.delete(item.Id);
-        paint();
-      }).catch(function () {
-        /* unchanged */
-      });
-    });
+    bindFavorite(b, item);
     return b;
   }
 
@@ -820,12 +892,21 @@
     return /^\/list/.test(route()) && hashParams().get('IsFavorite') === 'true' && !hashParams().get('parentId');
   }
 
+  var tvTabs = [];
   function customTabs() {
-    return Array.prototype.map.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
+    var found = Array.prototype.map.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
       return { href: a.getAttribute('href') || '#/home', label: (a.textContent || '').trim(), key: a.id };
     }).filter(function (c) {
       return c.label;
     });
+    // The TV header only holds these buttons while home is open.
+    if (isTv()) {
+      if (found.length) {
+        tvTabs = found;
+      }
+      return tvTabs;
+    }
+    return found;
   }
 
   function navEntries() {
@@ -871,7 +952,10 @@
       document.querySelectorAll('.nf-brand, .nf-nav, .nf-profile, .nf-chips').forEach(function (n) {
         n.remove();
       });
-      closeProfileMenu();
+      // The TV layout opens this menu from its own bar.
+      if (!isTv()) {
+        closeProfileMenu();
+      }
       return;
     }
     var key = viewsUser + '|' + lang() + '|' + brandKey();
@@ -1049,7 +1133,7 @@
     }
     root.classList.toggle('nf-route-home', key === 'home');
     root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites');
-    document.querySelectorAll('.nf-nav-link, .nf-chip, .nf-tab[data-key]').forEach(function (a) {
+    document.querySelectorAll('.nf-nav-link, .nf-chip, .nf-tab[data-key], .nf-tv-link').forEach(function (a) {
       var on = a.getAttribute('data-key') === key;
       a.classList.toggle('is-active', on);
       if (on) {
@@ -1225,6 +1309,26 @@
 
   var searchFocused = false;
   var searchTypingUntil = 0;
+
+  /* "/" opens the header search from anywhere, as on most video sites. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) {
+      return;
+    }
+    var a = document.activeElement;
+    if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) {
+      return;
+    }
+    var b = document.querySelector('.amb-search-btn');
+    if (b && b.offsetParent !== null && !document.querySelector('.dialogContainer .dialog.opened')) {
+      e.preventDefault();
+      if (!b.parentNode.classList.contains('is-open')) {
+        b.click();
+      } else {
+        b.parentNode.querySelector('input').focus();
+      }
+    }
+  });
 
   function reclaimSearchFocus(input) {
     var act = document.activeElement;
@@ -1794,8 +1898,33 @@
     });
   }
 
+  /* Shared by the billboard, the Top 10 row and the details page, so a title
+     has the same rank everywhere. Kept ten minutes. */
+  var top10Cache = null;
+  function top10() {
+    var uid = api().getCurrentUserId();
+    if (!top10Cache || top10Cache.uid !== uid || Date.now() - top10Cache.at > 600000) {
+      top10Cache = { uid: uid, at: Date.now(), p: top10Items() };
+      top10Cache.p.catch(function () {
+        top10Cache = null;
+      });
+    }
+    return top10Cache.p;
+  }
+
+  function top10Ids() {
+    if (!cfg.ShowTop10 || !api()) {
+      return Promise.resolve([]);
+    }
+    return top10().then(function (list) {
+      return list.length < 5 ? [] : list.map(function (it) {
+        return it.Id;
+      });
+    });
+  }
+
   function loadTop10(row) {
-    top10Items().then(function (items) {
+    top10().then(function (items) {
       items = items || [];
       if (items.length < 5) {
         row.remove();
@@ -1808,6 +1937,7 @@
         a.href = detailsHref(item);
         a.setAttribute('aria-label', (i + 1) + '. ' + item.Name);
         a.setAttribute('data-id', item.Id);
+        a._item = item;
         a.appendChild(el('span', 'amb-top10-num', String(i + 1)));
         var poster = el('span', 'amb-top10-poster');
         var url = imageUrl(item.Id, 'Primary', item.ImageTags && item.ImageTags.Primary, 300);
@@ -2049,8 +2179,19 @@
     });
   }
 
+  function setPlayLabel(page, text) {
+    page.querySelectorAll('.mainDetailButtons .btnPlay .amb-label, .mainDetailButtons .btnResume .amb-label').forEach(function (lbl) {
+      lbl.textContent = text;
+    });
+  }
+
   function smartPlayLabel(page, item) {
     if (item.Type !== 'Series') {
+      // The web client's Play button resumes a started title: say so.
+      if (item.Type === 'Movie' || item.Type === 'Episode' || item.Type === 'Video') {
+        var ud = item.UserData || {};
+        setPlayLabel(page, ud.PlaybackPositionTicks > 0 ? t('resume') : t('play'));
+      }
       return;
     }
     var client = api();
@@ -2067,16 +2208,12 @@
       }
       if (!ep) {
         /* Nothing left (all watched): back to the plain label. */
-        page.querySelectorAll('.mainDetailButtons .btnPlay .amb-label, .mainDetailButtons .btnResume .amb-label').forEach(function (lbl) {
-          lbl.textContent = lbl.closest('.btnResume') ? t('resume') : t('play');
-        });
+        setPlayLabel(page, t('play'));
         return;
       }
       var code = 'S' + (ep.ParentIndexNumber || 1) + ':' + t('episode', ep.IndexNumber || 1);
       var started = ep.UserData && ep.UserData.PlaybackPositionTicks > 0;
-      page.querySelectorAll('.mainDetailButtons .btnPlay .amb-label, .mainDetailButtons .btnResume .amb-label').forEach(function (lbl) {
-        lbl.textContent = (started ? t('resume') : t('play')) + ' ' + code;
-      });
+      setPlayLabel(page, (started ? t('resume') : t('play')) + ' ' + code);
     }).catch(function () {
       /* keep the plain label */
     });
@@ -2390,6 +2527,35 @@
     serverName: serverName,
     metaLine: metaLine,
     getItem: getItem,
+    setFavorite: setFavorite,
+    bindFavorite: bindFavorite,
+    top10Ids: top10Ids,
+    /* Top bar parts, reused by the TV layout (96-tv.js). */
+    chrome: {
+      ready: function () {
+        return !!(api() && viewsCache);
+      },
+      user: function () {
+        return viewsCache && viewsCache.user;
+      },
+      key: function () {
+        return viewsUser + '|' + lang() + '|' + brandKey();
+      },
+      allowed: function () {
+        return !noChromeRoutes.test(route());
+      },
+      entries: navEntries,
+      customTabs: customTabs,
+      brand: buildBrand,
+      avatar: avatarNode,
+      goHome: goHome,
+      openMenu: openProfileMenu,
+      closeMenu: closeProfileMenu,
+      menu: function () {
+        return profileMenu && !profileMenu.hidden ? profileMenu : null;
+      },
+      mark: markActive
+    },
     forgetItem: function (id) {
       itemCache.delete(id);
     },
@@ -2450,6 +2616,7 @@
         lastHash = location.hash;
         changedRoute = true;
       }
+      trackPlayer();
       updateChrome();
       ensureSearch();
       if (/^\/home/.test(route())) {
@@ -2482,7 +2649,7 @@
       return;
     }
     var skinned = /^\/(home|details|movies|tv|list|search|mypreferences)/.test(route());
-    if (skinned && api() && !document.querySelector('.nf-brand')) {
+    if (skinned && api() && !document.querySelector(isTv() ? '.nf-tv-nav' : '.nf-brand')) {
       return;
     }
     root.classList.add('amb-ready');

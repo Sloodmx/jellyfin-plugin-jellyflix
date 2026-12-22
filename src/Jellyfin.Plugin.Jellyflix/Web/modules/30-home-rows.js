@@ -22,7 +22,8 @@
   });
 
   var MIN_ITEMS = 4;
-  var MAX_CALLS = 18;
+  // Safety net against request loops, well above a full page (8 genre rows).
+  var MAX_CALLS = 48;
   var FIELDS = 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo';
   var IMAGES = 'Primary,Backdrop,Thumb,Logo';
   var calls = 0;
@@ -114,6 +115,7 @@
     a.setAttribute('data-id', item.Id);
     a.setAttribute('data-type', item.Type);
     a.setAttribute('data-serverid', item.ServerId || A.api().serverId());
+    a._item = item;
     var scal = A.el('div', 'cardScalable nf-card-art');
     var art = artOf(item);
     if (art.url) {
@@ -381,17 +383,20 @@
     var paint = attachPaging(sec, track, dots);
 
     sec._ambLoad = function () {
+      if (sec._ambStarted) {
+        return sec._ambStarted;
+      }
       var p;
       try {
         p = loader();
       } catch (e) {
         p = Promise.reject(e);
       }
-      Promise.resolve(p).then(function (res) {
+      sec._ambStarted = Promise.resolve(p).then(function (res) {
         var list = (res && res.items) || [];
         if (list.length < ((res && res.min) || MIN_ITEMS)) {
           sec.remove();
-          return;
+          return 'empty';
         }
         if (res.title) {
           h.textContent = res.title;
@@ -408,10 +413,14 @@
         sec.classList.remove('is-loading');
         paint();
         A.schedule();
+        return 'ok';
       }).catch(function () {
         sec.remove();
+        return 'error';
       });
+      return sec._ambStarted;
     };
+    sec._ambPaint = paint;
     return sec;
   }
 
@@ -758,6 +767,12 @@
       host.insertBefore(r, slot);
       observeRow(r);
     };
+    /* Rows that follow the user's activity can be rebuilt on their own. */
+    host._ambLive = {};
+    var live = function (key, make) {
+      host._ambLive[key] = make;
+      add(make(), key);
+    };
     var rest = function (views) {
       if (cfg.StreamingHome !== false) {
         var libs = views.filter(function (v) {
@@ -765,7 +780,9 @@
         }).sort(function (x, y) {
           return (x.CollectionType === 'movies' ? 0 : 1) - (y.CollectionType === 'movies' ? 0 : 1);
         });
-        add(makeRow('continue', '', loadContinue, { progress: true }), 'continue');
+        live('continue', function () {
+          return makeRow('continue', '', loadContinue, { progress: true });
+        });
         libs.forEach(function (v) {
           // "New Movies" / "New TV Shows"; the library name only when two
           // libraries of the same kind would share a title.
@@ -786,13 +803,19 @@
         }), 'seasonal');
       }
       if (cfg.RowMyList) {
-        add(makeRow('mylist', A.t('hrMyList'), loadMyList), 'mylist');
+        live('mylist', function () {
+          return makeRow('mylist', A.t('hrMyList'), loadMyList);
+        });
       }
       if (cfg.RowBecauseYouWatched) {
-        add(makeRow('because', '', loadBecause), 'because');
+        live('because', function () {
+          return makeRow('because', '', loadBecause);
+        });
       }
       if (cfg.RowNewEpisodes) {
-        add(makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes, { noRibbon: true }), 'neweps');
+        live('neweps', function () {
+          return makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes, { noRibbon: true });
+        });
       }
       var tag = (cfg.FeaturedTag || '').trim();
       if (tag) {
@@ -820,6 +843,67 @@
     });
   }
 
+  /* The home page stays in memory while a title is played, so Continue
+     Watching kept its old state until F5. The fresh row is loaded aside and
+     swapped in, so nothing blinks; a failed request keeps the old row. */
+  var stale = {};
+  var LIVE_BY_REASON = {
+    playback: ['continue', 'because', 'neweps'],
+    watched: ['continue', 'neweps'],
+    list: ['mylist']
+  };
+  document.addEventListener('jellyflix:stale', function (e) {
+    (LIVE_BY_REASON[(e.detail || {}).reason] || []).forEach(function (k) {
+      stale[k] = true;
+    });
+  });
+
+  function refreshStaleRows(host) {
+    var keys = Object.keys(stale);
+    if (!keys.length || !host._ambLive) {
+      return;
+    }
+    stale = {};
+    calls = 0;
+    keys.forEach(function (key) {
+      var make = host._ambLive[key];
+      var slot = host.querySelector(':scope > [data-slot="' + key + '"]');
+      var old = host.querySelector(':scope > .nf-row[data-row="' + key + '"]:not([hidden])');
+      if (!make || !slot || (old && old.classList.contains('is-loading'))) {
+        return;
+      }
+      var fresh = make();
+      fresh.hidden = true;
+      host.insertBefore(fresh, old || slot);
+      fresh._ambLoad().then(function (state) {
+        if (state === 'error') {
+          return;
+        }
+        var oldTrack = old && old.querySelector('.nf-row-track');
+        var x = oldTrack ? oldTrack.scrollLeft : 0;
+        var hadFocus = !!(old && old.contains(document.activeElement));
+        if (old) {
+          old.remove();
+        }
+        if (state !== 'ok') {
+          return;
+        }
+        fresh.hidden = false;
+        if (key !== 'continue') {
+          fresh.querySelector('.nf-row-track').scrollLeft = x;
+        }
+        fresh._ambPaint();
+        if (hadFocus) {
+          var first = fresh.querySelector('.nf-card');
+          if (first) {
+            first.focus({ preventScroll: true });
+          }
+        }
+        A.schedule();
+      });
+    });
+  }
+
   function ensureRows() {
     var ctx = activeTab();
     var streaming = A.cfg.StreamingHome !== false;
@@ -832,7 +916,9 @@
       if (host.previousElementSibling !== ctx.sections && host.parentNode === ctx.sections.parentNode) {
         ctx.sections.insertAdjacentElement('afterend', host);
       }
+      refreshStaleRows(host);
     } else {
+      stale = {};
       build(ctx);
       host = ctx.tab.querySelector('.amb-rows');
     }

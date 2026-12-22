@@ -1,0 +1,934 @@
+/* Jellyflix module: tv - ten-foot interface (see 96-tv.js).
+   Sizes are in vw because every TV is 16:9: the same picture on a 720p,
+   1080p or 4K panel. The .nf-tv* rules need the script; the plain
+   .layout-tv rules below also reach the Samsung app through tv.css. */
+
+/* ---------- never leave a mouse-only control in the remote's path ---------- */
+html.jellyflix.layout-tv body .nf-row-wrap > .nf-row-arrow,
+html.jellyflix.layout-tv body .nf-row-arrow,
+html.jellyflix.layout-tv .nf-row-pages,
+html.jellyflix.layout-tv body .nf-card .nf-card-remove {
+  display: none !important;
+}
+
+/* ---------- top navigation ---------- */
+html.jellyflix.nf-tv .skinHeader .headerTop {
+  display: none !important;
+}
+html.jellyflix.nf-tv .skinHeader {
+  padding-top: 5.6vw;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Home and details have nothing of their own in the stock header. */
+html.jellyflix.nf-tv.nf-tv-flat .skinHeader {
+  display: none !important;
+}
+html.jellyflix.nf-tv:not(.nf-tvhome) .homePage {
+  padding-top: 6.4vw !important;
+}
+html.jellyflix .nf-tv-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  height: 5.6vw;
+  padding: 0 4vw;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  font-size: 1.15vw;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+html.jellyflix.nf-tvhome .nf-tv-nav {
+  position: fixed;
+}
+html.jellyflix.nf-tv-rows .nf-tv-nav {
+  opacity: 0;
+  transform: translate3d(0, -2vw, 0);
+}
+html.jellyflix .nf-tv-brand {
+  display: flex;
+  align-items: center;
+  margin-right: 2.2vw;
+  color: var(--amb-brand);
+  font-size: 1.7vw;
+  font-weight: 900;
+}
+html.jellyflix .nf-tv-brand img {
+  display: block;
+  height: 2.5vw;
+  width: auto;
+  max-width: 14vw;
+  object-fit: contain;
+}
+html.jellyflix .nf-tv-item {
+  display: flex;
+  align-items: center;
+  height: 2.7vw;
+  margin: 0 0.35vw 0 0;
+  padding: 0 1.25vw;
+  border: 0;
+  border-radius: 1.35vw;
+  background: transparent;
+  color: #d2d2d2;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  outline: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+html.jellyflix .nf-tv-item.is-active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-weight: 600;
+}
+html.jellyflix .nf-tv-item:focus {
+  background: #fff;
+  color: #141414;
+}
+html.jellyflix .nf-tv-search {
+  padding: 0 0.7vw;
+}
+html.jellyflix .nf-tv-search .material-icons {
+  font-size: 1.6vw;
+}
+html.jellyflix .nf-tv-gap {
+  flex: 1 1 auto;
+}
+html.jellyflix .nf-tv-clock {
+  margin-right: 1.4vw;
+  color: #e5e5e5;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+html.jellyflix .nf-tv-me,
+html.jellyflix .nf-tv-me:focus {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  border-radius: 0.35vw;
+  background: transparent;
+}
+html.jellyflix .nf-tv-me .nf-avatar {
+  width: 2.5vw;
+  height: 2.5vw;
+  border-radius: 0.3vw;
+  font-size: 1.2vw;
+}
+html.jellyflix .nf-tv-me:focus .nf-avatar {
+  box-shadow: 0 0 0 0.17vw #141414, 0 0 0 0.34vw #fff;
+}
+html.jellyflix.layout-tv .nf-profile-menu {
+  min-width: 17vw;
+  font-size: 1.1vw;
+}
+html.jellyflix.layout-tv .nf-profile-menu .nf-menu-item {
+  height: auto;
+  padding: 0.9vw 1.1vw;
+  font-size: 1.1vw;
+}
+html.jellyflix.layout-tv .nf-profile-menu .nf-menu-item:focus {
+  background: #fff;
+  color: #141414;
+  outline: 0;
+}
+html.jellyflix.layout-tv .nf-profile-menu .nf-menu-item:focus .material-icons {
+  color: #141414;
+}
+
+/* ---------- home: full-screen billboard, then a stage over the rows ---------- */
+html.nf-tvhome,
+html.nf-tvhome body {
+  overflow: hidden !important;
+}
+html.jellyflix.nf-tvhome .homePage .tabContent.is-active {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  background: #141414;
+}
+html.jellyflix.nf-tvhome .homePage {
+  height: 100vh;
+  padding: 0 !important;
+}
+html.jellyflix.nf-tvhome body .homePage .amb-hero {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 2;
+  transition: opacity 0.3s ease;
+}
+html.jellyflix.nf-tv-rows body .homePage .amb-hero {
+  opacity: 0;
+  pointer-events: none;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-hero-shade {
+  background:
+    linear-gradient(90deg, rgba(20, 20, 20, 0.92) 0%, rgba(20, 20, 20, 0.6) 32%, rgba(20, 20, 20, 0) 62%),
+    linear-gradient(0deg, #141414 8%, rgba(20, 20, 20, 0.86) 22%, rgba(20, 20, 20, 0) 52%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0.7) 0%, rgba(20, 20, 20, 0) 16%) !important;
+}
+html.jellyflix.nf-tvhome body .amb-hero-slide .amb-hero-body {
+  top: auto !important;
+  bottom: 13.6vw !important;
+  left: 4vw !important;
+  width: 42vw !important;
+  max-width: none !important;
+}
+html.jellyflix.nf-tvhome body .amb-hero-slide .amb-hero-logo {
+  max-width: 30vw;
+  max-height: 11vw;
+  margin-bottom: 1.4vw;
+}
+html.jellyflix.nf-tvhome body .amb-hero-title:not(.amb-sr) {
+  font-size: 4vw;
+  line-height: 1.05;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-badge-type {
+  font-size: 0.95vw;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-meta,
+html.jellyflix.nf-tv-rows .nf-tv-info .amb-meta {
+  font-size: 1.15vw;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-hero-overview {
+  max-width: none;
+  margin-bottom: 1.6vw;
+  font-size: 1.25vw;
+  line-height: 1.5;
+  -webkit-line-clamp: 3;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-btn {
+  height: 3.2vw;
+  min-height: 0;
+  padding: 0 1.7vw;
+  border-radius: 0.3vw;
+  font-size: 1.25vw;
+  transform: none !important;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-btn .material-icons {
+  font-size: 1.9vw;
+}
+html.jellyflix.nf-tvhome body .amb-hero .amb-hero-round {
+  width: 3.2vw;
+  padding: 0;
+  border-radius: 50%;
+}
+/* Focus on a TV is the button itself: white when focused, grey otherwise. */
+html.jellyflix.nf-tvhome body .amb-hero-actions .amb-btn:not(.is-on) {
+  background: rgba(109, 109, 110, 0.6) !important;
+  color: #fff !important;
+  border: 0 !important;
+  outline: 0 !important;
+}
+html.jellyflix.nf-tvhome body .amb-hero-actions .amb-btn:not(.is-on) .material-icons {
+  color: inherit !important;
+}
+html.jellyflix.nf-tvhome body .amb-hero-actions .amb-btn:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  box-shadow: 0 0 0 0.17vw #141414, 0 0 0 0.34vw #fff;
+}
+html.jellyflix.nf-tvhome body .amb-hero-side {
+  display: none !important;
+}
+
+html.jellyflix .nf-tv-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+html.jellyflix.nf-tv-rows .nf-tv-stage {
+  opacity: 1;
+}
+html.jellyflix:not(.nf-tvhome) .nf-tv-stage {
+  display: none;
+}
+html.jellyflix .nf-tv-art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70vw;
+  height: 39.4vw;
+  background: center top / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+html.jellyflix .nf-tv-art.is-on {
+  opacity: 1;
+}
+html.jellyflix .nf-tv-shade {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 70.2vw;
+  height: 39.6vw;
+  background:
+    linear-gradient(90deg, #141414 0%, rgba(20, 20, 20, 0.72) 22%, rgba(20, 20, 20, 0) 55%),
+    linear-gradient(0deg, #141414 2%, rgba(20, 20, 20, 0.72) 20%, rgba(20, 20, 20, 0) 46%);
+}
+html.jellyflix .nf-tv-info {
+  position: absolute;
+  left: 4vw;
+  top: 3.4vw;
+  width: 39vw;
+  height: 25.4vw;
+  display: flex;
+  align-items: flex-end;
+  transition: opacity 0.2s ease;
+}
+html.jellyflix .nf-tv-stage.is-changing .nf-tv-info {
+  opacity: 0.25;
+}
+html.jellyflix .nf-tv-info-in {
+  width: 100%;
+}
+html.jellyflix.nf-tv .nf-tv-info .amb-meta .amb-chip,
+html.jellyflix.nf-tv .amb-hero-body .amb-meta .amb-chip {
+  padding: 0.1vw 0.45vw;
+  font-size: 0.95vw;
+}
+html.jellyflix .nf-tv-logo {
+  display: block;
+  max-width: 25vw;
+  max-height: 8.6vw;
+  margin: 0 0 1.2vw;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 0.1vw 0.5vw rgba(0, 0, 0, 0.5));
+}
+html.jellyflix .nf-tv-title {
+  margin: 0 0 1vw;
+  color: #fff;
+  font-size: 3vw;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+html.jellyflix .nf-tv-ep {
+  margin: 0 0 0.6vw;
+  color: #fff;
+  font-size: 1.35vw;
+  font-weight: 600;
+}
+html.jellyflix .nf-tv-ov {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0.8vw 0 0;
+  color: #d2d2d2;
+  font-size: 1.2vw;
+  line-height: 1.5;
+}
+
+/* Rows */
+html.jellyflix.nf-tvhome body .homePage .nf-rows {
+  --nf-per: 7.2;
+  --nf-gap: 0.95vw;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  z-index: 3;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translate3d(0, 100vh, 0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  will-change: transform;
+}
+html.jellyflix.nf-tvhome body .nf-rows .nf-row,
+html.jellyflix.nf-tvhome body .nf-rows .amb-top10 {
+  margin: 0 0 1.9vw !important;
+  padding: 0 !important;
+  transition: opacity 0.22s ease;
+}
+html.jellyflix.nf-tvhome body .nf-rows .is-tv-past {
+  opacity: 0;
+}
+html.jellyflix.nf-tv-rows body .nf-rows .nf-row:not(.is-tv-focus) .nf-row-title,
+html.jellyflix.nf-tv-rows body .nf-rows .amb-top10:not(.is-tv-focus) .amb-top10-title {
+  color: #8c8c8c !important;
+}
+html.jellyflix.nf-tvhome body .nf-row-head {
+  margin: 0;
+  padding: 0 4vw;
+}
+html.jellyflix.nf-tvhome body .nf-row-title,
+html.jellyflix.nf-tvhome body .amb-top10-title {
+  margin: 0 0 0.75vw !important;
+  font-size: 1.5vw !important;
+  line-height: 1.2;
+  transition: color 0.2s ease;
+}
+html.jellyflix.nf-tvhome body .amb-top10-title {
+  padding: 0 4vw !important;
+}
+html.jellyflix.nf-tvhome body .nf-row-track,
+html.jellyflix.nf-tvhome body .amb-top10-track {
+  position: relative;
+  margin: 0 !important;
+  padding: 0.35vw 4vw !important;
+  overflow: visible !important;
+  scroll-snap-type: none !important;
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+html.jellyflix.nf-tvhome body .nf-card,
+html.jellyflix.nf-tvhome body .nf-card:focus {
+  transform: none !important;
+  outline: 0 !important;
+}
+html.jellyflix.nf-tvhome body .nf-card .nf-card-art,
+html.jellyflix.nf-tvhome body .nf-card.nf-skel {
+  border-radius: 0.42vw !important;
+}
+/* The ring is drawn outside the poster, so the art is never covered. The web
+   client puts contain: content on cards, which would clip it. */
+html.jellyflix.layout-tv .card:focus,
+html.jellyflix.layout-tv .card.show-focus:focus {
+  contain: none !important;
+}
+html.jellyflix.nf-tvhome body .nf-card:focus .nf-card-art,
+html.jellyflix.nf-tvhome body .nf-card.show-focus:focus .nf-card-art,
+html.jellyflix.nf-tvhome body .amb-top10-item:focus .amb-top10-poster {
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.16vw #141414, 0 0 0 0.36vw #fff !important;
+}
+html.jellyflix.nf-tvhome body .nf-card:focus .nf-card-art::after {
+  border: 0;
+}
+html.jellyflix.nf-tvhome body .nf-card-sub {
+  font-size: 0.95vw;
+}
+html.jellyflix.nf-tvhome body .nf-ribbon {
+  font-size: 0.8vw;
+}
+html.jellyflix.layout-tv .amb-played,
+html.jellyflix.layout-tv .nf-card .nf-count {
+  min-width: 1.5vw;
+  height: 1.5vw;
+  font-size: 0.85vw;
+}
+html.jellyflix.layout-tv .amb-played {
+  width: 1.5vw;
+}
+html.jellyflix.layout-tv .amb-played .material-icons {
+  font-size: 1vw !important;
+}
+/* Top 10: same poster height as the rows, numeral tucked behind. */
+html.jellyflix.nf-tvhome body .amb-top10-track {
+  gap: 1.2vw !important;
+}
+html.jellyflix.nf-tvhome body .amb-top10-item,
+html.jellyflix.nf-tvhome body .amb-top10-item:nth-child(10) {
+  position: relative;
+  flex: 0 0 auto;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 0 0 6.6vw !important;
+  transform: none !important;
+}
+html.jellyflix.nf-tvhome body .amb-top10-item:nth-child(10) {
+  padding-left: 9.6vw !important;
+}
+html.jellyflix.nf-tvhome body .amb-top10-poster {
+  width: 11.6vw !important;
+  border-radius: 0.42vw;
+}
+html.jellyflix.nf-tvhome body .amb-top10-num {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-size: 15vw !important;
+  line-height: 0.76;
+}
+
+/* Browsers without aspect-ratio (Chrome < 88: TVs up to 2021). */
+@supports not (aspect-ratio: 1 / 1) {
+  html.jellyflix.layout-tv .nf-card .nf-card-art::before,
+  html.jellyflix.layout-tv .nf-card.nf-skel::before,
+  html.jellyflix.layout-tv .amb-top10-poster::before {
+    content: '';
+    display: block;
+    padding-top: 150%;
+  }
+  html.jellyflix.layout-tv .amb-eps-thumb::before,
+  html.jellyflix.layout-tv .amb-nf-card-img::before {
+    content: '';
+    display: block;
+    padding-top: 56.25%;
+  }
+}
+
+/* ---------- details: art on the right, facts and actions on the left ----------
+   Plain .layout-tv: also used by the Samsung app. */
+html.jellyflix.layout-tv .itemDetailPage {
+  --amb-detail-h: 100vh;
+  padding-top: 0 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .itemBackdrop {
+  display: block !important;
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  left: auto;
+  width: 72vw;
+  height: 40.5vw !important;
+  margin: 0 !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-attachment: scroll !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .itemBackdrop::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: -1px;
+  left: -1px;
+  background:
+    linear-gradient(90deg, #141414 0%, rgba(20, 20, 20, 0.78) 20%, rgba(20, 20, 20, 0) 58%),
+    linear-gradient(0deg, #141414 1%, rgba(20, 20, 20, 0.7) 18%, rgba(20, 20, 20, 0) 48%) !important;
+}
+html.jellyflix.layout-tv .itemDetailPage,
+html.jellyflix.layout-tv .itemDetailPage .detailPageWrapperContainer,
+html.jellyflix.layout-tv .itemDetailPage .detailPageSecondaryContainer {
+  background: transparent !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailImageContainer {
+  display: none !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailPageWrapperContainer {
+  position: relative;
+  z-index: 1;
+  margin-top: 0 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailRibbon,
+html.jellyflix.layout-tv .itemDetailPage .detailPagePrimaryContent {
+  padding-left: 4vw !important;
+  padding-right: 4vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailPageSecondaryContainer {
+  padding-left: 4vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailRibbon {
+  height: auto !important;
+  margin: 0 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .infoWrapper {
+  max-width: 48vw;
+}
+html.jellyflix.layout-tv .itemDetailPage .itemName {
+  font-size: 3.2vw !important;
+  font-weight: 800 !important;
+  line-height: 1.08;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 1.5vw 0 0 !important;
+  padding: 0 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay):not(.btnResume) {
+  width: 3.2vw !important;
+  height: 3.2vw !important;
+  margin: 0 0.8vw 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(109, 109, 110, 0.6) !important;
+  color: #fff !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton .detailButton-icon {
+  font-size: 1.7vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnPlay,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnResume {
+  width: auto !important;
+  padding: 0 1.7vw 0 1.2vw !important;
+  border-radius: 0.3vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnPlay .detailButton-icon,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnResume .detailButton-icon,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnPlay .amb-label,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnResume .amb-label {
+  color: inherit !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons .amb-label {
+  font-size: 1.25vw;
+}
+/* One language for focus on every TV screen: the focused button is white. */
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:focus,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay):not(.btnResume):focus {
+  background: #fff !important;
+  color: #141414 !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.17vw #141414, 0 0 0 0.34vw #fff !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:focus .detailButton-icon,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:focus .detailButton-icon::before {
+  color: #141414 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .personCard {
+  width: 8.6vw !important;
+  min-width: 8.6vw !important;
+  flex: 0 0 8.6vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .personCard .cardScalable,
+html.jellyflix.layout-tv .itemDetailPage .personCard .cardImageContainer {
+  width: 7.3vw !important;
+  height: 7.3vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .personCard .cardPadder {
+  width: 7.3vw !important;
+  padding-bottom: 7.3vw !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .personCard .cardText {
+  font-size: 0.95vw;
+}
+html.jellyflix.layout-tv .personCard:focus .cardScalable {
+  box-shadow: 0 0 0 0.16vw #141414, 0 0 0 0.36vw #fff !important;
+  outline: 0 !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .detailVerticalSection .sectionTitle,
+html.jellyflix.layout-tv .itemDetailPage .amb-nf-h2 {
+  margin: 0 0 0.8vw !important;
+  font-size: 1.5vw !important;
+  font-weight: 700 !important;
+}
+
+/* With the script: logo, facts, summary, then the buttons. */
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailPagePrimaryContainer {
+  display: flex;
+  flex-direction: column;
+  min-height: 39vw;
+  padding-top: 8.5vw !important;
+  box-sizing: border-box;
+  justify-content: flex-end;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailRibbon {
+  display: contents !important;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .infoWrapper {
+  order: 1;
+  flex: 0 0 auto;
+  width: auto !important;
+  padding: 0 4vw !important;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailPagePrimaryContent {
+  order: 2;
+  padding-top: 0.6vw !important;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .mainDetailButtons {
+  order: 3;
+  margin: 1.5vw 4vw 0 !important;
+}
+html.jellyflix.layout-tv body .itemDetailPage .mainDetailButtons > .btnPlay:focus,
+html.jellyflix.layout-tv body .itemDetailPage .mainDetailButtons > .btnResume:focus,
+html.jellyflix.layout-tv body .itemDetailPage .mainDetailButtons > .btnPlay,
+html.jellyflix.layout-tv body .itemDetailPage .mainDetailButtons > .btnResume,
+html.jellyflix.layout-tv body .itemDetailPage .mainDetailButtons > .detailButton:focus {
+  margin-right: 0.8vw !important;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailSection,
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailSectionContent {
+  margin: 0 !important;
+  max-width: none;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .amb-nf-info {
+  display: block;
+  max-width: 45vw;
+  margin: 0;
+  padding: 0;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .amb-nf-side-col {
+  display: none;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf .amb-detail-logo {
+  max-width: 30vw;
+  max-height: 10.5vw;
+  margin-bottom: 0.9vw;
+}
+html.jellyflix.nf-tv .amb-nf-type-badge {
+  font-size: 0.95vw !important;
+}
+html.jellyflix.nf-tv .amb-nf-top10-badge,
+html.jellyflix.nf-tv .amb-nf-rank {
+  font-size: 1vw;
+}
+html.jellyflix.nf-tv .amb-nf-meta {
+  margin-bottom: 0.8vw;
+  font-size: 1.15vw;
+}
+html.jellyflix.nf-tv .amb-nf-box,
+html.jellyflix.nf-tv .amb-nf-tech-badge {
+  height: auto;
+  font-size: 0.95vw;
+  line-height: 1.5;
+}
+html.jellyflix.nf-tv .amb-nf-tagline {
+  display: none;
+}
+html.jellyflix.nf-tv .amb-nf-overview {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 1.25vw;
+  line-height: 1.5;
+}
+html.jellyflix.nf-tv .amb-nf-progress {
+  max-width: 24vw;
+  font-size: 1.05vw;
+}
+html.jellyflix.nf-tv .amb-nf-progress-bar {
+  height: 0.3vw;
+}
+html.jellyflix.nf-tv .amb-nf-tracks {
+  margin-top: 1.1vw;
+}
+html.jellyflix.nf-tv .amb-nf-track.is-single {
+  display: none;
+}
+html.jellyflix.nf-tv .amb-nf-track-btn,
+html.jellyflix.nf-tv .amb-nf-track-opt {
+  font-size: 1.05vw;
+}
+html.jellyflix.nf-tv .amb-nf-track-btn:focus,
+html.jellyflix.nf-tv .amb-nf-track-opt:focus,
+html.jellyflix.nf-tv .amb-eps-select:focus,
+html.jellyflix.nf-tv .amb-eps-opt:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  outline: 0 !important;
+}
+html.jellyflix.nf-tv .amb-nf-track-btn:focus .amb-nf-track-label,
+html.jellyflix.nf-tv .amb-eps-select:focus .material-icons,
+html.jellyflix.nf-tv .amb-eps-opt:focus .amb-eps-opt-n {
+  color: #141414 !important;
+}
+/* Similar titles: a plain grid of art, no summaries and no extra buttons. */
+html.jellyflix.nf-tv .amb-nf-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.1vw;
+}
+html.jellyflix.nf-tv .amb-nf-more {
+  padding-right: 4vw;
+}
+html.jellyflix.nf-tv .amb-nf-card,
+html.jellyflix.nf-tv .amb-nf-card:focus-within {
+  overflow: visible;
+  background: transparent;
+}
+html.jellyflix.nf-tv .amb-nf-card-body {
+  display: none;
+}
+html.jellyflix.nf-tv .amb-nf-card-img {
+  border-radius: 0.42vw;
+  overflow: hidden;
+}
+html.jellyflix.nf-tv .amb-nf-card-img:focus {
+  outline: 0;
+  box-shadow: 0 0 0 0.16vw #141414, 0 0 0 0.36vw #fff;
+}
+
+/* Episodes */
+html.jellyflix.nf-tv .amb-eps,
+html.jellyflix.nf-tv .amb-eps-list {
+  max-width: none;
+}
+html.jellyflix.nf-tv .amb-eps {
+  padding-right: 4vw;
+}
+html.jellyflix.nf-tv .amb-eps-title {
+  font-size: 1.25vw;
+}
+html.jellyflix.nf-tv .amb-eps-ov {
+  max-width: 58vw;
+  font-size: 1.1vw;
+  line-height: 1.45;
+}
+html.jellyflix.nf-tv .amb-eps-dur,
+html.jellyflix.nf-tv .amb-eps-select,
+html.jellyflix.nf-tv .amb-eps-opt {
+  font-size: 1.1vw;
+}
+html.jellyflix.nf-tv .amb-eps-row {
+  grid-template-columns: 3.4vw 13.5vw minmax(0, 1fr);
+  column-gap: 1.4vw;
+  padding: 1vw 1.4vw 1vw 0.4vw;
+  border: 0;
+  border-radius: 0.42vw;
+}
+html.jellyflix.nf-tv .amb-eps-idx {
+  font-size: 1.5vw;
+}
+html.jellyflix.nf-tv .amb-eps-row:focus {
+  background: #333 !important;
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.2vw #fff !important;
+}
+
+/* ---------- player: readable from the sofa ---------- */
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdControls {
+  padding: 0 4vw;
+}
+html.jellyflix.layout-tv.amb-player-skin #videoOsdPage .amb-osd-info {
+  font-size: 1.35vw;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdPositionText,
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdDurationText {
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdControls > .flex .mdl-slider-background-flex {
+  height: 0.32vw;
+  margin-top: -0.16vw;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons button {
+  width: 3.6vw;
+  height: 3.6vw;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons button > .material-icons {
+  font-size: 2.1vw !important;
+  transform: none !important;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .btnPause > .material-icons {
+  font-size: 2.6vw !important;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons button:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  outline: 0 !important;
+  transform: none !important;
+}
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons button:focus > .material-icons {
+  color: #141414 !important;
+}
+html.jellyflix.layout-tv.amb-player-skin .skip-button {
+  font-size: 1.25vw !important;
+}
+
+/* ---------- libraries, lists, search ---------- */
+html.jellyflix.layout-tv .itemsContainer.vertical-wrap > .portraitCard {
+  width: 14.28% !important;
+}
+html.jellyflix.layout-tv .card:focus .cardScalable,
+html.jellyflix.layout-tv .card.show-focus:focus .cardScalable {
+  outline: 0 !important;
+  box-shadow: 0 0 0 0.16vw #141414, 0 0 0 0.36vw #fff !important;
+}
+html.jellyflix.layout-tv .card.show-focus:focus,
+html.jellyflix.layout-tv .card.show-focus:focus .cardBox {
+  transform: none !important;
+}
+html.jellyflix.layout-tv .card .cardText {
+  font-size: 1vw;
+}
+html.jellyflix.nf-tv .skinHeader .headerTabs:not(.hide) {
+  display: block;
+  align-self: stretch;
+  max-width: none;
+  text-align: left;
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 0 3.2vw !important;
+}
+html.jellyflix.nf-tv .skinHeader .headerTabs .emby-tabs-slider {
+  display: flex !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+html.jellyflix.nf-tv .skinHeader .emby-tab-button {
+  height: 2.5vw;
+  margin: 0 0.3vw 0 0 !important;
+  padding: 0 1.1vw !important;
+  border: 0 !important;
+  border-radius: 1.25vw !important;
+  background: transparent !important;
+  color: #b3b3b3 !important;
+  font-size: 1.1vw !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+}
+html.jellyflix.nf-tv .skinHeader .emby-tab-button-active {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #fff !important;
+}
+html.jellyflix.nf-tv .skinHeader .emby-tab-button:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  transform: none !important;
+}
+html.jellyflix.nf-tv .skinHeader .emby-tab-button::after,
+html.jellyflix.nf-tv .skinHeader .emby-tab-button-indicator {
+  display: none !important;
+}
+
+html.jellyflix.nf-tv .amb-mylist-h1 {
+  font-size: 2.2vw;
+}
+html.jellyflix.nf-tv .amb-ml-group {
+  font-size: 1.4vw;
+}
+html.jellyflix.nf-tv .amb-ml-name {
+  font-size: 1vw;
+}
+html.jellyflix.nf-tv .amb-ml-year {
+  font-size: 0.9vw;
+}
+html.jellyflix.layout-tv #searchPage .searchFields .searchFieldsInner {
+  max-width: none !important;
+  margin: 0 !important;
+}
+html.jellyflix.layout-tv #searchPage .searchFields {
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 1vw 4vw 1.4vw !important;
+}
+html.jellyflix.layout-tv body #searchPage .searchfields-txtSearch {
+  height: 3.4vw !important;
+  padding: 0 1.2vw !important;
+  border-radius: 0.35vw !important;
+  font-size: 1.4vw !important;
+}
+html.jellyflix.nf-tv .amb-nfb-explore,
+html.jellyflix.nf-tv .amb-nfb-explore-link,
+html.jellyflix.nf-tv .amb-nfb-pop-name {
+  font-size: 1.05vw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.jellyflix.nf-tvhome body .homePage .nf-rows,
+  html.jellyflix.nf-tvhome body .nf-row-track,
+  html.jellyflix.nf-tvhome body .amb-top10-track,
+  html.jellyflix .nf-tv-art,
+  html.jellyflix .nf-tv-nav {
+    transition: none;
+  }
+}

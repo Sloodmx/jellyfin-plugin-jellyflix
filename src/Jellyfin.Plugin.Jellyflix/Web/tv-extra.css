@@ -1,9 +1,11 @@
 /* ===== TV apps only (tv.css): no script, stock web client in TV layout =====
-   Brings the stock screens closer to the browser look: left header with the
-   logo and tabs, Netflix-size poster rows without titles. Scoped to
-   :not(.jellyflix) so a browser running the script in TV layout is untouched. */
+   Samsung (Tizen) ships its own copy of the web client, so nothing here can
+   rely on 96-tv.js. Every rule only reshapes what the stock client already
+   draws. Scoped to :not(.jellyflix) so a browser running the script in TV
+   layout is untouched. Sizes in vw: same picture at 720p, 1080p and 4K.
+   No :has() without a fallback: TVs up to 2022 do not know it. */
 
-/* ---- Header: logo + tabs on the left, only search and profile on the right ---- */
+/* ---- Header: logo and tabs on one line, scrolls away with the page ---- */
 html.layout-tv:not(.jellyflix) .skinHeader .headerBackButton,
 html.layout-tv:not(.jellyflix) .skinHeader .headerSyncButton,
 html.layout-tv:not(.jellyflix) .skinHeader .headerCastButton,
@@ -13,18 +15,29 @@ html.layout-tv:not(.jellyflix) .skinHeader .currentTimeText {
   display: none !important;
 }
 html.layout-tv:not(.jellyflix) .skinHeader {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%) !important;
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5.6vw;
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0.85) 0%, rgba(20, 20, 20, 0) 100%) !important;
+  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-/* Tabs move up next to the logo (stock puts them on a second line) */
-html.layout-tv:not(.jellyflix) .skinHeader {
-  position: fixed;
+html.layout-tv:not(.jellyflix) .skinHeader .headerTop {
+  height: 5.6vw;
+  padding: 0 4vw 0 3vw !important;
+  box-sizing: border-box;
+}
+html.layout-tv:not(.jellyflix) .skinHeader .pageTitle {
+  font-size: 1.5vw;
+  font-weight: 700;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .headerTabs {
   position: absolute !important;
   top: 0;
-  left: 5.5em;
-  height: 3.5em;
+  left: 15vw;
+  height: 5.6vw;
   display: flex !important;
   align-items: center;
   width: auto !important;
@@ -35,107 +48,284 @@ html.layout-tv:not(.jellyflix) .skinHeader .headerTabs .emby-tabs-slider {
   justify-content: flex-start !important;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button {
-  font-size: 1.05em !important;
-  font-weight: 400 !important;
-  color: #e5e5e5 !important;
-  padding: 0.6em 0.9em !important;
+  height: 2.7vw;
+  margin: 0 0.35vw 0 0 !important;
+  padding: 0 1.2vw !important;
   border: 0 !important;
+  border-radius: 1.35vw !important;
   background: transparent !important;
+  color: #d2d2d2 !important;
+  font-size: 1.15vw !important;
+  font-weight: 500 !important;
+  transition: background-color 0.15s ease;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button-active {
+  background: rgba(255, 255, 255, 0.16) !important;
   color: #fff !important;
-  font-weight: 700 !important;
   box-shadow: none !important;
-}
-/* One header line now: pull the page up */
-html.layout-tv:not(.jellyflix) .page.withTabs,
-html.layout-tv:not(.jellyflix) .page.pageWithAbsoluteTabs {
-  padding-top: 4.5em !important;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button:focus,
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button.show-focus:focus {
-  color: #fff !important;
-  background: rgba(255, 255, 255, 0.15) !important;
-  border-radius: 4px !important;
+  background: #fff !important;
+  color: #141414 !important;
   transform: none !important;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button::after,
 html.layout-tv:not(.jellyflix) .skinHeader .emby-tab-button-indicator {
   display: none !important;
 }
+html.layout-tv:not(.jellyflix) .skinHeader .headerButton:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .page.withTabs,
+html.layout-tv:not(.jellyflix) .page.pageWithAbsoluteTabs {
+  padding-top: 6.4vw !important;
+}
 
-/* ---- Home rows: Netflix-size posters (about 9 a row), no titles under them ---- */
-html.layout-tv:not(.jellyflix) .overflowPortraitCard {
-  width: 10.4vw !important;
+/* ---- Home: the library tiles become a line of buttons ----
+   They are the only way to reach Movies and TV Shows on these apps, so they
+   stay, as a compact menu instead of a row of large pictures. */
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"],
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 0.9vw 0 0 !important;
+  padding: 0 !important;
+  flex: 0 0 auto;
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardScalable,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardScalable {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardBox,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardBox {
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0.35vw !important;
+  background: #2f2f2f !important;
+  box-shadow: none !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardText,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardText {
+  display: block !important;
+  padding: 0.95vw 2vw !important;
+  color: #fff !important;
+  font-size: 1.2vw !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"]:focus .cardBox,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardBox {
+  background: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"]:focus .cardText,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardText {
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="CollectionFolder"]) > .sectionTitle,
+html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="UserView"]) > .sectionTitle {
+  display: none !important;
+}
+
+/* ---- Home rows: large posters, no titles under them ---- */
+html.layout-tv:not(.jellyflix) .overflowPortraitCard,
+html.layout-tv:not(.jellyflix) .overflowSquareCard {
+  width: 12.6vw !important;
 }
 html.layout-tv:not(.jellyflix) .overflowBackdropCard,
 html.layout-tv:not(.jellyflix) .overflowThumbCard {
-  width: 17.5vw !important;
+  width: 22vw !important;
 }
-html.layout-tv:not(.jellyflix) .overflowSquareCard {
-  width: 10.4vw !important;
-}
-html.layout-tv:not(.jellyflix) .overflowPortraitCard .cardFooter,
-html.layout-tv:not(.jellyflix) .overflowPortraitCard .cardText,
+html.layout-tv:not(.jellyflix) .overflowPortraitCard:not(.personCard) .cardFooter,
+html.layout-tv:not(.jellyflix) .overflowPortraitCard:not(.personCard) .cardText,
 html.layout-tv:not(.jellyflix) .overflowSquareCard .cardFooter,
 html.layout-tv:not(.jellyflix) .overflowSquareCard .cardText {
   display: none !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .sectionTitle,
 html.layout-tv:not(.jellyflix) .homePage .sectionTitle-cards {
-  font-size: 1.4em !important;
+  margin: 0 0 0.3vw !important;
+  font-size: 1.5vw !important;
   font-weight: 700 !important;
-  margin-bottom: 0.4em !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .verticalSection {
-  margin-bottom: 1.2em !important;
-}
-/* The "My Media" library tiles row is hidden in the browser too */
-html.layout-tv:not(.jellyflix) .homePage .section0:has(.overflowBackdropCard[data-type="CollectionFolder"]),
-html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(> .itemsContainer [data-type="CollectionFolder"]) {
-  display: none !important;
+  margin-bottom: 1.2vw !important;
 }
 
-/* Remote focus: white outline, no zoom that clips the row */
-html.layout-tv:not(.jellyflix) .card.show-focus:focus {
-  transform: none !important;
-}
+/* ---- Focus: a white ring outside the art, never a zoom ---- */
+html.layout-tv:not(.jellyflix) .card.show-focus:focus,
 html.layout-tv:not(.jellyflix) .card.show-focus:focus .cardBox {
   transform: none !important;
 }
-html.layout-tv:not(.jellyflix) .card:focus .cardScalable,
-html.layout-tv:not(.jellyflix) .card:focus .cardImageContainer {
-  box-shadow: 0 0 0 3px #fff !important;
-  border-radius: 4px !important;
+html.layout-tv:not(.jellyflix) .card .cardScalable,
+html.layout-tv:not(.jellyflix) .card .cardImageContainer {
+  border-radius: 0.42vw !important;
+}
+/* Links and buttons turned white with white text on them. */
+html.layout-tv:not(.jellyflix) .button-link:focus,
+html.layout-tv:not(.jellyflix) .itemDetailsGroup a:focus,
+html.layout-tv:not(.jellyflix) .itemDetailsGroup .button-link.show-focus:focus {
+  padding: 0.1vw 0.5vw;
+  border-radius: 0.25vw;
+  background: #fff !important;
+  color: #141414 !important;
 }
 
-/* ---- Details page: title logo instead of the text name, no tag cloud ---- */
+/* ---- Details: art on the right (rules shared with 96-tv.css), title logo,
+        labelled Play button ---- */
+html.layout-tv:not(.jellyflix) .itemDetailPage {
+  padding-top: 7vw !important;
+}
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo {
   display: block !important;
-  position: static !important;
-  width: 24vw !important;
-  height: 6.5vw !important;
-  margin: 0.4em 0 -0.5vw 32.5vw !important;
+  position: relative !important;
+  z-index: 1;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  width: 28vw !important;
+  height: 9.5vw !important;
+  margin: 0 0 1vw 4vw !important;
   background-size: contain !important;
   background-repeat: no-repeat !important;
   background-position: left bottom !important;
 }
-html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo + * .itemName,
-html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .nameContainer .itemName {
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo.hide {
   display: none !important;
 }
-html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .detailPagePrimaryContainer .infoWrapper,
-html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .detailPagePrimaryContainer .nameContainer {
-  padding-top: 1vw !important;
-}
-html.layout-tv:not(.jellyflix) .itemDetailPage .itemTags {
+html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .nameContainer .itemName.parentNameLast,
+html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .nameContainer .itemName.originalTitle,
+html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailLogo[style*="url"]) .nameContainer .parentName {
   display: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemMiscInfo {
+  font-size: 1.1vw;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailRibbon .infoWrapper {
+  padding: 0 !important;
+}
+/* The client already gives these buttons a translated tooltip: show it. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnPlay,
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnResume {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnPlay::after,
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnResume::after {
+  content: attr(title);
+  margin-left: 0.4vw;
+  color: inherit;
+  font-size: 1.25vw;
+  font-weight: 700;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailPagePrimaryContent {
+  padding-top: 1.2vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailSection {
+  display: flex;
+  flex-direction: column;
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview,
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup,
+html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections {
+  max-width: 46vw;
+}
+/* Summary first, technical details after it. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailSection > * {
+  order: 2;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailSection > .detailSectionContent {
+  order: 1;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview {
+  margin: 0 0 1vw !important;
+  color: #e5e5e5;
+  font-size: 1.25vw;
+  line-height: 1.5;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .tagline,
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemTags,
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemExternalLinks {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup,
+html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections {
+  color: #b3b3b3;
+  font-size: 1.05vw;
 }
 
-/* ---- Library grids (Movies, TV Shows): 9 posters a row like the browser grid ---- */
-html.layout-tv:not(.jellyflix) .itemsContainer.vertical-wrap > .portraitCard {
-  width: 11.11% !important;
-}
+/* ---- Library grids (Movies, TV Shows): seven posters a row ---- */
 html.layout-tv:not(.jellyflix) .itemsContainer.vertical-wrap > .portraitCard .cardText {
-  font-size: 0.85em !important;
+  font-size: 1vw !important;
+}
+
+/* ---- Details art ----
+   The TV client only draws title art when Settings > Display > Backdrops is
+   on for that TV: then it fills the right side and fades into the page.
+   Otherwise the poster takes that place, so the page is never half empty. */
+/* The page colour sits on <html>: a body background would cover the art. */
+html.layout-tv:not(.jellyflix) body {
+  background: transparent !important;
+}
+html.layout-tv:not(.jellyflix) .backdropContainer .backdropImage {
+  left: auto !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 72vw !important;
+  height: 40.5vw !important;
+  background-size: cover !important;
+  background-position: center top !important;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop {
+  opacity: 1 !important;
+  background:
+    linear-gradient(90deg, #141414 28%, rgba(20, 20, 20, 0.78) 44%, rgba(20, 20, 20, 0) 72%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0) 34%, rgba(20, 20, 20, 0.7) 56%, #141414 71.5%) !important;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage .detailImageContainer.hide-mobile {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemBackdrop {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile {
+  display: block !important;
+  position: absolute !important;
+  top: -9vw;
+  right: 4vw;
+  left: auto;
+  width: 20vw;
+  height: auto;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .card {
+  position: static !important;
+  float: none !important;
+  width: 20vw !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemImage-large-tv,
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemImage-large {
+  width: 17vw !important;
+  height: 9.6vw !important;
+  border-radius: 0.42vw;
+  background-size: cover !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBody {
+  padding-left: 1.4vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText {
+  font-size: 1.2vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItem-overview,
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secondary {
+  max-width: 58vw;
+  color: #b3b3b3;
+  font-size: 1.05vw !important;
+  line-height: 1.45;
 }

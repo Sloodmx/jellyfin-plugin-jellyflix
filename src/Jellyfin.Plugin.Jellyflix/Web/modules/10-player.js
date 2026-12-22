@@ -254,7 +254,9 @@
   /* ---------------- Pause screen ---------------- */
 
   function menuOpen() {
-    return !!document.querySelector('.dialogContainer .dialog, .actionSheet.opened, .dialog.opened');
+    // Some plugins (GetAvatar) keep a closed dialog in the page for good:
+    // only an open one counts, or the pause screen never shows.
+    return !!document.querySelector('.actionSheet.opened, .dialog.opened');
   }
 
   function clearTimer() {

@@ -1,6 +1,6 @@
 // Visual regression + load timing for Jellyflix.
 // Usage: node shoot.mjs [--update]
-// Captures every page at desktop and phone size, compares with baseline/*.png
+// Captures every page at desktop, phone and TV size, compares with baseline/*.png
 // (pixelmatch), writes out/report.json, out/summary.md and out/diff/*.png.
 import { chromium } from 'playwright';
 import pixelmatch from 'pixelmatch';
@@ -23,6 +23,7 @@ fs.mkdirSync(BASE, { recursive: true });
 const sizes = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  tv: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 },
 };
 
 // Stable rendering: seeded random, no animations, no billboard rotation, no carets.
@@ -117,6 +118,7 @@ for (const [size, opts] of Object.entries(sizes)) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_TIME);
   await page.addInitScript(initScript);
+  if (size === 'tv') await page.addInitScript(() => { try { localStorage.setItem('layout', 'tv'); } catch { /* about:blank */ } });
 
   const shot = async (name, href, wait) => { try { await shotInner(name, href, wait); } catch (e) {
     console.warn('shot failed', size, name, e.message);
@@ -168,6 +170,20 @@ for (const [size, opts] of Object.entries(sizes)) {
   await shot('series-details', `#/details?id=${ids.series[0]}`, '.itemDetailPage:not(.hide) .amb-eps-row');
   await shot('mylist', `#/list?type=Movie,Series&IsFavorite=true&serverId=${ids.serverId}`, '.page:not(.hide) .card');
   await shot('search', '#/search?query=a', '.page:not(.hide) .card');
+  if (size === 'tv') {
+    // Remote control: down from the billboard, then two titles to the right.
+    try {
+      await page.goto(JF + '/web/#/home');
+      await page.waitForSelector('.nf-row:not(.is-loading) .nf-card', { timeout: 30000 });
+      await settle(page, 1500);
+      for (const k of ['ArrowDown', 'ArrowRight', 'ArrowRight']) { await page.keyboard.press(k); await page.waitForTimeout(300); }
+      if (!await page.evaluate(() => document.activeElement.classList.contains('nf-card'))) throw new Error('remote: no card has the focus');
+      await shot('rows', null);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(300);
+      if (!await page.evaluate(() => !!document.activeElement.closest('.amb-hero'))) throw new Error('remote: Back did not return to the billboard');
+    } catch (e) { results.push({ name: 'tv-remote', status: 'fail', diff: 1, note: e.message.split('\n')[0] }); }
+  }
   if (size === 'desktop') try {
     // Hover preview on the first home card.
     await page.goto(JF + '/web/#/home');

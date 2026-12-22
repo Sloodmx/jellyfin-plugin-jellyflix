@@ -72,8 +72,8 @@
 
 ### Phones and TVs
 - Phones: stacked details, full-width Play, bottom tab bar, readable Top 10 numerals.
-- TV layout in the browser: bigger cards and remote-friendly focus.
-- Samsung (Tizen) and LG (webOS) apps: CSS-only build, see [TV apps](#tv-apps-samsung-tizen-lg-webos).
+- TV layout (LG webOS app, TV browsers): a ten-foot interface built for the remote. Full-screen billboard, then rows with the focused title's art, logo and summary above them, a top menu with search, libraries, clock and profile, and rows that remember where you were.
+- Samsung (Tizen) app: CSS-only build, see [TV apps](#tv-apps-samsung-tizen).
 - Honours reduced motion.
 
 ### Privacy and permissions
@@ -84,7 +84,7 @@
 
 - Jellyfin **12.4** (target ABI `12.4.0.0`, .NET 10).
 - Restyled: the **web client** served by Jellyfin, in browsers and in the official apps that load it from the server (Jellyfin for Android, Jellyfin for iOS, Jellyfin Media Player).
-- Partly restyled: TV apps that ship their own copy of the web client (Samsung Tizen, LG webOS), through Jellyfin's custom CSS (see below).
+- Partly restyled: TV apps that ship their own copy of the web client (Samsung Tizen), through Jellyfin's custom CSS (see below).
 - Not affected: fully native apps (Android TV, Google TV, Swiftfin, Roku...) draw their own interface.
 - Upgrading from **Amberfin** (the former name, up to 1.1.1.0): settings are carried over automatically on the first start; the old `Amberfin_*` plugin folder can then be deleted.
 
@@ -107,7 +107,7 @@ Updates then appear in the catalog like any other plugin.
 2. Extract `Jellyfin.Plugin.Jellyflix.dll` into `<config>/plugins/Jellyflix_<version>/`.
 3. Restart Jellyfin.
 
-## TV apps (Samsung Tizen, LG webOS)
+## TV apps (Samsung Tizen)
 
 These apps run their own copy of the web client, so the plugin script is not injected. They do apply Jellyfin's custom CSS, and the plugin serves a CSS-only build of the skin for them:
 
@@ -117,7 +117,7 @@ These apps run their own copy of the web client, so the plugin script is not inj
    ```
 2. Save and restart the app on the TV.
 
-The build is scoped to the TV layout, so browsers are not affected. It restyles colors, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the browser version.
+The build is scoped to the TV layout, so browsers are not affected. It restyles colors, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. For title art on the details page, turn on **Settings > Display > Backdrops** on the TV; without it the poster is shown.
 
 ## Settings
 

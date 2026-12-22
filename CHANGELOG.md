@@ -4,8 +4,25 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 
 ## [Unreleased]
 
+### Added
+- TV layout (LG webOS, TV browsers): new ten-foot home. Full-screen billboard, and going down shows the focused title's art, logo, facts and summary above its row. Every row remembers its position, and coming back from a title returns to its card.
+- TV layout: top menu with search, Movies, TV Shows, My List, custom tabs, clock and profile (libraries could not be reached from home before).
+- TV layout: the remote's Play button starts the focused title, and OK on an episode plays it.
+- "/" opens the search from anywhere on desktop.
+
 ### Changed
+- TV layout: details page, episodes, library grids and player redrawn for a TV distance, with one white focus style everywhere.
+- Samsung TV app (stylesheet only): larger posters, title art or poster and logo on the details page, a labelled Play button, larger episode stills, and library buttons at the top of home.
+- Details page on large desktop windows: logo, text and spacing grow with the window.
 - Series page Episodes list: clicking the still plays the episode; clicking anywhere else on the row opens the episode page.
+
+### Fixed
+- Continue Watching, New Episodes and Because You Watched refresh after playback, and My List after a + click (they kept their old state until a page reload).
+- Movies and episodes already started show "Resume" and their progress on the details page.
+- The pause screen never appeared when the GetAvatar plugin was installed.
+- 4K files without HDR no longer get an HDR badge; Dolby Vision, HDR10+ and HLG are named correctly.
+- The TOP 10 badge on the details page uses the same list as the home row.
+- Similar titles no longer carry a meaningless rank number.
 
 ## [1.3.2.2] - 2026-12-16
 

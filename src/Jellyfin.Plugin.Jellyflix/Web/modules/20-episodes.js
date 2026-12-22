@@ -451,7 +451,14 @@
     }
     row.addEventListener('click', open);
     row.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { open(e); }
+      if (e.key !== 'Enter' && e.key !== ' ') { return; }
+      /* A remote cannot aim at the still: on a TV, OK plays the episode. */
+      if (A.isTv()) {
+        e.preventDefault();
+        A.playVia(ep);
+      } else {
+        open(e);
+      }
     });
     return row;
   }

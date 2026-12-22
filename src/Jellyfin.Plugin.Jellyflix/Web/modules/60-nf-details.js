@@ -47,6 +47,19 @@
   }
 
   /* ---- tech specs from MediaSources ---- */
+  /* A 4K file is not always HDR: only trust the range Jellyfin detected
+     (SDR, HDR10, HDR10Plus, HLG, DOVI, DOVIWithHDR10...). */
+  function hdrLabel(video) {
+    if (!video) { return null; }
+    var type = String(video.VideoRangeType || '');
+    if (/^DOVI/i.test(type)) { return 'Dolby Vision'; }
+    if (/^HDR10Plus/i.test(type)) { return 'HDR10+'; }
+    if (/^HDR10/i.test(type)) { return 'HDR10'; }
+    if (/^HLG/i.test(type)) { return 'HLG'; }
+    return video.VideoRange === 'HDR' ? 'HDR' : null;
+  }
+  A.hdrLabel = hdrLabel;
+
   function techSpecs(item) {
     var src = item.MediaSources && item.MediaSources[0];
     if (!src) { return []; }
@@ -56,8 +69,6 @@
     var subs = streams.filter(function (s) { return s.Type === 'Subtitle'; });
     var out = [];
 
-    /* match percentage */
-
     /* resolution */
     if (video) {
       var w = video.Width || 0;
@@ -65,9 +76,8 @@
       else if (w >= 1900) { out.push({ kind: 'res', label: 'HD' }); }
     }
     /* HDR */
-    if (video && (video.VideoRange === 'HDR' || video.VideoRangeType === 'HDR10' || video.VideoRangeType === 'DolbyVision' || video.VideoRangeType === 'HDR10+' || (video.Width && video.Width >= 3200))) {
-      out.push({ kind: 'hdr', label: video.VideoRangeType || 'HDR' });
-    }
+    var hdr = hdrLabel(video);
+    if (hdr) { out.push({ kind: 'hdr', label: hdr }); }
     /* audio codec */
     /* Only audio worth advertising: Atmos, DTS:X / DTS-HD, TrueHD, 5.1 / 7.1. */
     audio.forEach(function (a) {
@@ -76,9 +86,11 @@
       else if (/dts[:-]?x/.test(t)) { out.push({ kind: 'audio', label: 'DTS:X' }); }
       else if (/truehd/.test(t)) { out.push({ kind: 'audio', label: 'TrueHD' }); }
       else if (/dts-hd|dts hd/.test(t)) { out.push({ kind: 'audio', label: 'DTS-HD' }); }
-      if (a.Channels >= 8) { out.push({ kind: 'audio', label: '7.1' }); }
-      else if (a.Channels >= 6) { out.push({ kind: 'audio', label: '5.1' }); }
     });
+    /* Only the best layout: "7.1" and "5.1" side by side say nothing more. */
+    var ch = audio.reduce(function (m, a) { return Math.max(m, a.Channels || 0); }, 0);
+    if (ch >= 8) { out.push({ kind: 'audio', label: '7.1' }); }
+    else if (ch >= 6) { out.push({ kind: 'audio', label: '5.1' }); }
     /* closed captions */
     if (subs.length) { out.push({ kind: 'cc', label: 'CC' }); }
     /* One badge per label (two AAC tracks show a single AAC). */
@@ -133,6 +145,13 @@
       return { value: String(t.Index), label: trackName(t), selected: i === 0 };
     });
   }
+
+  /* One listener for every picker (one per picker piled up at each page). */
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('.amb-nf-track').forEach(function (w) {
+      if (w._close && !w.contains(e.target)) { w._close(); }
+    });
+  });
 
   function trackPicker(label, tracks, kind) {
     var wrap = A.el('div', 'amb-nf-track');
@@ -197,9 +216,7 @@
       var first = menu.querySelector('.is-on') || menu.firstChild;
       if (first) { first.focus(); }
     });
-    document.addEventListener('click', function (e) {
-      if (!wrap.contains(e.target)) { close(); }
-    });
+    wrap._close = close;
     wrap.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { close(); btn.focus(); }
     });
@@ -236,6 +253,10 @@
     if (ends) {
       m.appendChild(A.el('span', 'amb-nf-ends', ends));
     }
+    /* The TV page has no side column: its genres go here. */
+    if (withQuality && A.isTv() && item.Genres && item.Genres.length) {
+      m.appendChild(A.el('span', 'amb-nf-genres', item.Genres.slice(0, 3).join(', ')));
+    }
     var specs = withQuality ? techSpecs(item) : [];
     specs.forEach(function (s) {
       m.appendChild(A.el('span', 'amb-nf-tech-badge amb-nf-tech-' + s.kind, s.label));
@@ -264,38 +285,14 @@
   }
 
   /* ---- hero badge row ---- */
-  var top10Promise = null;
-
-  function top10Ids() {
-    if (!top10Promise) {
-      var c = A.api();
-      top10Promise = c.getItems(c.getCurrentUserId(), {
-        IncludeItemTypes: 'Movie,Series',
-        Recursive: true,
-        Limit: 10,
-        SortBy: 'PlayCount,CommunityRating,SortName',
-        SortOrder: 'Descending',
-        EnableImageTypes: 'None',
-        EnableTotalRecordCount: false
-      }).then(function (r) {
-        return (r.Items || []).map(function (i) {
-          return i.Id;
-        });
-      }).catch(function () {
-        return [];
-      });
-    }
-    return top10Promise;
-  }
-
   function buildBadgeRow(item) {
     var row = A.el('div', 'amb-nf-badge-row');
     /* type badge */
     if (item.Type) {
       row.appendChild(A.el('span', 'amb-nf-type-badge', item.Type === 'Series' ? A.t('typeSeries') : item.Type === 'Episode' ? A.t('typeEpisode') : item.Type === 'BoxSet' ? A.t('typeCollection') : A.t('typeFilm')));
     }
-    /* red TOP 10 badge and rank, only for the ten most watched titles */
-    top10Ids().then(function (list) {
+    /* red TOP 10 badge and rank: the same list as the home row */
+    A.top10Ids().then(function (list) {
       var rank = list.indexOf(item.Id);
       if (rank < 0 || !row.isConnected) {
         return;
@@ -304,14 +301,15 @@
       var label = A.el('span', 'amb-nf-rank', A.t('nfdRank', String(rank + 1)));
       row.insertBefore(label, row.children[1] || null);
       row.insertBefore(badge, label);
-    });
+    }).catch(function () { /* no badge */ });
     return row;
   }
 
   /* ---- hero progress bar ---- */
   function buildProgress(item) {
     var ud = item.UserData || {};
-    if (!ud.PlaybackPositionTicks || ud.Played) { return null; }
+    /* A watched title can be started again: it still has a position. */
+    if (!ud.PlaybackPositionTicks) { return null; }
     var pct = item.RunTimeTicks ? Math.min(100, ud.PlaybackPositionTicks / item.RunTimeTicks * 100) : 0;
     if (pct <= 0) { return null; }
     var wrap = A.el('div', 'amb-nf-progress');
@@ -401,27 +399,10 @@
 
   /* ---- fav button ---- */
   function favButton(it) {
-    var on = !!(it.UserData && it.UserData.IsFavorite);
     var b = A.el('button', 'amb-nf-round');
     b.type = 'button';
-    function paint() {
-      b.title = on ? A.t('unlist') : A.t('list');
-      b.setAttribute('aria-label', b.title);
-      b.textContent = '';
-      b.appendChild(A.icon('add'));
-      b.classList.toggle('is-on', on);
-    }
-    paint();
-    b.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      var c = A.api();
-      c.updateFavoriteStatus(c.getCurrentUserId(), it.Id, !on).then(function () {
-        on = !on;
-        A.forgetItem(it.Id);
-        paint();
-      }).catch(function () { /* unchanged */ });
-    });
+    b.appendChild(A.icon('add'));
+    A.bindFavorite(b, it);
     return b;
   }
 
@@ -430,7 +411,7 @@
     var sec = A.el('div', 'amb-nf-more');
     sec.appendChild(A.el('h2', 'amb-nf-h2', A.t('nfdMore')));
     var grid = A.el('div', 'amb-nf-grid');
-    items.forEach(function (it, i) {
+    items.forEach(function (it) {
       var card = A.el('div', 'amb-nf-card');
       var img = A.el('a', 'amb-nf-card-img');
       img.href = A.detailsHref(it);
@@ -442,9 +423,6 @@
         img.style.backgroundImage = 'url("' + A.imageUrl(it.Id, 'Primary', it.ImageTags.Primary, 480) + '")';
         img.classList.add('is-poster');
       }
-      /* red rank badge */
-      var rank = A.el('span', 'amb-nf-card-rank', String(i + 1));
-      img.appendChild(rank);
       /* logo or title */
       var logo = A.logoOf(it, 300);
       if (logo) {

@@ -1,0 +1,783 @@
+/* Jellyflix module: tv
+   Ten-foot interface for the TV layout when the script runs (LG webOS, TV
+   browsers, any browser set to the TV layout). The Samsung app ships its own
+   copy of the web client and only gets the stylesheet (tv-extra.css).
+
+   1. Top navigation (search, libraries, My List, clock, profile) in place of
+      the stock TV header, which had no way to reach a library from home.
+   2. Home: the billboard fills the screen; going down turns it into a stage
+      that shows the focused title (art, logo, facts, summary) above its row.
+      Rows move with transforms, never with scrolling, which stays smooth on
+      TV chips and keeps the web client's own focus scrolling out of the way.
+   3. Remote control: every row remembers its position, Back goes to the top
+      before leaving, Play starts the focused title, and the focus is put back
+      on screen when a page loses it. */
+(function () {
+  'use strict';
+  var A = window.Jellyflix;
+  if (!A || !A.chrome) {
+    return;
+  }
+
+  A.addStrings({
+    en: { tvNav: 'Main menu' },
+    fr: { tvNav: 'Menu principal' },
+    de: { tvNav: 'Hauptmen\u00fc' },
+    es: { tvNav: 'Men\u00fa principal' }
+  });
+
+  var root = document.documentElement;
+  var STAGE_TOP = 30.5; // vw: where the focused row starts
+  var HERO_TOP = 45.5; // vw: where the first row peeks under the billboard
+  var home = { host: null, mode: '', row: null, stage: null, layer: 0, item: null, timer: null };
+  var last = null; // { row, id }: where to land when coming back to home
+  var restore = null;
+
+  function on() {
+    return A.isTv() && A.chrome.ready() && A.chrome.allowed()
+      && !document.querySelector('.videoPlayerContainer:not(.hide)');
+  }
+
+  function vw(n) {
+    return n * window.innerWidth / 100;
+  }
+
+  function shown(n) {
+    if (!n || !n.getClientRects().length) {
+      return false;
+    }
+    return window.getComputedStyle(n).visibility !== 'hidden';
+  }
+
+  function focus(n) {
+    if (!n) {
+      return false;
+    }
+    try {
+      n.focus({ preventScroll: true });
+    } catch (e) {
+      n.focus();
+    }
+    return document.activeElement === n;
+  }
+
+  function dialogOpen() {
+    return !!document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root');
+  }
+
+  /* ---------------- top navigation ---------------- */
+
+  var nav = null;
+  var clockTimer = null;
+  var enterUntil = 0; // a menu entry was chosen: move into its page once ready
+
+  function link(cls, href, key) {
+    var a = A.el('a', 'nf-tv-item ' + cls);
+    a.href = href;
+    if (key) {
+      a.setAttribute('data-key', key);
+    }
+    return a;
+  }
+
+  function paintClock() {
+    var c = nav && nav.querySelector('.nf-tv-clock');
+    if (!c) {
+      return;
+    }
+    var d = new Date();
+    var s;
+    try {
+      s = d.toLocaleTimeString(document.documentElement.lang || undefined, { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      s = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2);
+    }
+    if (c.textContent !== s) {
+      c.textContent = s;
+    }
+  }
+
+  function buildNav() {
+    var key = A.chrome.key() + '|' + A.chrome.customTabs().map(function (c) {
+      return c.key + c.label;
+    }).join();
+    if (nav && nav.isConnected && nav.getAttribute('data-build') === key) {
+      return;
+    }
+    var had = nav && nav.contains(document.activeElement);
+    if (nav) {
+      nav.remove();
+    }
+    nav = A.el('nav', 'nf-tv-nav focuscontainer-x');
+    nav.setAttribute('data-build', key);
+    nav.setAttribute('aria-label', A.t('tvNav'));
+    var brand = A.el('span', 'nf-tv-brand');
+    A.chrome.brand(brand);
+    nav.appendChild(brand);
+
+    var search = link('nf-tv-link nf-tv-search', '#/search', 'search');
+    search.appendChild(A.icon('search'));
+    search.setAttribute('aria-label', A.t('search'));
+    nav.appendChild(search);
+    A.chrome.entries().forEach(function (e) {
+      var href = e.href;
+      var m = /^customTabButton_(\d+)/.exec(e.key || '');
+      if (m) {
+        href = '#/home?tab=' + (parseInt(m[1], 10) + 2);
+      }
+      var a = link('nf-tv-link', href, e.key);
+      a.appendChild(A.el('span', null, e.label));
+      if (e.key === 'home') {
+        a.addEventListener('click', function (ev) {
+          last = null;
+          A.chrome.goHome(ev);
+          enterTop();
+        });
+      }
+      nav.appendChild(a);
+    });
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('.nf-tv-link')) {
+        enterUntil = Date.now() + 6000;
+      }
+    });
+    nav.appendChild(A.el('span', 'nf-tv-gap'));
+    nav.appendChild(A.el('span', 'nf-tv-clock'));
+    var me = A.el('button', 'nf-tv-item nf-tv-me');
+    me.type = 'button';
+    me.setAttribute('aria-haspopup', 'menu');
+    me.setAttribute('aria-label', A.t('accountMenu'));
+    me.appendChild(A.chrome.avatar(A.chrome.user(), 64));
+    me.addEventListener('click', function () {
+      A.chrome.openMenu(me);
+      var m2 = A.chrome.menu();
+      focus(m2 && m2.querySelector('.nf-menu-item'));
+    });
+    nav.appendChild(me);
+    document.body.appendChild(nav);
+    paintClock();
+    clearInterval(clockTimer);
+    clockTimer = setInterval(paintClock, 10000);
+    A.chrome.mark();
+    if (had) {
+      focusNav();
+    }
+  }
+
+  function navItems() {
+    return nav ? Array.prototype.slice.call(nav.querySelectorAll('.nf-tv-item')) : [];
+  }
+
+  function focusNav() {
+    if (!nav) {
+      return false;
+    }
+    return focus(nav.querySelector('.nf-tv-link.is-active') || nav.querySelector('.nf-tv-link:not(.nf-tv-search)'));
+  }
+
+  /* First thing worth focusing on a page that is not home. */
+  function focusContent(skipTabs) {
+    var tabs = document.querySelector('.skinHeader .emby-tab-button-active');
+    if (!skipTabs && tabs && shown(tabs) && nav && nav.contains(document.activeElement)) {
+      return focus(tabs);
+    }
+    var page = document.querySelector('.page:not(.hide)');
+    if (!page) {
+      return false;
+    }
+    var picks = ['.mainDetailButtons .btnResume', '.mainDetailButtons .btnPlay', '.card', '.amb-nfb-pop', '.listItem', 'input:not([type="hidden"])', 'button, a[href]'];
+    for (var i = 0; i < picks.length; i++) {
+      var list = page.querySelectorAll(picks[i]);
+      for (var k = 0; k < list.length && k < 60; k++) {
+        if (shown(list[k]) && !list[k].disabled) {
+          return focus(list[k]);
+        }
+      }
+    }
+    return false;
+  }
+
+  /* ---------------- home: model ---------------- */
+
+  function isHome() {
+    return A.route() === '/home' && (A.hashParams().get('tab') || '0') === '0';
+  }
+
+  function tab() {
+    return document.querySelector('.homePage:not(.hide) .tabContent.is-active');
+  }
+
+  function heroButtons() {
+    var t = tab();
+    return t ? Array.prototype.slice.call(t.querySelectorAll('.amb-hero-slide.is-active .amb-hero-actions > a, .amb-hero-slide.is-active .amb-hero-actions > button')) : [];
+  }
+
+  function rows() {
+    if (!home.host) {
+      return [];
+    }
+    return Array.prototype.filter.call(home.host.children, function (r) {
+      return !r.hidden && (r.classList.contains('nf-row') || r.classList.contains('amb-top10'));
+    });
+  }
+
+  function cards(row) {
+    return Array.prototype.slice.call(row.querySelectorAll('.nf-card:not(.nf-skel):not(.is-leaving), .amb-top10-item'));
+  }
+
+  function rowKey(row) {
+    return row.classList.contains('amb-top10') ? 'top10' : row.getAttribute('data-row') + '|' + (row.querySelector('h2') || {}).textContent;
+  }
+
+  /* The rows are clipped, so the lazy loader never sees them coming: load
+     the next ones by hand. */
+  function warm(from) {
+    rows().slice(from, from + 4).forEach(function (r) {
+      if (r._ambLoad && r.classList.contains('is-loading')) {
+        r._ambLoad();
+      }
+    });
+  }
+
+  function move(node, x, y) {
+    node.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
+  }
+
+  function setMode(mode) {
+    if (home.mode === mode) {
+      return;
+    }
+    home.mode = mode;
+    root.classList.toggle('nf-tv-rows', mode === 'rows');
+  }
+
+  function layout() {
+    if (!home.host) {
+      return;
+    }
+    var list = rows();
+    var at = home.mode === 'rows' ? list.indexOf(home.row) : -1;
+    if (home.mode === 'rows' && at < 0) {
+      return;
+    }
+    list.forEach(function (r, i) {
+      r.classList.toggle('is-tv-past', at >= 0 && i < at);
+      r.classList.toggle('is-tv-focus', i === at);
+    });
+    if (at >= 0) {
+      move(home.host, 0, vw(STAGE_TOP) - home.row.offsetTop);
+    } else if (list[0]) {
+      move(home.host, 0, vw(HERO_TOP) - list[0].offsetTop);
+    }
+  }
+
+  function slide(row, card) {
+    var track = row.querySelector('.nf-row-track, .amb-top10-track');
+    if (!track) {
+      return;
+    }
+    var list = cards(row);
+    var first = list[0];
+    var lastCard = list[list.length - 1];
+    if (!first) {
+      return;
+    }
+    // Offsets are not affected by the transform, so no half-way values.
+    var x = card.offsetLeft - first.offsetLeft;
+    var end = lastCard.offsetLeft + lastCard.offsetWidth + first.offsetLeft - window.innerWidth;
+    move(track, -Math.max(0, Math.min(x, end)), 0);
+  }
+
+  function focusCard(row, i) {
+    var list = cards(row);
+    if (!list.length) {
+      return false;
+    }
+    i = Math.max(0, Math.min(list.length - 1, i));
+    row._tvIdx = i;
+    home.row = row;
+    setMode('rows');
+    slide(row, list[i]);
+    focus(list[i]);
+    layout();
+    last = { row: rowKey(row), id: list[i].getAttribute('data-id') };
+    show(list[i]._item, list[i + 1] && list[i + 1]._item);
+    warm(rows().indexOf(row));
+    return true;
+  }
+
+  function enterTop() {
+    setMode('top');
+    home.row = null;
+    last = null;
+    layout();
+    warm(0);
+    var b = heroButtons();
+    if (b.length) {
+      return focus(b[0]);
+    }
+    return enterRow(0, 1);
+  }
+
+  /* Next row in a direction that has titles; still loading ones are skipped
+     only when something further is ready. */
+  function enterRow(i, dir) {
+    var list = rows();
+    for (; i >= 0 && i < list.length; i += dir) {
+      if (cards(list[i]).length) {
+        return focusCard(list[i], list[i]._tvIdx || 0);
+      }
+    }
+    warm(0);
+    return false;
+  }
+
+  /* ---------------- home: stage ---------------- */
+
+  function buildStage(t) {
+    if (home.stage && home.stage.parentNode === t) {
+      return;
+    }
+    var s = A.el('div', 'nf-tv-stage');
+    s.setAttribute('aria-hidden', 'true');
+    s.appendChild(A.el('div', 'nf-tv-art'));
+    s.appendChild(A.el('div', 'nf-tv-art'));
+    s.appendChild(A.el('div', 'nf-tv-shade'));
+    s.appendChild(A.el('div', 'nf-tv-info'));
+    t.insertBefore(s, t.firstChild);
+    home.stage = s;
+    home.item = null;
+  }
+
+  function setArt(url, id) {
+    var arts = home.stage.querySelectorAll('.nf-tv-art');
+    function swap() {
+      if (home.item !== id) {
+        return;
+      }
+      var next = arts[1 - home.layer];
+      next.style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+      next.classList.add('is-on');
+      arts[home.layer].classList.remove('is-on');
+      home.layer = 1 - home.layer;
+    }
+    if (!url) {
+      swap();
+      return;
+    }
+    // Decode first: the crossfade then never shows a half-loaded picture.
+    var im = new Image();
+    im.onload = swap;
+    im.onerror = function () {
+      url = null;
+      swap();
+    };
+    im.src = url;
+  }
+
+  function fillInfo(item) {
+    var box = home.stage.querySelector('.nf-tv-info');
+    var inner = A.el('div', 'nf-tv-info-in');
+    var logo = A.logoOf(item, 700);
+    var title = A.el('div', 'nf-tv-title', item.Type === 'Episode' ? item.SeriesName || item.Name : item.Name);
+    if (logo) {
+      var im = A.el('img', 'nf-tv-logo');
+      im.alt = '';
+      im.src = logo;
+      im.addEventListener('error', function () {
+        im.replaceWith(title);
+      });
+      inner.appendChild(im);
+    } else {
+      inner.appendChild(title);
+    }
+    if (item.Type === 'Episode') {
+      inner.appendChild(A.el('div', 'nf-tv-ep', A.t('hrEp', item.ParentIndexNumber || 0).replace('{1}', item.IndexNumber || 0) + '  ' + item.Name));
+    }
+    inner.appendChild(A.metaLine(item, { genres: true }));
+    if (item.Overview) {
+      inner.appendChild(A.el('p', 'nf-tv-ov', item.Overview));
+    }
+    box.textContent = '';
+    box.appendChild(inner);
+  }
+
+  /* Waits for the focus to settle: holding a direction must not download the
+     art of every title on the way. */
+  function show(item, next) {
+    clearTimeout(home.timer);
+    if (!item || !home.stage || home.item === item.Id) {
+      return;
+    }
+    home.stage.classList.add('is-changing');
+    home.timer = setTimeout(function () {
+      home.item = item.Id;
+      A.getItem(item.Id).catch(function () {
+        return item;
+      }).then(function (full) {
+        if (home.item !== item.Id || !home.stage) {
+          return;
+        }
+        fillInfo(full);
+        setArt(A.backdropOf(full, 1920), item.Id);
+        home.stage.classList.remove('is-changing');
+        if (next) {
+          A.getItem(next.Id).then(function (n) {
+            var u = A.backdropOf(n, 1920);
+            if (u) {
+              new Image().src = u;
+            }
+          }).catch(function () { /* only a warm-up */ });
+        }
+      });
+    }, home.item ? 220 : 0);
+  }
+
+  /* ---------------- home: run ---------------- */
+
+  function runHome() {
+    var t = tab();
+    var host = t && t.querySelector('.amb-rows');
+    if (!t || !host || A.cfg.StreamingHome === false) {
+      leaveHome();
+      return;
+    }
+    // Tells the web client's focus scroller to keep its hands off.
+    t.setAttribute('data-scroll-mode-x', 'custom');
+    t.setAttribute('data-scroll-mode-y', 'custom');
+    root.classList.add('nf-tvhome');
+    buildStage(t);
+    if (home.host !== host) {
+      home.host = host;
+      home.row = null;
+      home.mode = '';
+      setMode('top');
+      warm(0);
+      if (last) {
+        restore = { row: last.row, id: last.id, until: Date.now() + 5000 };
+      }
+    }
+    if (!t._ambTv) {
+      t._ambTv = true;
+      // Older browsers ignore preventScroll and nudge the clipped page.
+      t.addEventListener('scroll', function () {
+        t.scrollTop = 0;
+        t.scrollLeft = 0;
+      });
+    }
+    if (!home.mode) {
+      setMode('top');
+    }
+    if (restore) {
+      tryRestore();
+    }
+    // The focused row was rebuilt (Continue Watching after playback).
+    if (home.mode === 'rows' && home.row && (!home.row.isConnected || home.row.hidden)) {
+      var a = document.activeElement;
+      var r = a && a.closest && a.closest('.nf-row, .amb-top10');
+      if (r) {
+        focusCard(r, Math.max(0, cards(r).indexOf(a)));
+      } else if (!enterRow(0, 1)) {
+        enterTop();
+      }
+    }
+    layout();
+  }
+
+  function tryRestore() {
+    var want = restore;
+    var list = rows();
+    if (Date.now() > want.until) {
+      restore = null;
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      if (rowKey(list[i]) === want.row || rowKey(list[i]).split('|')[0] === want.row.split('|')[0] && /^(continue|because)/.test(want.row)) {
+        if (!cards(list[i]).length) {
+          warm(i);
+          return;
+        }
+        var ids = cards(list[i]).map(function (c) {
+          return c.getAttribute('data-id');
+        });
+        restore = null;
+        focusCard(list[i], Math.max(0, ids.indexOf(want.id)));
+        return;
+      }
+    }
+    // Genre rows arrive last: ask for everything above them meanwhile.
+    list.forEach(function (r) {
+      if (r._ambLoad && r.classList.contains('is-loading')) {
+        r._ambLoad();
+      }
+    });
+  }
+
+  function leaveHome() {
+    root.classList.remove('nf-tvhome', 'nf-tv-rows');
+    home.mode = '';
+    clearTimeout(home.timer);
+  }
+
+  /* ---------------- remote control ---------------- */
+
+  var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 27: 'back', 461: 'back', 10009: 'back', 415: 'play', 10252: 'play' };
+
+  function navKey(k) {
+    var list = navItems();
+    var i = list.indexOf(document.activeElement);
+    if (k === 'left' || k === 'right') {
+      focus(list[Math.max(0, Math.min(list.length - 1, i + (k === 'right' ? 1 : -1)))]);
+      return true;
+    }
+    if (k === 'up') {
+      return true;
+    }
+    if (k === 'down') {
+      if (isHome() && home.host) {
+        return enterTop() || true;
+      }
+      return focusContent();
+    }
+    return false;
+  }
+
+  function homeKey(k) {
+    var a = document.activeElement;
+    var btns = heroButtons();
+    var b = btns.indexOf(a);
+    if (b >= 0) {
+      if (k === 'left' || k === 'right') {
+        focus(btns[Math.max(0, Math.min(btns.length - 1, b + (k === 'right' ? 1 : -1)))]);
+        return true;
+      }
+      if (k === 'up') {
+        return focusNav();
+      }
+      if (k === 'down') {
+        enterRow(0, 1);
+        return true;
+      }
+      if (k === 'back') {
+        return focusNav();
+      }
+      return false;
+    }
+    var row = a && a.closest && a.closest('.nf-row, .amb-top10');
+    if (!row || !home.host.contains(row)) {
+      // Focus is nowhere useful: any direction starts from the top.
+      if (k === 'back' || k === 'play' || (a && a !== document.body && shown(a) && !home.host.parentNode.contains(a))) {
+        return false;
+      }
+      enterTop();
+      return true;
+    }
+    var i = cards(row).indexOf(a);
+    var at = rows().indexOf(row);
+    if (k === 'right' || k === 'left') {
+      focusCard(row, i + (k === 'right' ? 1 : -1));
+      return true;
+    }
+    if (k === 'down') {
+      enterRow(at + 1, 1);
+      return true;
+    }
+    if (k === 'up') {
+      if (at <= 0 || !enterRow(at - 1, -1)) {
+        enterTop();
+      }
+      return true;
+    }
+    if (k === 'back') {
+      enterTop();
+      return true;
+    }
+    if (k === 'play' && a._item) {
+      A.playVia(a._item);
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) {
+      return;
+    }
+    var k = KEYS[e.keyCode];
+    if (!k || !root.classList.contains('nf-tv')) {
+      return;
+    }
+    restore = null;
+    enterUntil = 0;
+    var done = false;
+    var menu = A.chrome.menu();
+    if (menu) {
+      if (k === 'back' || k === 'left' || k === 'right') {
+        A.chrome.closeMenu();
+        focus(nav && nav.querySelector('.nf-tv-me'));
+        done = true;
+      }
+    } else if (dialogOpen()) {
+      return;
+    } else if (nav && nav.contains(document.activeElement)) {
+      done = navKey(k);
+    } else if (root.classList.contains('nf-tvhome') && home.host) {
+      done = homeKey(k);
+    }
+    if (!done && k === 'up' && A.route() === '/details') {
+      done = detailsUp();
+    }
+    if (done) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  /* Details: the logo, the facts and the buttons fit one screen, so moving
+     among them must not scroll it (the web client centers whatever is
+     focused, which pushed the title and the menu off screen). */
+  function runDetails() {
+    var box = document.querySelector('.itemDetailPage:not(.hide) .detailPagePrimaryContainer');
+    if (!box || box._ambTv) {
+      return;
+    }
+    box._ambTv = true;
+    box.setAttribute('data-scroll-mode-x', 'custom');
+    box.setAttribute('data-scroll-mode-y', 'custom');
+    box.addEventListener('focusin', function () {
+      if (!root.classList.contains('nf-tv')) {
+        return;
+      }
+      var from = window.scrollY || document.documentElement.scrollTop || 0;
+      if (from < 1) {
+        return;
+      }
+      if (A.reducedMotion) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      var t0 = null;
+      window.requestAnimationFrame(function step(ts) {
+        t0 = t0 === null ? ts : t0;
+        var k = Math.min(1, (ts - t0) / 240);
+        window.scrollTo(0, from * Math.pow(1 - k, 3));
+        if (k < 1) {
+          window.requestAnimationFrame(step);
+        }
+      });
+    });
+  }
+
+  /* Up from the first section always lands on Play: by distance alone the
+     web client jumped from the season picker to the top menu. */
+  function detailsUp() {
+    var a = document.activeElement;
+    var page = a && a.closest && a.closest('.itemDetailPage');
+    var box = page && page.querySelector('.detailPagePrimaryContainer');
+    if (!box || box.contains(a)) {
+      return false;
+    }
+    var top = a.getBoundingClientRect().top;
+    var above = Array.prototype.some.call(page.querySelectorAll('.detailPageSecondaryContainer a[href], .detailPageSecondaryContainer button, .detailPageSecondaryContainer .focusable'), function (n) {
+      return n !== a && !n.contains(a) && !a.contains(n) && shown(n) && n.getBoundingClientRect().bottom <= top + 2;
+    });
+    if (above) {
+      return false;
+    }
+    var play = Array.prototype.filter.call(box.querySelectorAll('.btnResume, .btnPlay'), shown)[0];
+    return focus(play);
+  }
+
+  /* Follow a menu choice into the page it opened. */
+  function enterChosen() {
+    if (!enterUntil || dialogOpen()) {
+      return;
+    }
+    if (Date.now() > enterUntil) {
+      enterUntil = 0;
+      return;
+    }
+    if (!nav || !nav.contains(document.activeElement)) {
+      return;
+    }
+    var page = document.querySelector('.page:not(.hide)');
+    if (isHome()) {
+      enterUntil = 0;
+      enterTop();
+    } else if (page && (page.querySelector('.card[data-id], .noItemsMessage:not(.hide), .searchFields input'))) {
+      if (focusContent(true)) {
+        enterUntil = 0;
+      }
+    }
+  }
+
+  /* A page that loads late, or a node removed under the focus, leaves the
+     remote with nothing to move from. */
+  var lostSince = 0;
+  setInterval(function () {
+    enterChosen();
+    if (!root.classList.contains('nf-tv') || document.hidden || dialogOpen() || restore) {
+      lostSince = 0;
+      return;
+    }
+    var a = document.activeElement;
+    if (a && a !== document.body && a !== root && shown(a)) {
+      lostSince = 0;
+      return;
+    }
+    lostSince = lostSince || Date.now();
+    if (Date.now() - lostSince < 500) {
+      return;
+    }
+    lostSince = 0;
+    if (root.classList.contains('nf-tvhome')) {
+      if (home.mode === 'rows' && home.row && home.row.isConnected) {
+        focusCard(home.row, home.row._tvIdx || 0);
+      } else {
+        enterTop();
+      }
+    } else if (!focusContent() && !document.querySelector('.docspinner.mdlSpinnerActive')) {
+      focusNav();
+    }
+  }, 250);
+
+  window.addEventListener('resize', function () {
+    if (root.classList.contains('nf-tvhome')) {
+      layout();
+    }
+  });
+
+  A.module('tv', {
+    route: function () {
+      if (!isHome()) {
+        leaveHome();
+      } else if (last && home.host && home.host.isConnected) {
+        // Back from a title: the page is still there, return to the card.
+        restore = { row: last.row, id: last.id, until: Date.now() + 5000 };
+      }
+    },
+    run: function () {
+      var active = on();
+      root.classList.toggle('nf-tv', active);
+      root.classList.toggle('nf-tv-flat', active && /^\/(home|details)$/.test(A.route()));
+      if (!active) {
+        leaveHome();
+        if (nav) {
+          nav.remove();
+          nav = null;
+          clearInterval(clockTimer);
+        }
+        return;
+      }
+      buildNav();
+      if (isHome()) {
+        runHome();
+      } else {
+        leaveHome();
+        if (A.route() === '/details') {
+          runDetails();
+        }
+      }
+    }
+  });
+})();

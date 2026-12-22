@@ -1,7 +1,7 @@
 name: Visual
 
 # Builds Jellyflix, starts a throwaway Jellyfin with a local test library,
-# screenshots every page (desktop + phone) and compares them with
+# screenshots every page (desktop, phone, TV) and compares them with
 # tests/visual/baseline. Also records load timings in the job summary.
 # Run manually with "update baseline" to accept the current screenshots.
 on:
