@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.3.2.4",
+        "changelog": "See https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/tag/v1.3.2.4",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.3.2.4/jellyflix_1.3.2.4.zip",
+        "checksum": "54d95c22461fc57f17dc98c5a1e03572",
+        "timestamp": "2026-12-22T21:13:01Z"
+      },
+      {
         "version": "1.3.2.3",
         "changelog": "See https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/tag/v1.3.2.3",
         "targetAbi": "12.4.0.0",
