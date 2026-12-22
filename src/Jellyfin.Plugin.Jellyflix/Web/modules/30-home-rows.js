@@ -15,10 +15,10 @@
   }
 
   A.addStrings({
-    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching', hrMyList: 'My List', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching' },
-    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder', hrMyList: 'Ma liste', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de Continuer \u00e0 regarder' },
-    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen', hrMyList: 'Meine Liste', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen' },
-    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo' }
+    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching' },
+    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de Continuer \u00e0 regarder' },
+    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen' },
+    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo' }
   });
 
   var MIN_ITEMS = 4;
@@ -569,12 +569,39 @@
             return { items: [] };
           }
           return json('Items/' + cands[i].id + '/Similar', { userId: uid(), limit: 16, fields: FIELDS, enableImageTypes: IMAGES, imageTypeLimit: 1 }).then(function (res) {
-            var list = (res && res.Items) || [];
+            var list = wanted(res);
             return list.length >= MIN_ITEMS ? { title: A.t('hrBecause', cands[i].name), items: list } : next(i + 1);
           });
         }
         return next(0);
       });
+  }
+
+  /* Suggestions never bring back a title with a thumbs down. */
+  function wanted(res) {
+    return ((res && res.Items) || []).filter(function (it) {
+      return !A.isDisliked(it);
+    });
+  }
+
+  /* Titles like one the user gave a thumbs up, a different one each visit;
+     only what has not been watched. */
+  function loadLiked() {
+    return items({ IncludeItemTypes: 'Movie,Series', Filters: 'Likes', SortBy: 'Random', Limit: 3, EnableImageTypes: 'None' }).then(function (r) {
+      var cands = r.Items || [];
+      function next(i) {
+        if (i >= cands.length) {
+          return { items: [] };
+        }
+        return json('Items/' + cands[i].Id + '/Similar', { userId: uid(), limit: 24, fields: FIELDS, enableImageTypes: IMAGES, imageTypeLimit: 1 }).then(function (res) {
+          var list = wanted(res).filter(function (it) {
+            return !(it.UserData && it.UserData.Played);
+          }).slice(0, 16);
+          return list.length >= MIN_ITEMS ? { title: A.t('hrLiked', cands[i].Name), items: list } : next(i + 1);
+        });
+      }
+      return next(0);
+    });
   }
 
   function loadNewEpisodes() {
@@ -602,7 +629,7 @@
   function loadGenre(name) {
     return items({ IncludeItemTypes: 'Movie,Series', Genres: name, SortBy: 'Random', Limit: 20 })
       .then(function (r) {
-        return { items: r.Items || [] };
+        return { items: wanted(r) };
       });
   }
 
@@ -812,6 +839,11 @@
           return makeRow('because', '', loadBecause);
         });
       }
+      if (cfg.RowBecauseYouLiked !== false) {
+        live('liked', function () {
+          return makeRow('liked', '', loadLiked);
+        });
+      }
       if (cfg.RowNewEpisodes) {
         live('neweps', function () {
           return makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes, { noRibbon: true });
@@ -850,7 +882,8 @@
   var LIVE_BY_REASON = {
     playback: ['continue', 'because', 'neweps'],
     watched: ['continue', 'neweps'],
-    list: ['mylist']
+    list: ['mylist'],
+    liked: ['liked']
   };
   document.addEventListener('jellyflix:stale', function (e) {
     (LIVE_BY_REASON[(e.detail || {}).reason] || []).forEach(function (k) {
@@ -926,19 +959,22 @@
   }
 
   /* Order: Continue Watching, New movies, New TV shows, then the Top 10. */
-  var ROW_KEYS = ['continue', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'neweps', 'featured', 'genres'];
+  var ROW_KEYS = ['continue', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'liked', 'neweps', 'featured', 'genres'];
 
-  /* Saved order first (unknown keys dropped), then any key it lacks in the
-     default order, so a new row kind always shows up somewhere. */
+  /* Saved order first (unknown keys dropped); a key it lacks (a row added by
+     an update) goes right after its neighbour in the default order. */
   function rowOrder(cfg) {
     var saved = String(cfg.RowOrder || '').split(',').map(function (k) {
       return k.trim();
     }).filter(function (k, i, all) {
       return ROW_KEYS.indexOf(k) >= 0 && all.indexOf(k) === i;
     });
-    return saved.concat(ROW_KEYS.filter(function (k) {
-      return saved.indexOf(k) < 0;
-    }));
+    ROW_KEYS.forEach(function (k, i) {
+      if (saved.indexOf(k) < 0) {
+        saved.splice(i ? saved.indexOf(ROW_KEYS[i - 1]) + 1 : 0, 0, k);
+      }
+    });
+    return saved;
   }
 
   function placeTop10(ctx, host) {

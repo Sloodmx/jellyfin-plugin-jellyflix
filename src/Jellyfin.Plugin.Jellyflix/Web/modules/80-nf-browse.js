@@ -15,25 +15,25 @@
     en: {
       nfbNoMatch: 'Your search for "{0}" did not have any matches.', nfbSuggest: 'Suggestions:',
       nfbTip1: 'Try different keywords', nfbTip2: 'Looking for a movie or TV show?', nfbTip3: 'Try using a movie, TV show title, an actor or director',
-      nfbTip4: 'Try a genre, like comedy, romance, sports, or drama', nfbExplore: 'Explore titles related to:', nfbPopular: 'Popular searches',
+      nfbTip4: 'Try a genre, like comedy, romance, sports, or drama', nfbExplore: 'Explore titles related to:', nfbPopular: 'Popular searches', nfbRecent: 'Recent searches', nfbClear: 'Clear', nfbGenres: 'Genres',
       nfbListEmpty: 'You haven\u2019t added any titles to your list yet.', nfbListHint: 'Use the + button on any title to save it here.', nfbBorn: 'Born {0}', nfbTitles: '{0} titles'
     },
     fr: {
       nfbNoMatch: 'Votre recherche de \u00ab\u00a0{0}\u00a0\u00bb n\u2019a donn\u00e9 aucun r\u00e9sultat.', nfbSuggest: 'Suggestions\u00a0:',
       nfbTip1: 'Essayez des mots-cl\u00e9s diff\u00e9rents', nfbTip2: 'Vous cherchez un film ou une s\u00e9rie\u00a0?', nfbTip3: 'Essayez avec le titre d\u2019un film ou d\u2019une s\u00e9rie, le nom d\u2019un acteur ou d\u2019un r\u00e9alisateur',
-      nfbTip4: 'Essayez un genre, comme com\u00e9die, romance, sport ou drame', nfbExplore: 'Explorez les titres li\u00e9s \u00e0\u00a0:', nfbPopular: 'Recherches populaires',
+      nfbTip4: 'Essayez un genre, comme com\u00e9die, romance, sport ou drame', nfbExplore: 'Explorez les titres li\u00e9s \u00e0\u00a0:', nfbPopular: 'Recherches populaires', nfbRecent: 'Recherches r\u00e9centes', nfbClear: 'Effacer', nfbGenres: 'Genres',
       nfbListEmpty: 'Vous n\u2019avez encore ajout\u00e9 aucun titre \u00e0 votre liste.', nfbListHint: 'Utilisez le bouton + d\u2019un titre pour le retrouver ici.', nfbBorn: 'N\u00e9(e) le {0}', nfbTitles: '{0} titres'
     },
     de: {
       nfbNoMatch: 'Ihre Suche nach \u201e{0}\u201c ergab keine Treffer.', nfbSuggest: 'Vorschl\u00e4ge:',
       nfbTip1: 'Andere Suchbegriffe verwenden', nfbTip2: 'Suchen Sie einen Film oder eine Serie?', nfbTip3: 'Titel, Schauspieler oder Regisseur eingeben',
-      nfbTip4: 'Ein Genre wie Kom\u00f6die, Romantik, Sport oder Drama ausprobieren', nfbExplore: 'Titel entdecken zu:', nfbPopular: 'Beliebte Suchanfragen',
+      nfbTip4: 'Ein Genre wie Kom\u00f6die, Romantik, Sport oder Drama ausprobieren', nfbExplore: 'Titel entdecken zu:', nfbPopular: 'Beliebte Suchanfragen', nfbRecent: 'Letzte Suchen', nfbClear: 'L\u00f6schen', nfbGenres: 'Genres',
       nfbListEmpty: 'Sie haben Ihrer Liste noch keine Titel hinzugef\u00fcgt.', nfbListHint: 'Mit der Schaltfl\u00e4che + speichern Sie Titel hier.', nfbBorn: 'Geboren am {0}', nfbTitles: '{0} Titel'
     },
     es: {
       nfbNoMatch: 'Tu b\u00fasqueda de "{0}" no ha dado ning\u00fan resultado.', nfbSuggest: 'Sugerencias:',
       nfbTip1: 'Prueba con otras palabras clave', nfbTip2: '\u00bfBuscas una pel\u00edcula o una serie?', nfbTip3: 'Prueba con el t\u00edtulo, un actor o un director',
-      nfbTip4: 'Prueba con un g\u00e9nero, como comedia, romance, deportes o drama', nfbExplore: 'Explora t\u00edtulos relacionados con:', nfbPopular: 'B\u00fasquedas populares',
+      nfbTip4: 'Prueba con un g\u00e9nero, como comedia, romance, deportes o drama', nfbExplore: 'Explora t\u00edtulos relacionados con:', nfbPopular: 'B\u00fasquedas populares', nfbRecent: 'B\u00fasquedas recientes', nfbClear: 'Borrar', nfbGenres: 'G\u00e9neros',
       nfbListEmpty: 'Todav\u00eda no has a\u00f1adido ning\u00fan t\u00edtulo a tu lista.', nfbListHint: 'Usa el bot\u00f3n + de cualquier t\u00edtulo para guardarlo aqu\u00ed.', nfbBorn: 'Naci\u00f3 el {0}', nfbTitles: '{0} t\u00edtulos'
     }
   });
@@ -284,6 +284,94 @@
     });
   }
 
+  /* ---- recent searches ----
+     Saved when a result is opened, so half-typed words never end up here.
+     Kept on this device, per user. */
+  var RECENT_MAX = 8;
+
+  function recentKey() {
+    return 'jellyflix-recent-' + A.api().getCurrentUserId();
+  }
+
+  function recent() {
+    try {
+      var l = JSON.parse(window.localStorage.getItem(recentKey()));
+      return Array.isArray(l) ? l.filter(function (q) { return typeof q === 'string'; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRecent(list) {
+    try {
+      window.localStorage.setItem(recentKey(), JSON.stringify(list.slice(0, RECENT_MAX)));
+    } catch (e) { /* private mode */ }
+  }
+
+  document.addEventListener('click', function (e) {
+    if (A.route() !== '/search' || !A.api() || !e.target.closest || !e.target.closest('.searchResults .card')) {
+      return;
+    }
+    var q = (A.hashParams().get('query') || '').trim();
+    if (q) {
+      saveRecent([q].concat(recent().filter(function (x) {
+        return x.toLowerCase() !== q.toLowerCase();
+      })));
+    }
+  }, true);
+
+  function chip(label, href, iconName) {
+    var a = A.el('a', 'focusable');
+    a.href = href;
+    if (iconName) {
+      a.appendChild(A.icon(iconName));
+    }
+    a.appendChild(A.el('span', null, label));
+    return a;
+  }
+
+  function recentBlock(page) {
+    var host = page.querySelector('.searchSuggestions:not(.hide)');
+    if (!host || host.querySelector('.nf-recent') || !A.genreList) {
+      return;
+    }
+    var box = A.el('div', 'nf-recent padded-left padded-right');
+    // The first child is the stock title, hidden once our grid is in.
+    host.insertBefore(box, host.firstElementChild ? host.firstElementChild.nextSibling : null);
+    var list = recent();
+    if (list.length) {
+      var head = A.el('div', 'nf-recent-head');
+      head.appendChild(A.el('h2', null, A.t('nfbRecent')));
+      var clear = A.el('button', 'nf-recent-clear focusable', A.t('nfbClear'));
+      clear.type = 'button';
+      head.appendChild(clear);
+      var chips = A.el('div', 'nf-recent-list');
+      list.forEach(function (q) {
+        chips.appendChild(chip(q, '#/search?query=' + encodeURIComponent(q), 'history'));
+      });
+      clear.addEventListener('click', function () {
+        saveRecent([]);
+        head.remove();
+        chips.remove();
+      });
+      box.appendChild(head);
+      box.appendChild(chips);
+    }
+    A.genreList().then(function (g) {
+      if (!g.length) {
+        return;
+      }
+      var h = A.el('div', 'nf-recent-head');
+      h.appendChild(A.el('h2', null, A.t('nfbGenres')));
+      box.appendChild(h);
+      var l = A.el('div', 'nf-recent-list');
+      g.slice(0, 14).forEach(function (x) {
+        l.appendChild(chip(x.Name, '#/details?id=' + x.Id + '&serverId=' + A.api().serverId()));
+      });
+      box.appendChild(l);
+    }).catch(function () { /* no genres */ });
+  }
+
   function runSearch() {
     var page = searchPage();
     if (!page) {
@@ -319,6 +407,7 @@
       }
     }
     if (!query) {
+      recentBlock(page);
       popularGrid(page);
     }
   }

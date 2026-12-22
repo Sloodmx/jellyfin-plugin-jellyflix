@@ -9,6 +9,13 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - TV layout: top menu with search, Movies, TV Shows, My List, custom tabs, clock and profile (libraries could not be reached from home before).
 - TV layout: the remote's Play button starts the focused title, and OK on an episode plays it. Right on an episode reaches its watched check.
 - French dubs are told apart: "French (VFQ)", "French (VFF)" or "French (VFI)" in the audio and subtitle menus (details page and player), and as a badge on movies and episodes. Read from the track title, or from the file name when there is a single French track.
+- Audio version per user: Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu (Language and playback). Applied by the server, so every client follows it, TV apps included. A track picked by hand still wins, and a title already started keeps its track.
+- Thumbs up / down on movies and shows (Jellyfin's own rating). New home row "Because You Liked"; a thumbs down takes a title out of the suggestions, genre rows and billboard.
+- "What to watch?": one unwatched suggestion by available time, type and genre.
+- Watch history by day in the profile menu, with a check to take a title out or put it back.
+- Search page: recent searches (kept on the device) and genre shortcuts.
+- Player: chapter list and chapter marks on the seek bar.
+- "Are you still watching?" is on by default after 3 episodes and 1 h 30 without input; each user can change or refuse it.
 - "/" opens the search from anywhere on desktop.
 - Series page: watched counts (3/8) next to the Episodes title, on the season picker and for every season in its list, with a progress bar and a check on finished seasons. They follow every watched change at once.
 - Movie and episode pages: "Watched" next to the year once watched.

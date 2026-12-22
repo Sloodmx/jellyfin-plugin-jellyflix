@@ -712,6 +712,7 @@
   }
 
   var profileMenu = null;
+  var menuItems = []; // added by modules: { icon, label (string key), run }
 
   function closeProfileMenu() {
     if (profileMenu && !profileMenu.hidden) {
@@ -788,6 +789,9 @@
       return a;
     }
     item('person', t('profile'), '#/userprofile?userId=' + encodeURIComponent(u.Id || viewsUser));
+    menuItems.forEach(function (x) {
+      item(x.icon, t(x.label), null, x.run);
+    });
     item('settings', t('settings'), '#/mypreferencesmenu');
     if (u.Policy && u.Policy.IsAdministrator) {
       item('dashboard', t('dashboard'), '#/dashboard');
@@ -909,6 +913,17 @@
     return found;
   }
 
+  /* One entry that opens a panel instead of a page (41-tonight.js). */
+  var navExtra = null;
+  document.addEventListener('click', function (e) {
+    var a = navExtra && e.target.closest && e.target.closest('[data-key="' + navExtra.key + '"]');
+    if (a) {
+      e.preventDefault();
+      e.stopPropagation();
+      navExtra.run();
+    }
+  }, true);
+
   function navEntries() {
     var views = viewsCache.views;
     var order = ['movies', 'tvshows'];
@@ -928,6 +943,9 @@
     customTabs().forEach(function (c) {
       out.push(c);
     });
+    if (navExtra) {
+      out.push({ href: '#/home', label: t(navExtra.label), key: navExtra.key });
+    }
     // Collections are left out of the navigation on every device.
     views.filter(function (v) {
       return order.indexOf(v.CollectionType) < 0 && v.CollectionType !== 'boxsets';
@@ -1434,7 +1452,10 @@
   function loadHero(node) {
     var client = api();
     client.getItems(client.getCurrentUserId(), heroQuery()).then(function (res) {
-      var items = (res && res.Items) || [];
+      var items = ((res && res.Items) || []).filter(function (it) {
+        // Thumbs down: never put forward.
+        return !(it.UserData && it.UserData.Likes === false);
+      });
       node.classList.remove('amb-skeleton');
       if (!items.length) {
         node.remove();
@@ -2528,6 +2549,11 @@
     metaLine: metaLine,
     getItem: getItem,
     setFavorite: setFavorite,
+    menuItems: menuItems,
+    setNavExtra: function (x) {
+      navExtra = x;
+    },
+    changed: watchStateChanged,
     bindFavorite: bindFavorite,
     top10Ids: top10Ids,
     /* Top bar parts, reused by the TV layout (96-tv.js). */

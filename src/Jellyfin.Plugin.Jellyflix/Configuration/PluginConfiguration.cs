@@ -141,6 +141,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool RowBecauseYouWatched { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the home page shows a "Because you liked" row (thumbs up).
+    /// </summary>
+    public bool RowBecauseYouLiked { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the home page shows a "New episodes" row.
     /// </summary>
     public bool RowNewEpisodes { get; set; } = true;
@@ -159,10 +164,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets the order of the home rows, as comma-separated keys:
-    /// continue, latest, top10, seasonal, mylist, because, neweps, featured, genres.
+    /// continue, latest, top10, seasonal, mylist, because, liked, neweps, featured, genres.
     /// Missing keys follow in the default order.
     /// </summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,neweps,featured,genres";
+    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres";
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows genre rows.

@@ -1,0 +1,226 @@
+/* Jellyflix module: panels - pages Jellyflix adds itself (40-me, 41-tonight,
+   42-history, 43-chapters) and the thumbs. Sizes grow with the window. */
+html.nf-panel-open body { overflow: hidden; }
+html.jellyflix .nf-panel {
+  --nf-p: clamp(14px, 0.95vw, 22px);
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: #141414;
+  color: #fff;
+  font-family: var(--amb-font);
+  font-size: var(--nf-p);
+  animation: nf-panel-in 0.2s ease both;
+}
+html.jellyflix .nf-panel.is-closing { opacity: 0; transition: opacity 0.16s ease; pointer-events: none; }
+@keyframes nf-panel-in { from { opacity: 0; } to { opacity: 1; } }
+html.jellyflix .nf-panel-head {
+  position: relative;
+  flex: none;
+  padding: 2.4em 4vw 1em;
+}
+html.jellyflix .nf-panel-title { margin: 0; font-size: 2.1em; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+html.jellyflix .nf-panel-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.4em 4vw 3em;
+}
+html.jellyflix .nf-panel-close {
+  position: absolute;
+  top: 2.2em; right: 4vw;
+  width: 2.7em; height: 2.7em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(60, 60, 60, 0.7);
+  color: #fff;
+  font: inherit;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+html.jellyflix .nf-panel button:focus { outline: 0; }
+html.jellyflix .nf-panel-close:hover { background: #fff; color: #141414; }
+html.jellyflix .nf-panel .material-icons { font-size: 1.5em; }
+
+/* choices */
+html.jellyflix .nf-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(13em, 1fr)); gap: 0.7em; max-width: 62em; }
+html.jellyflix .nf-choice {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.25em;
+  min-height: 4.6em;
+  margin: 0; padding: 0.8em 1.1em;
+  border: 2px solid transparent; border-radius: 0.4em;
+  background: #2a2a2a; color: #fff;
+  font: inherit; text-align: left; cursor: pointer;
+}
+html.jellyflix .nf-choice-label { font-weight: 600; }
+html.jellyflix .nf-choice-sub { color: #a3a3a3; font-size: 0.88em; }
+html.jellyflix .nf-choice:hover { background: #3a3a3a; }
+html.jellyflix .nf-choice.is-on { border-color: #fff; }
+html.jellyflix .nf-choices.is-chips { display: flex; flex-wrap: wrap; gap: 0.5em; max-width: none; }
+html.jellyflix .is-chips .nf-choice { min-height: 0; padding: 0.55em 1.05em; border: 0; border-radius: 2em; background: rgba(90, 90, 90, 0.5); }
+html.jellyflix .is-chips .nf-choice-label { font-weight: 500; }
+html.jellyflix .is-chips .nf-choice:hover { background: rgba(130, 130, 130, 0.6); }
+html.jellyflix .is-chips .nf-choice.is-on { background: #fff; color: #141414; }
+
+/* playback choices */
+html.jellyflix .nf-me-sec { margin: 0 0 2.4em; }
+html.jellyflix .nf-me-sec h2 { margin: 0 0 0.25em; font-size: 1.3em; font-weight: 700; }
+html.jellyflix .nf-me-hint { max-width: 46em; margin: 0 0 1em; color: #a3a3a3; line-height: 1.45; }
+html.jellyflix .nf-panel-note { min-height: 1.4em; margin: 0; color: #d2d2d2; }
+
+/* tonight */
+html.jellyflix .nf-tn-art {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background: center top / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+html.jellyflix .nf-tn-art.is-on { opacity: 1; }
+html.jellyflix .nf-tn-art::after {
+  content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background:
+    linear-gradient(90deg, rgba(20, 20, 20, 0.94) 0%, rgba(20, 20, 20, 0.72) 40%, rgba(20, 20, 20, 0.2) 78%),
+    linear-gradient(0deg, #141414 0%, rgba(20, 20, 20, 0) 40%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0.9) 0%, rgba(20, 20, 20, 0.35) 42%);
+}
+html.jellyflix .nf-panel-tonight .nf-panel-body { display: flex; flex-direction: column; }
+html.jellyflix .nf-tn-group { display: flex; align-items: baseline; gap: 1em; margin: 0 0 0.7em; }
+html.jellyflix .nf-tn-label { flex: none; width: 4.6em; color: #bcbcbc; }
+html.jellyflix .nf-tn-pick { margin-top: auto; padding-top: 1.6em; width: min(100%, 46em); min-height: 20em; display: flex; flex-direction: column; justify-content: flex-end; }
+html.jellyflix .nf-tn-logo { display: block; max-width: min(100%, 26em); max-height: 9em; margin: 0 0 1.1em; object-fit: contain; object-position: left bottom; align-self: flex-start; }
+html.jellyflix .nf-tn-name { margin: 0 0 0.4em; font-size: 2.8em; font-weight: 800; line-height: 1.08; }
+html.jellyflix .nf-tn-pick .amb-meta { font-size: 1em; }
+html.jellyflix .nf-tn-ends { margin: 0.5em 0 0; color: #d2d2d2; }
+html.jellyflix .nf-tn-ov { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 0.8em 0 0; line-height: 1.5; }
+html.jellyflix .nf-tn-actions { display: flex; flex-wrap: wrap; gap: 0.7em; margin-top: 1.4em; }
+html.jellyflix .nf-tn-actions .amb-btn { height: 2.8em; min-height: 0; padding: 0 1.4em 0 1em; font-size: 1em; }
+html.jellyflix .nf-tn-actions .amb-btn:not(.amb-btn-primary) { background: rgba(109, 109, 110, 0.7); color: #fff; border: 0; }
+html.jellyflix .nf-tn-actions .amb-btn[disabled] { opacity: 0.4; }
+html.jellyflix .nf-tn-none { font-size: 1.2em; color: #d2d2d2; }
+
+/* history */
+html.jellyflix .nf-hi-day { margin: 1.6em 0 0.5em; font-size: 1.2em; font-weight: 700; }
+html.jellyflix .nf-hi-ul, html.jellyflix .nf-hi-sub { list-style: none; margin: 0; padding: 0; max-width: 58em; }
+html.jellyflix .nf-hi-sub { margin-left: 2em; }
+html.jellyflix .nf-hi-item { display: flex; align-items: center; gap: 0.6em; }
+html.jellyflix .nf-hi-link {
+  display: flex; align-items: center; gap: 1.1em; flex: 1 1 auto; min-width: 0; width: 100%;
+  box-sizing: border-box; margin: 0; padding: 0.5em; border: 0; border-radius: 0.4em;
+  background: transparent; color: #fff; font: inherit; text-align: left; text-decoration: none; cursor: pointer;
+}
+html.jellyflix .nf-hi-link:hover { background: #2a2a2a; }
+html.jellyflix .nf-hi-pic { flex: none; width: 8em; height: 4.5em; border-radius: 0.25em; background: #2f2f2f center / cover no-repeat; }
+html.jellyflix .nf-hi-txt { display: flex; flex-direction: column; gap: 0.25em; min-width: 0; flex: 1 1 auto; }
+html.jellyflix .nf-hi-txt b, html.jellyflix .nf-hi-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.jellyflix .nf-hi-txt b { font-weight: 600; }
+html.jellyflix .nf-hi-txt small { color: #a3a3a3; font-size: 0.9em; }
+html.jellyflix .nf-hi-open[aria-expanded="true"] .material-icons { transform: rotate(180deg); }
+html.jellyflix .nf-hi-check {
+  flex: none; width: 2.2em; height: 2.2em; padding: 0; margin-right: 0.4em;
+  border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 50%;
+  background: transparent; color: #fff; font: inherit;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+html.jellyflix .nf-hi-check .material-icons { font-size: 1.3em; }
+html.jellyflix .nf-hi-check.is-on { background: #fff; border-color: #fff; color: #141414; }
+html.jellyflix .nf-hi-item.is-off .nf-hi-link { opacity: 0.4; }
+html.jellyflix .nf-hi-empty { color: #a3a3a3; }
+
+/* chapters: a drawer over the picture */
+html.jellyflix .nf-panel-chapters { left: auto; width: min(100vw, 28em); background: rgba(20, 20, 20, 0.96); }
+html.jellyflix .nf-panel-chapters .nf-panel-head { padding: 1.6em 1.4em 0.8em; }
+html.jellyflix .nf-panel-chapters .nf-panel-title { font-size: 1.5em; }
+html.jellyflix .nf-panel-chapters .nf-panel-close { top: 1.1em; right: 1.1em; }
+html.jellyflix .nf-panel-chapters .nf-panel-body { padding: 0 0.8em 1.4em; }
+html.jellyflix .nf-ch {
+  display: flex; align-items: center; gap: 1em; width: 100%; margin: 0; padding: 0.7em; border: 0; border-radius: 0.35em;
+  background: transparent; color: #d2d2d2; font: inherit; text-align: left; cursor: pointer;
+}
+html.jellyflix .nf-ch:hover { background: #333; }
+html.jellyflix .nf-ch.is-on { color: #fff; font-weight: 700; }
+html.jellyflix .nf-ch.is-on .nf-ch-time { color: #e50914; }
+html.jellyflix .nf-ch-pic { flex: none; width: 7em; height: 3.94em; border-radius: 0.2em; background: #2f2f2f center / cover no-repeat; }
+html.jellyflix .nf-ch-name { flex: 1 1 auto; min-width: 0; }
+html.jellyflix .nf-ch-time { flex: none; color: #a3a3a3; font-variant-numeric: tabular-nums; }
+
+/* Focus: white, like the rest of the TV screens. */
+html.jellyflix.layout-tv .nf-panel button:focus,
+html.jellyflix .nf-panel button:focus-visible { box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff; }
+html.jellyflix.layout-tv .nf-panel .nf-choice:focus,
+html.jellyflix.layout-tv .nf-panel .nf-tn-actions .amb-btn:focus,
+html.jellyflix.layout-tv .nf-panel .nf-panel-close:focus,
+html.jellyflix.layout-tv .nf-panel .nf-ch:focus { background: #fff !important; color: #141414 !important; }
+html.jellyflix.layout-tv .nf-panel .amb-btn-primary:not(:focus) { background: rgba(109, 109, 110, 0.7) !important; color: #fff !important; }
+html.jellyflix.layout-tv .nf-panel .amb-btn .material-icons { color: inherit !important; }
+html.jellyflix.layout-tv .nf-panel .nf-choice:focus .nf-choice-sub,
+html.jellyflix.layout-tv .nf-panel .nf-ch:focus .nf-ch-time { color: #444; }
+html.jellyflix.layout-tv .nf-panel .nf-hi-link:focus,
+html.jellyflix .nf-panel .nf-hi-link:focus-visible { background: #333; outline: 0; box-shadow: 0 0 0 3px #fff; }
+
+/* chapter marks on the seek bar */
+html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarker {
+  display: block !important;
+  width: 3px;
+  height: 4px;
+  top: 50%;
+  margin-top: -2px;
+  transform: none;
+  background: #141414 !important;
+}
+html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarker:first-child { display: none !important; }
+html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarkerContainer { top: 0; bottom: 0; pointer-events: none; }
+
+html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .buttons .nf-btn-chapters { margin-left: auto !important; }
+html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .buttons .nf-btn-chapters + .btnVideoOsdSettings { margin-left: 0 !important; }
+
+/* thumbs on the details page */
+html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb-up { order: 3 !important; }
+html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb-down { order: 4 !important; }
+html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb .material-icons { font-size: 20px; }
+html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.nf-thumb.is-on:not(.btnPlay):not(.btnResume),
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.nf-thumb.is-on:not(.btnPlay):not(.btnResume) {
+  background: #fff !important;
+  border-color: #fff !important;
+}
+html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.nf-thumb.is-on .material-icons { color: #141414 !important; }
+
+/* recent searches */
+html.jellyflix .nf-recent { margin: 0; padding-top: 20px; text-align: left; }
+html.jellyflix .nf-recent-head { display: flex; align-items: center; gap: 1em; margin: 0 0 0.7em; }
+html.jellyflix .nf-recent-head h2 { margin: 0; font-size: 1.3em; font-weight: 700; }
+html.jellyflix .nf-recent-clear { border: 0; padding: 0.3em 0.6em; border-radius: 0.3em; background: transparent; color: #a3a3a3; font: inherit; font-size: 0.95em; cursor: pointer; }
+html.jellyflix .nf-recent-clear:hover { color: #fff; }
+html.jellyflix .nf-recent-list { display: flex; flex-wrap: wrap; gap: 0.6em; margin: 0 0 1.6em; }
+html.jellyflix .nf-recent-list a {
+  display: inline-flex; align-items: center; gap: 0.4em; padding: 0.55em 1.1em; border-radius: 2em;
+  background: #2f2f2f; color: #fff; font-size: 0.95em; text-decoration: none;
+}
+html.jellyflix .nf-recent-list a:hover { background: #454545; }
+html.jellyflix .nf-recent-list a .material-icons { font-size: 1.2em; color: #a3a3a3; }
+html.jellyflix.layout-tv .nf-recent { font-size: 1.1vw; }
+html.jellyflix.layout-tv .nf-recent a:focus,
+html.jellyflix.layout-tv .nf-recent button:focus { background: #fff; color: #141414; outline: 0; }
+html.jellyflix.layout-tv .nf-recent a:focus .material-icons { color: #141414; }
+
+@media (max-width: 700px) {
+  html.jellyflix .nf-panel { font-size: 15px; }
+  html.jellyflix .nf-panel-head { padding: calc(env(safe-area-inset-top, 0px) + 20px) 64px 10px 16px; }
+  html.jellyflix .nf-panel-title { font-size: 1.6em; }
+  html.jellyflix .nf-panel-close { top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; }
+  html.jellyflix .nf-panel-body { padding: 6px 16px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+  html.jellyflix .nf-tn-group { display: block; }
+  html.jellyflix .nf-tn-label { display: block; margin: 0 0 0.4em; }
+  html.jellyflix .nf-tn-group .nf-choices { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+  html.jellyflix .nf-tn-group .nf-choice { flex: none; white-space: nowrap; }
+  html.jellyflix .nf-hi-pic { width: 6.4em; height: 3.6em; }
+  html.jellyflix .nf-hi-sub { margin-left: 0.8em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.jellyflix .nf-panel, html.jellyflix .nf-tn-art { animation: none; transition: none; }
+}

@@ -269,7 +269,7 @@
   function menuOpen() {
     // Some plugins (GetAvatar) keep a closed dialog in the page for good:
     // only an open one counts, or the pause screen never shows.
-    return !!document.querySelector('.actionSheet.opened, .dialog.opened');
+    return !!document.querySelector('.actionSheet.opened, .dialog.opened, .nf-panel');
   }
 
   function clearTimer() {
@@ -474,6 +474,8 @@
       t.textContent = resLabel(h) + ' \u00b7 ' + m[1] + ' ' + m[2];
     });
   }
+
+  A.playing = function () { return inPlayer() ? state.item : null; };
 
   A.module('player', {
     route: function () {

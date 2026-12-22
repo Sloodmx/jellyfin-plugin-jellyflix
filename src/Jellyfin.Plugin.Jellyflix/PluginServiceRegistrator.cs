@@ -14,5 +14,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     public void RegisterServices(IServiceCollection serviceCollection, IServerApplicationHost applicationHost)
     {
         serviceCollection.AddTransient<IStartupFilter, InjectionStartupFilter>();
+        serviceCollection.AddSingleton<UserPreferenceStore>();
+        MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

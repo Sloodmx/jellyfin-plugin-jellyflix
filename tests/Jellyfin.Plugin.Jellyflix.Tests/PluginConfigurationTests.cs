@@ -22,7 +22,7 @@ public class PluginConfigurationTests
         Assert.Equal("Medium", c.CardSize);
         Assert.Equal(HeroSource.Latest, c.HeroSource);
         Assert.Equal("Trending", c.Top10Source);
-        Assert.Equal("continue,latest,top10,seasonal,mylist,because,neweps,featured,genres", c.RowOrder);
+        Assert.Equal("continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres", c.RowOrder);
         Assert.True(c.RowSeasonal);
         Assert.False(c.HeroOnPhone);
         Assert.True(c.StreamingHome);

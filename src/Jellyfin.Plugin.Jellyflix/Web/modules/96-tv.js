@@ -62,7 +62,7 @@
   }
 
   function dialogOpen() {
-    return !!document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root');
+    return !!document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root, .nf-panel:not(.is-closing)');
   }
 
   /* ---------------- top navigation ---------------- */

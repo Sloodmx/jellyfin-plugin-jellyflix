@@ -186,6 +186,12 @@
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
+                            <li class="amb-row-item" data-key="liked">
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouLiked" name="RowBecauseYouLiked" type="checkbox" is="emby-checkbox" /><span></span></label></span>
+                                <span class="amb-row-text"><b>Because You Liked</b><small>Similar to a title with a thumbs up.</small></span>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                            </li>
                             <li class="amb-row-item" data-key="neweps">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowNewEpisodes" name="RowNewEpisodes" type="checkbox" is="emby-checkbox" /><span></span></label></span>
                                 <span class="amb-row-text"><b>New Episodes</b><small>Unwatched recent episodes.</small></span>
@@ -325,7 +331,7 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowNewEpisodes", "RowSeasonal", "RowGenres", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowGenres", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source"]
@@ -370,7 +376,9 @@
                     });
                     page.querySelector('#AccentColor').value = /^#[0-9a-f]{6}$/i.test(config.AccentColor) ? config.AccentColor : '#e50914';
                     var list = page.querySelector('#RowOrder');
-                    String(config.RowOrder || '').split(',').reverse().forEach(function (k) {
+                    var saved = String(config.RowOrder || '');
+                    if (saved && saved.indexOf('liked') < 0) { saved = saved.replace('because', 'because,liked'); }
+                    saved.split(',').reverse().forEach(function (k) {
                         var li = list.querySelector('[data-key="' + k.trim() + '"]');
                         if (li) { list.insertBefore(li, list.firstChild); }
                     });

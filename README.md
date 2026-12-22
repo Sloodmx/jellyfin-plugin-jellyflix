@@ -35,7 +35,7 @@
 
 ### Home
 - Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones).
-- Full-width poster rows: Continue Watching, New Movies, New TV Shows, Top 10, seasonal row, My List, Because You Watched, New Episodes, a hand-picked row and genre rows. Tick and order them in the settings.
+- Full-width poster rows: Continue Watching, New Movies, New TV Shows, Top 10, seasonal row, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Tick and order them in the settings.
 - **Row arrows like Netflix**: the last poster shown becomes the first one after a click, with an eased glide. Shift+wheel and trackpad scrolling on desktop, free momentum swiping on phones.
 - **Top 10**: this week's TMDb trends that are in your library (refreshed every 6 hours), topped up with the most played titles. One line on desktop, giant outlined numerals.
 - **Seasonal row**: Christmas in December, Halloween in October, Valentine's Day, Easter and summer, picked from TMDb keywords (two matching keywords or the holiday in the title, so a film with a single Christmas scene stays out).
@@ -69,6 +69,14 @@
 ### Works with other plugins
 - **Jellyfin Enhanced (Seerr)**: the Recommendations page fits the skin (no extra title, readable filter pills, no sticky band), and studio, network and genre pages open correctly from a Custom Tabs tab.
 - **Custom Tabs**: its tabs are listed in the Jellyflix navigation.
+
+### Made for each user
+
+- **Audio version:** Quebec French, France French or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too.
+- **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions.
+- **What to watch?** One unwatched suggestion by available time, type and genre.
+- **Watch history** by day, with a check to take a title out or put it back.
+- **Are you still watching?** Asked after 3 episodes without input, adjustable or off.
 
 ### Phones and TVs
 - Phones: stacked details, full-width Play, bottom tab bar, readable Top 10 numerals.
@@ -145,7 +153,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs. Changes apply at t
 | NEW badge duration (days) | `7` | Titles added in the last N days get a ribbon. 0 turns it off. |
 | Dot on unwatched titles | off | Small accent dot on movies and episodes not watched yet. |
 | **Rows** | | |
-| Row list | all on | Tick the rows to show and set their order with the arrows: Continue Watching, New Movies / New TV Shows, Top 10, Seasonal row, My List, Because You Watched, New Episodes, Hand-picked row, Genre rows. |
+| Row list | all on | Tick the rows to show and set their order with the arrows: Continue Watching, New Movies / New TV Shows, Top 10, Seasonal row, My List, Because You Watched, Because You Liked, New Episodes, Hand-picked row, Genre rows. |
 | Top 10 source | Trending | Trending: this week's TMDb trends found in the library, topped up with the most played titles (uses Jellyfin's built-in TMDb access, nothing to configure). Local: most played titles. |
 | Number of genre rows | `3` | How many genre rows to show. |
 | Hand-picked row tag | `jellyflix-featured` | Tag movies or series with this (Edit metadata > Tags) to show them in a row. Empty hides the row. |
@@ -184,6 +192,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - A middleware adds one `<link>` and one `<script>` tag to the web client's `index.html` as it is served. The file on disk is not modified.
 - `GET /Jellyflix/jellyflix.css` and `GET /Jellyflix/jellyflix.js` serve the embedded assets; URLs carry a content hash, so upgrades bust the browser cache.
 - The script only adds classes and a few elements. It never patches the web client's code, so an unexpected web client change degrades to the stock look instead of breaking the page.
+- `GET` / `POST /Jellyflix/Me` (signed in) reads and saves the user's audio version, kept in `users.json` in the plugin's data folder. A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script.
 
 ## Build

@@ -606,7 +606,9 @@
       var c = A.api();
       return c.getSimilarItems(id, { userId: c.getCurrentUserId(), limit: 12, fields: CARD_FIELDS, EnableImageTypes: 'Primary,Backdrop,Thumb,Logo', ImageTypeLimit: 1 }).then(function (r) {
         if (page.getAttribute('data-nf-id') !== id || !r || !r.Items || !r.Items.length) { return; }
-        s.more = buildMore(r.Items);
+        var like = r.Items.filter(function (x) { return !A.isDisliked(x); });
+        if (!like.length) { return; }
+        s.more = buildMore(like);
         place(page, s);
       });
     }).catch(function () { /* keep stock */ });
