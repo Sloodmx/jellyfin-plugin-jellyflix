@@ -582,6 +582,17 @@ html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .btnResume .amb-la
 html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons .amb-label {
   font-size: 1.25vw;
 }
+/* In My List / watched: white disc, dark icon, as on every other screen. */
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating:not(.btnPlay):not(.btnResume),
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(.btnResume) {
+  background: #fff !important;
+}
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating .detailButton-icon,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating .detailButton-icon::before,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played .detailButton-icon,
+html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played .detailButton-icon::before {
+  color: #141414 !important;
+}
 /* One language for focus on every TV screen: the focused button is white. */
 html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:focus,
 html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton:not(.btnPlay):not(.btnResume):focus {
@@ -792,6 +803,13 @@ html.jellyflix.nf-tv .amb-eps-row:focus {
   background: #333 !important;
   outline: 0 !important;
   box-shadow: 0 0 0 0.2vw #fff !important;
+}
+
+/* ---------- sign-in: the desktop card, larger ---------- */
+@media (min-width: 1600px) {
+  html.jellyflix.layout-tv .amb-login-card {
+    zoom: 1.5;
+  }
 }
 
 /* ---------- player: readable from the sofa ---------- */
