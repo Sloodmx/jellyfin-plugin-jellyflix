@@ -224,3 +224,40 @@ html.jellyflix.layout-tv .nf-recent a:focus .material-icons { color: #141414; }
 @media (prefers-reduced-motion: reduce) {
   html.jellyflix .nf-panel, html.jellyflix .nf-tn-art { animation: none; transition: none; }
 }
+
+/* "Did you like it?" (45-ask.js) */
+html.jellyflix .nf-ask-card {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1100;
+  box-sizing: border-box; width: min(380px, calc(100vw - 24px)); padding: 18px 20px 20px;
+  border-radius: 8px; background: #262626; color: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  font-family: var(--amb-font); font-size: 15px;
+  animation: nf-ask-in 0.25s ease both;
+}
+html.jellyflix .nf-ask-card.is-closing { opacity: 0; transition: opacity 0.18s ease; }
+@keyframes nf-ask-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+html.jellyflix .nf-ask-title { margin: 0 32px 14px 0; font-size: 1.1em; font-weight: 700; line-height: 1.35; }
+html.jellyflix .nf-ask-close {
+  position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: #bcbcbc; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+html.jellyflix .nf-ask-close:hover { background: #404040; color: #fff; }
+html.jellyflix .nf-ask-close .material-icons { font-size: 20px; }
+html.jellyflix .nf-ask-row { display: flex; flex-wrap: wrap; gap: 0.7em; }
+html.jellyflix .nf-ask-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em; flex: 1 1 auto;
+  min-height: 2.8em; margin: 0; padding: 0 1.1em; border: 0; border-radius: 0.3em;
+  background: #454545; color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+html.jellyflix .nf-ask-btn .material-icons { font-size: 1.35em; }
+html.jellyflix .nf-ask-btn:hover, html.jellyflix .nf-ask-btn:focus-visible { background: #fff; color: #141414; outline: 0; }
+html.jellyflix .nf-ask-thanks { margin: 0; color: #d2d2d2; }
+html.jellyflix .nf-ask-tv { top: auto; background: linear-gradient(0deg, #141414 62%, rgba(20, 20, 20, 0) 100%); padding-top: 7vw; }
+html.jellyflix .nf-ask-tv .nf-panel-close { display: none; }
+html.jellyflix .nf-ask-tv .nf-panel-body { overflow: visible; }
+html.jellyflix .nf-ask-tv .nf-ask-btn { flex: 0 0 auto; }
+html.jellyflix.layout-tv .nf-panel .nf-ask-btn:focus { background: #fff !important; color: #141414 !important; }
+@media (max-width: 700px) {
+  html.jellyflix .nf-ask-card { right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
+}
+@media (prefers-reduced-motion: reduce) { html.jellyflix .nf-ask-card { animation: none; } }

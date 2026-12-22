@@ -364,6 +364,8 @@
     });
   }
 
+  A.setLike = setLike;
+
   A.thumbs = function (item) {
     var now = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
     var btns = [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].map(function (d) {

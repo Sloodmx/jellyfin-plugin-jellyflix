@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.3.2.3] - 2026-12-22
 
 ### Added
 - TV layout (LG webOS, TV browsers): new ten-foot home. Full-screen billboard, and going down shows the focused title's art, logo, facts and summary above its row. Every row remembers its position, and coming back from a title returns to its card.
@@ -11,6 +11,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - French dubs are told apart: "French (VFQ)", "French (VFF)" or "French (VFI)" in the audio and subtitle menus (details page and player), and as a badge on movies and episodes. Read from the track title, or from the file name when there is a single French track.
 - Audio version per user: Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu (Language and playback). Applied by the server, so every client follows it, TV apps included. A track picked by hand still wins, and a title already started keeps its track.
 - Thumbs up / down on movies and shows (Jellyfin's own rating). New home row "Because You Liked"; a thumbs down takes a title out of the suggestions, genre rows and billboard.
+- "Did you like it?" after a movie or the last episode of a show, once per title, when leaving the player.
 - "What to watch?": one unwatched suggestion by available time, type and genre.
 - Watch history by day in the profile menu, with a check to take a title out or put it back.
 - Search page: recent searches (kept on the device) and genre shortcuts.

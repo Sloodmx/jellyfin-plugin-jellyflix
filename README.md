@@ -73,7 +73,7 @@
 ### Made for each user
 
 - **Audio version:** Quebec French, France French or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too.
-- **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions.
+- **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
 - **What to watch?** One unwatched suggestion by available time, type and genre.
 - **Watch history** by day, with a check to take a title out or put it back.
 - **Are you still watching?** Asked after 3 episodes without input, adjustable or off.

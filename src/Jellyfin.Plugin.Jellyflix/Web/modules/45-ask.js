@@ -1,0 +1,157 @@
+/* Jellyflix module: ask
+   "Did you like it?" right after a movie, or the last episode of a show.
+   Asked once per title, when leaving the player, so nothing covers the
+   credits. A small card that goes away by itself; on a TV it takes the focus
+   so the remote can answer. */
+(function () {
+  'use strict';
+  var A = window.Jellyflix;
+  if (!A || !A.panel || !A.setLike) { return; }
+
+  A.addStrings({
+    en: { askTitle: 'Did you like {0}?', askThanks: 'Thanks! Your suggestions will follow.', askLater: 'Not now' },
+    fr: { askTitle: 'Avez-vous aim\u00e9 {0}\u00a0?', askThanks: 'Merci\u00a0! Vos suggestions en tiendront compte.', askLater: 'Plus tard' },
+    de: { askTitle: 'Hat Ihnen {0} gefallen?', askThanks: 'Danke! Ihre Vorschl\u00e4ge richten sich danach.', askLater: 'Nicht jetzt' },
+    es: { askTitle: '\u00bfTe ha gustado {0}?', askThanks: '\u00a1Gracias! Tus sugerencias lo tendr\u00e1n en cuenta.', askLater: 'Ahora no' }
+  });
+
+  var DONE = 0.85; // share of the title that counts as watched to the end
+  var SHOW = 15000;
+  var last = null; // { item, ratio } of what is playing
+  var card = null;
+
+  /* The furthest point is not enough (someone may jump to the end and back):
+     keep the position at the moment the player is left. */
+  setInterval(function () {
+    var item = A.playing && A.playing();
+    if (!item) { return; }
+    var s = document.querySelector('#videoOsdPage .osdPositionSlider');
+    var v = document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
+    var ratio = Math.max(s ? parseFloat(s.value) / 100 || 0 : 0, v && item.RunTimeTicks ? v.currentTime * 10000000 / item.RunTimeTicks : 0);
+    if (!last || last.item.Id !== item.Id) { last = { item: item, ratio: 0 }; }
+    if (ratio > 0) { last.ratio = ratio; }
+  }, 1000);
+
+  function key() {
+    return 'jellyflix-asked-' + A.api().getCurrentUserId();
+  }
+
+  function asked() {
+    try {
+      var l = JSON.parse(window.localStorage.getItem(key()));
+      return Array.isArray(l) ? l : [];
+    } catch (e) { return []; }
+  }
+
+  function remember(id) {
+    try {
+      window.localStorage.setItem(key(), JSON.stringify([id].concat(asked()).slice(0, 300)));
+    } catch (e) { /* private mode */ }
+  }
+
+  function wants(it) {
+    return it && (it.Type === 'Movie' || it.Type === 'Series') && it.UserData && it.UserData.Played
+      && typeof it.UserData.Likes !== 'boolean' && asked().indexOf(it.Id) < 0;
+  }
+
+  function hide() {
+    if (!card) { return; }
+    clearTimeout(card.timer);
+    var n = card.node;
+    card = null;
+    n.classList.add('is-closing');
+    setTimeout(function () { n.remove(); }, 200);
+  }
+
+  function fill(box, it, close) {
+    var row = A.el('div', 'nf-ask-row');
+    [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].forEach(function (d) {
+      var b = A.el('button', 'nf-ask-btn');
+      b.type = 'button';
+      b.appendChild(A.icon(d[1]));
+      b.appendChild(A.el('span', null, A.t(d[2])));
+      b.addEventListener('click', function () {
+        if (row._busy) { return; }
+        row._busy = true;
+        A.setLike(it, d[0]).then(function () {
+          // The page under the card may show the same thumbs.
+          document.querySelectorAll('.mainDetailButtons[data-thumbs="' + it.Id + '"]').forEach(function (n) { n.removeAttribute('data-thumbs'); });
+          A.schedule();
+          var p = A.el('p', 'nf-ask-thanks', A.t('askThanks'));
+          p.setAttribute('role', 'status');
+          row.replaceWith(p);
+          setTimeout(close, 1800);
+        }, function () { row._busy = false; });
+      });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    return row;
+  }
+
+  function show(it) {
+    remember(it.Id);
+    var title = A.t('askTitle', it.Name);
+    if (A.isTv()) {
+      var p = A.panel({
+        cls: 'nf-ask nf-ask-tv',
+        title: title,
+        build: function (body) {
+          var row = fill(body, it, function () { if (p.isOpen()) { p.close(); } });
+          var later = A.el('button', 'nf-ask-btn', A.t('askLater'));
+          later.type = 'button';
+          later.addEventListener('click', function () { p.close(); });
+          row.appendChild(later);
+        }
+      });
+      setTimeout(function () { if (p.isOpen()) { p.close(); } }, SHOW * 2);
+      return;
+    }
+    hide();
+    var n = A.el('div', 'nf-ask nf-ask-card');
+    n.setAttribute('role', 'region');
+    n.setAttribute('aria-label', title);
+    n.appendChild(A.el('p', 'nf-ask-title', title));
+    var x = A.el('button', 'nf-ask-close');
+    x.type = 'button';
+    x.setAttribute('aria-label', A.t('askLater'));
+    x.appendChild(A.icon('close'));
+    x.addEventListener('click', hide);
+    n.appendChild(x);
+    fill(n, it, hide);
+    document.body.appendChild(n);
+    card = { node: n, timer: setTimeout(hide, SHOW) };
+    // Reading or aiming at it: no hurry.
+    n.addEventListener('pointerenter', function () { if (card) { clearTimeout(card.timer); } });
+    n.addEventListener('pointerleave', function () { if (card) { clearTimeout(card.timer); card.timer = setTimeout(hide, 5000); } });
+  }
+
+  function check(id, retry) {
+    A.forgetItem(id);
+    A.getItem(id).then(function (it) {
+      if (A.route() === '/video') { return; }
+      if (wants(it)) {
+        if (!A.panelOpen()) { show(it); }
+      } else if (retry && it.UserData && !it.UserData.Played) {
+        // The server may still be saving the end of the title.
+        setTimeout(function () { check(id, false); }, 2500);
+      }
+    }).catch(function () { /* never in the way */ });
+  }
+
+  document.addEventListener('jellyflix:stale', function (e) {
+    if (!e.detail || e.detail.reason !== 'playback' || !last) { return; }
+    var seen = last;
+    last = null;
+    if (seen.ratio < DONE) { return; }
+    if (seen.item.Type === 'Movie') {
+      check(seen.item.Id, true);
+    } else if (seen.item.Type === 'Episode' && seen.item.SeriesId) {
+      check(seen.item.SeriesId, true); // only once every episode is watched
+    }
+  });
+
+  A.module('ask', {
+    run: function (route) { if (route === '/video') { hide(); } }
+  });
+})();
