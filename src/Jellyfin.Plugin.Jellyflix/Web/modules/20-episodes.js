@@ -401,16 +401,16 @@
       e.preventDefault();
       e.stopPropagation();
       var api = A.api();
-      if (!api || b.disabled) { return; }
+      if (!api || b._busy) { return; }
       var want = !ud.Played;
-      b.disabled = true;
+      b._busy = true;
       var p = want ? api.markPlayed(api.getCurrentUserId(), ep.Id, new Date()) : api.markUnplayed(api.getCurrentUserId(), ep.Id);
       Promise.resolve(p).then(function () {
         ud.Played = want;
         ud.PlayedPercentage = 0;
         setPlayedUi(row, th, b, want);
         afterChange(show);
-      }).catch(function () { /* silent */ }).then(function () { b.disabled = false; });
+      }).catch(function () { /* silent */ }).then(function () { b._busy = false; });
     });
     return b;
   }
@@ -462,16 +462,16 @@
       e.stopPropagation();
       var api = A.api();
       var sid = series.cur;
-      if (!api || !sid || b.disabled) { return; }
+      if (!api || !sid || b._busy) { return; }
       var want = !b.classList.contains('is-on');
       var uid = api.getCurrentUserId();
-      b.disabled = true;
+      b._busy = true;
       var p = want ? api.markPlayed(uid, sid, new Date()) : api.markUnplayed(uid, sid);
       Promise.resolve(p).then(function () {
         delete series.reqs[sid];
         showSeason(box, show, sid);
         afterChange(show);
-      }).catch(function () { /* silent */ }).then(function () { b.disabled = false; });
+      }).catch(function () { /* silent */ }).then(function () { b._busy = false; });
     });
     return b;
   }

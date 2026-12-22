@@ -201,6 +201,17 @@
     return keep.join(' \u00b7 ');
   }
 
+  /* Several versions: only the one whose id is in the stream address. */
+  function playingLabels(type) {
+    var list = (state.item && state.item.MediaSources) || [];
+    var src = list[0];
+    if (list.length > 1) {
+      var url = (state.video && (state.video.currentSrc || state.video.src)) || '';
+      src = list.filter(function (s) { return url.indexOf(s.Id) !== -1; })[0];
+    }
+    return src ? A.trackLabels(src, type) : {};
+  }
+
   function decorateSheet(kind) {
     var sheet = document.querySelector('.actionSheet.opened');
     if (!sheet || sheet.getAttribute('data-amb-sheet')) { return !!sheet; }
@@ -223,9 +234,11 @@
       sheet.appendChild(x);
     }
     if (kind === 'audio' || kind === 'subs') {
+      var names = playingLabels(kind === 'audio' ? 'Audio' : 'Subtitle');
       sheet.querySelectorAll('.actionSheetItemText').forEach(function (t) {
         if (!t.getAttribute('title')) { t.setAttribute('title', t.textContent); }
-        t.textContent = cleanLabel(t.textContent);
+        var row = t.closest('[data-id]');
+        t.textContent = (row && names[row.getAttribute('data-id')]) || cleanLabel(t.textContent);
       });
     }
     return true;

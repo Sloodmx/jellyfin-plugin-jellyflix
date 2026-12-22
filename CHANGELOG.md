@@ -8,6 +8,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - TV layout (LG webOS, TV browsers): new ten-foot home. Full-screen billboard, and going down shows the focused title's art, logo, facts and summary above its row. Every row remembers its position, and coming back from a title returns to its card.
 - TV layout: top menu with search, Movies, TV Shows, My List, custom tabs, clock and profile (libraries could not be reached from home before).
 - TV layout: the remote's Play button starts the focused title, and OK on an episode plays it. Right on an episode reaches its watched check.
+- French dubs are told apart: "French (VFQ)", "French (VFF)" or "French (VFI)" in the audio and subtitle menus (details page and player), and as a badge on movies and episodes. Read from the track title, or from the file name when there is a single French track.
 - "/" opens the search from anywhere on desktop.
 - Series page: watched counts (3/8) next to the Episodes title, on the season picker and for every season in its list, with a progress bar and a check on finished seasons. They follow every watched change at once.
 - Movie and episode pages: "Watched" next to the year once watched.

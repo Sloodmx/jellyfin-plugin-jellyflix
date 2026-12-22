@@ -91,6 +91,8 @@
     var ch = audio.reduce(function (m, a) { return Math.max(m, a.Channels || 0); }, 0);
     if (ch >= 8) { out.push({ kind: 'audio', label: '7.1' }); }
     else if (ch >= 6) { out.push({ kind: 'audio', label: '5.1' }); }
+    /* French dubs in the file: VFQ, VFF, VFI */
+    A.dubs(src).forEach(function (v) { out.push({ kind: 'dub', label: v }); });
     /* closed captions */
     if (subs.length) { out.push({ kind: 'cc', label: 'CC' }); }
     /* One badge per label (two AAC tracks show a single AAC). */
@@ -134,15 +136,21 @@
     return page && page.querySelector('.trackSelections .select' + kind);
   }
 
-  function optionsFor(kind, tracks) {
+  function optionsFor(kind, tracks, item) {
     var sel = nativeSelect(kind);
+    /* Several versions of a film: the tracks are those of the chosen one. */
+    var page = activePage();
+    var srcSel = page && page.querySelector('.trackSelections .selectSource');
+    var sources = item.MediaSources || [];
+    var src = sources.filter(function (s) { return srcSel && s.Id === srcSel.value; })[0] || sources[0];
+    var names = A.trackLabels(src, kind === 'Audio' ? 'Audio' : 'Subtitle');
     if (sel && sel.options.length) {
       return Array.prototype.map.call(sel.options, function (o) {
-        return { value: o.value, label: cleanLabel(o.text), selected: o.value === sel.value };
+        return { value: o.value, label: names[o.value] || cleanLabel(o.text), selected: o.value === sel.value };
       });
     }
     return tracks.map(function (t, i) {
-      return { value: String(t.Index), label: trackName(t), selected: i === 0 };
+      return { value: String(t.Index), label: names[t.Index] || trackName(t), selected: i === 0 };
     });
   }
 
@@ -153,7 +161,7 @@
     });
   });
 
-  function trackPicker(label, tracks, kind) {
+  function trackPicker(label, tracks, kind, item) {
     var wrap = A.el('div', 'amb-nf-track');
     var btn = A.el('button', 'amb-nf-track-btn focusable');
     btn.type = 'button';
@@ -168,7 +176,7 @@
     menu.hidden = true;
 
     function current() {
-      var opts = optionsFor(kind, tracks);
+      var opts = optionsFor(kind, tracks, item);
       var cur = opts.filter(function (o) { return o.selected; })[0] || opts[0];
       val.textContent = cur ? cur.label : '';
       wrap.classList.toggle('is-single', opts.length < 2);
@@ -372,10 +380,10 @@
     var subTracks = subtitleTracks(item);
     var tracksRow = A.el('div', 'amb-nf-tracks');
     if (audTracks.length) {
-      tracksRow.appendChild(trackPicker(A.t('nfdAudio'), audTracks, 'Audio'));
+      tracksRow.appendChild(trackPicker(A.t('nfdAudio'), audTracks, 'Audio', item));
     }
     if (subTracks.length) {
-      tracksRow.appendChild(trackPicker(A.t('nfdSubtitles'), subTracks, 'Subtitles'));
+      tracksRow.appendChild(trackPicker(A.t('nfdSubtitles'), subTracks, 'Subtitles', item));
     }
     if (tracksRow.children.length) { left.appendChild(tracksRow); }
 
