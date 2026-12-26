@@ -8,6 +8,14 @@ import zipfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _repository_version():
+    import re
+
+    csproj = REPO_ROOT / "src" / "Jellyfin.Plugin.Jellyflix" / "Jellyfin.Plugin.Jellyflix.csproj"
+    match = re.search(r"<Version>([^<]+)</Version>", csproj.read_text(encoding="utf-8"))
+    return match.group(1).strip()
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import package as pkg  # noqa: E402
@@ -17,8 +25,9 @@ import verify_versions as vv  # noqa: E402
 class VerifyVersionsTests(unittest.TestCase):
     def test_repository_versions_are_consistent(self):
         self.assertEqual(vv.check_repository(REPO_ROOT), [])
-        self.assertEqual(vv.check_repository(REPO_ROOT, tag="v1.3.2.4"), [])
-        self.assertTrue(vv.check_repository(REPO_ROOT, tag="v1.3.2.5"))
+        version = _repository_version()
+        self.assertEqual(vv.check_repository(REPO_ROOT, tag="v" + version), [])
+        self.assertTrue(vv.check_repository(REPO_ROOT, tag="v1.3.2.4"))
         self.assertTrue(vv.check_repository(REPO_ROOT, tag="1.3.2.4"))
         self.assertTrue(vv.check_repository(REPO_ROOT, tag="v1.3.2"))
 

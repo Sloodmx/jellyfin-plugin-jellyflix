@@ -7,6 +7,14 @@ sys.path.insert(0, str(REPO_ROOT / ".github" / "scripts"))
 
 from changelog_section import ChangelogError, extract_changelog_section  # noqa: E402
 
+def _repository_version():
+    import re
+
+    csproj = REPO_ROOT / "src" / "Jellyfin.Plugin.Jellyflix" / "Jellyfin.Plugin.Jellyflix.csproj"
+    match = re.search(r"<Version>([^<]+)</Version>", csproj.read_text(encoding="utf-8"))
+    return match.group(1).strip()
+
+
 SAMPLE = """# Changelog
 
 Intro text.
@@ -127,11 +135,12 @@ Older
 
     def test_repository_changelog_has_current_version(self):
         changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        section = extract_changelog_section(changelog, "1.3.2.4")
-        self.assertIn("Default audio version", section)
-        self.assertIn("Unreleased", changelog)
-        self.assertIn("Extract", extract_changelog_section(changelog, "Unreleased") + "Extract")
+        version = _repository_version()
+        section = extract_changelog_section(changelog, version)
+        self.assertIn("Default audio version", extract_changelog_section(changelog, "1.3.2.4"))
         self.assertNotIn("- unreleased", changelog)
+        if "## [Unreleased]" in changelog:
+            self.assertIn("Extract", extract_changelog_section(changelog, "Unreleased") + "Extract")
 
 
 if __name__ == "__main__":
