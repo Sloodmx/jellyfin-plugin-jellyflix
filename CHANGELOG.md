@@ -2,6 +2,16 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.3.2.6] - 2026-12-26
+
+### Changed
+- Rating controls (thumbs up/down) are shown only on the movie or series details page; cards no longer show a hover-only thumb.
+- Jellyfin Enhanced's Recommendations page keeps clear space above the phone bottom tab bar.
+- Visual regression checks sort genre rows by title, ignore non-fatal HLS stall messages, and update baselines through the CI runner.
+
+### Fixed
+- When neither a brand logo nor a brand name is configured, the default Jellyfin logo is used on desktop, mobile, TV and the sign-in page (served by the plugin, so it is not affected by CSP or browser image blocking).
+
 ## [1.3.2.5] - 2026-12-26
 
 ### Added
