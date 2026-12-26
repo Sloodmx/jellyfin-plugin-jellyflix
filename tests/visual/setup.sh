@@ -433,9 +433,11 @@ EOF
 done
 
 # The container runs as uid 1000; make the tree readable/writable for it
-# and for the cleanup trap (which may run as another uid).
+# and for the cleanup trap (which may run as another uid). Fix permissions
+# before handing ownership over: after a successful sudo chown, a runner
+# whose uid is not 1000 (GitHub's is 1001) can no longer chmod the tree.
+chmod -R a+rwX "$ROOT" 2>/dev/null || sudo -n chmod -R a+rwX "$ROOT" 2>/dev/null || true
 sudo -n chown -R 1000:1000 "$ROOT" 2>/dev/null || true
-chmod -R a+rwX "$ROOT"
 
 # --------------------------------------------------------------- start server
 if "$DOCKER" ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
