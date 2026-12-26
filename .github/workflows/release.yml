@@ -271,6 +271,7 @@ jobs:
           fi
 
       - name: Verify public release asset URL and checksum
+        id: verify_asset
         run: |
           set -euo pipefail
           ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION_RAW}/${ZIP_NAME}"
@@ -289,9 +290,11 @@ jobs:
             echo "::error::published asset URL failed verification (got ${GOT_MD5:-no response}, expected $EXPECTED_MD5)"
             exit 1
           fi
-          echo "asset_url=$ASSET_URL" >> "$GITHUB_ENV"
+          echo "asset_url=$ASSET_URL" >> "$GITHUB_OUTPUT"
 
       - name: Update manifest branch
+        env:
+          ASSET_URL: ${{ steps.verify_asset.outputs.asset_url }}
         run: |
           set -euo pipefail
           TARGET_ABI=$(python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from update_manifest import parse_build_yaml; print(parse_build_yaml(open("build.yaml", encoding="utf-8").read())["targetAbi"])')
