@@ -209,17 +209,25 @@ async function scrollThrough(page) {
 // cards stay in the DOM; assertions still check their count/content.
 async function normalizeRandomOrder(page) {
   await page.evaluate(() => {
-    const idOf = (unit) => {
-      const card = unit.classList.contains('nf-card') ? unit : unit.querySelector('.nf-card');
-      return String((card && card.getAttribute('data-id')) || '');
-    };
     const textOf = (el) => String(el.textContent || '').replace(/\s+/g, ' ').trim();
+    const titleOf = (unit) => {
+      const card = unit.classList.contains('nf-card') ? unit : unit.querySelector('.nf-card');
+      if (!card) return '';
+      const title = card.querySelector('.nf-card-title');
+      return String((title && title.textContent) || card.getAttribute('aria-label') || textOf(card)).replace(/\s+/g, ' ').trim();
+    };
     document.querySelectorAll('.nf-row[data-row="genre"] .nf-row-track').forEach((track) => {
       // Current home rows wrap each card in .nf-card-wrap; older markup put
       // .nf-card directly under the track. Support both.
       const units = [...track.children].filter((el) => el.classList.contains('nf-card-wrap')
         || (el.classList.contains('nf-card') && !el.classList.contains('nf-skel')));
-      units.sort((a, b) => idOf(a).localeCompare(idOf(b)));
+      // Never sort by item GUID: Jellyfin generates a new random GUID at
+      // every library scan, so it is not stable across fresh CI databases.
+      units.sort((a, b) => {
+        const ta = titleOf(a);
+        const tb = titleOf(b);
+        return ta < tb ? -1 : ta > tb ? 1 : textOf(a) < textOf(b) ? -1 : textOf(a) > textOf(b) ? 1 : 0;
+      });
       units.forEach((u) => track.appendChild(u));
     });
     document.querySelectorAll('.amb-nf-more .amb-nf-grid').forEach((grid) => {
@@ -300,6 +308,9 @@ async function setChecked(locator, want) {
 // Only non-fatal playback noise is listed here; real errors still fail.
 const BENIGN_CONSOLE = [
   /^HLS Error: Type: otherError Details: internalException Fatal: false$/,
+  // hls.js logs buffer stalls as console errors during a short local clip;
+  // they are non-fatal playback noise, not a broken page.
+  /^HLS Error: .*Fatal: false$/,
 ];
 // Stock Jellyfin Web rejects the internal ActionSheet promise when a sheet
 // is dismissed (its dialog helper logs this as an unhandled rejection, also
