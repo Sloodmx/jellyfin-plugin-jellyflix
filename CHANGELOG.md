@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.3.2.5] - 2026-12-26
 
 ### Added
 - Explicit, ordered asset manifest (`scripts/web-assets.json`) and a Node/esbuild build for `jellyflix.js`, `jellyflix.css` and the curated CSS-only `tv.css`, with a plain-concatenation fallback when esbuild is unavailable.

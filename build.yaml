@@ -1,7 +1,7 @@
 ---
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
-version: "1.3.2.4"
+version: "1.3.2.5"
 targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
@@ -17,6 +17,7 @@ owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"
 changelog: >
+  1.3.2.5: Security, UX and release audit fixes. Per-user audio preferences and undo state, server-side Top 10 filtering, locked-down API and logo proxy, new settings for TMDb Trending, the sign-in poster wall and row toggles, "Not interested" list with Undo, lighter TV stylesheet.
   1.3.2.4: Default audio version setting (VFQ, VFF or original) for users who have not chosen one; What to watch? removed.
   1.3.2.3: Ten-foot TV interface, audio version per user (VFQ, VFF, original) on every device, thumbs with a Because You Liked row, What to watch?, watch history, chapters, watched counts per season, home rows that refresh after playback.
   1.3.2.2: Ribbons bottom left, episodes-left bubble on every series, same-size Top 10 numeral, instant watched check with undo, series prefetch on hover.
