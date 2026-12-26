@@ -5,7 +5,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Added
-- Upcoming episodes in the series episode list: virtual unaired episodes created by Jellyfin's TMDb metadata show as dashed placeholders with their air date, an UPCOMING badge and days remaining, and are not playable. Served for all users by `/Jellyflix/Upcoming/{seriesId}` even when "show missing episodes" is off.
+- Upcoming episodes in the series episode list: virtual unaired episodes created by Jellyfin's TMDb metadata show as dashed placeholders with their air date, an UPCOMING badge and days remaining, and are not playable. When Jellyfin has none, the plugin fetches them directly from TMDb with the configured `TmdbApiKey` (cached 6 h); `/Jellyflix/Upcoming/{seriesId}` serves them for all users even when "show missing episodes" is off.
 
 ## [1.3.2.6] - 2026-12-26
 

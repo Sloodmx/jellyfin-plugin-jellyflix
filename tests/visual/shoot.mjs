@@ -1031,17 +1031,22 @@ async function captureSeriesDetails(page, tracker, size, ids) {
       }, ids.series[0].id);
       const day = 86400000;
       const now = await page.evaluate(() => Date.now());
-      const mock = [8, 15, 22].map((days, i) => ({
-        Id: (i + 1).toString(16).padStart(32, 'a'),
-        Name: i === 1 ? 'The Next Chapter' : '',
-        IndexNumber: season.max + 1 + i,
-        ParentIndexNumber: season.number,
-        SeasonId: season.id,
-        SeasonName: season.name,
-        PremiereDate: new Date(now + days * day).toISOString(),
-        Overview: '',
-        IsUpcoming: true
-      }));
+      const mock = [8, 15, 22].map((days, i) => {
+        const d = new Date(now + days * day);
+        const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        return {
+          Id: (i + 1).toString(16).padStart(32, 'a'),
+          Name: i === 1 ? 'The Next Chapter' : '',
+          IndexNumber: season.max + 1 + i,
+          ParentIndexNumber: season.number,
+          SeasonId: null,
+          SeasonName: season.name,
+          PremiereDate: d.toISOString(),
+          AirDate: ymd,
+          Overview: '',
+          IsUpcoming: true
+        };
+      });
       const matcher = '**/Jellyflix/Upcoming/**';
       const handler = (route) => route.fulfill({
         status: 200,

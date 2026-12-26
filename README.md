@@ -64,7 +64,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - When a title has several versions, a **version/source selector** lets you pick one (for example 4K, 1080p or Director's Cut).
 - "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles.
 - If the episode list fails to load, an error state with a **Retry** button appears instead of an empty page.
-- Upcoming episodes: when Jellyfin's TMDb metadata creates unaired episodes (TMDb plugin settings → Import unaired episodes, with the library selected), the series episode list shows them as dashed placeholders with the air date, an **UPCOMING** badge and the days remaining; they are never playable and do not count in watched totals.
+- Upcoming episodes: Jellyflix's series episode list shows unaired episodes as dashed placeholders with the air date, an **UPCOMING** badge and the days remaining; they are never playable and do not count in watched totals. Episodes come from Jellyfin's virtual unaired episodes when present; otherwise, if an administrator set `TmdbApiKey`, the plugin fetches them directly from TMDb. The library must carry a TMDb series id (from metadata).
 
 ### Player
 - Restyled controls, skip button, chapters and next-episode card.
@@ -192,7 +192,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
 
-**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending; without it (or if the key is rejected) the row falls back to local most-played titles.
+**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source and for fetching upcoming episodes of a series when Jellyfin has no virtual unaired episodes. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and for the direct upcoming-episodes lookup; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list simply shows the episodes Jellyfin already knows.
 
 ## Privacy
 
@@ -217,15 +217,18 @@ endpoint it adds.
   image and at most 5 MB, caches it and serves it. It is **not an open proxy** and
   does not fetch any other URL. The plugin server makes the outbound request, so
   the logo host sees the server's IP, not each visitor's.
-- **TMDb trends (server-side).** The Top 10 **Trending** source calls the TMDb
-  API (`api.themoviedb.org`) from your Jellyflix server, never from visitors'
-  browsers. It uses the administrator-provided **TMDb API key** (`TmdbApiKey`),
-  which is kept server-side, never returned by `/Jellyflix/Config`, never logged
-  and never sent to browsers. TMDb sees the server's IP and API key, not visitor
-  IPs; matching against your library and per-user visibility happen on the
-  server/client with the user's Jellyfin token. If no key is configured, or TMDb
-  is unreachable, Top 10 falls back to local most-played titles. Results are
-  cached for up to 6 hours (with a shorter retry delay after failures).
+- **TMDb trends and upcoming episodes (server-side).** The Top 10 **Trending**
+  source and the upcoming-episodes lookup (`GET /Jellyflix/Upcoming/{seriesId}`,
+  when Jellyfin has no virtual unaired episodes) call the TMDb API
+  (`api.themoviedb.org`) from your Jellyflix server, never from visitors'
+  browsers. They use the administrator-provided **TMDb API key**
+  (`TmdbApiKey`), which is kept server-side, never returned by
+  `/Jellyflix/Config`, never logged and never sent to browsers. TMDb sees the
+  server's IP and API key, not visitor IPs; matching against your library and
+  per-user visibility happen on the server/client with the user's Jellyfin
+  token. If no key is configured, or TMDb is unreachable, Top 10 falls back to
+  local most-played titles and no remote upcoming episodes are added. Results
+  are cached for up to 6 hours (with a shorter retry delay after failures).
 
   *This product uses the TMDb API but is not endorsed or certified by TMDb.*
   ![TMDb](assets/tmdb-logo.svg)
@@ -246,9 +249,10 @@ endpoint it adds.
   `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`,
   `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`
   (empty unless the poster wall is enabled).
-- **Signed-in endpoints:** `GET /Jellyflix/Top10` requires a signed-in user; the
-  browser then loads the matched library items with that user's Jellyfin token,
-  so Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a
+- **Signed-in endpoints:** `GET /Jellyflix/Top10` and
+  `GET /Jellyflix/Upcoming/{seriesId}` require a signed-in user; the browser
+  then loads the matched library items with that user's Jellyfin token, so
+  Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a
   signed-in user and only reads/updates that user's own audio-version choice.
 - **Per-user data:** the audio-version choice is stored in
   `DataPath/jellyflix/users.json` on the server (not in the browser, not in a
@@ -274,7 +278,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - `GET /Jellyflix/jellyflix.css` and `GET /Jellyflix/jellyflix.js` serve the embedded assets; URLs carry a content hash, so upgrades bust the browser cache.
 - The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
 - `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
-- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users.
+- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns unaired episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
 - Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.
 

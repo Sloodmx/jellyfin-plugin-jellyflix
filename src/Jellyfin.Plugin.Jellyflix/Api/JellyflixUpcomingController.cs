@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Mime;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
@@ -16,6 +18,7 @@ using MediaBrowser.Model.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Jellyflix.Api;
 
@@ -29,16 +32,26 @@ public class JellyflixUpcomingController : ControllerBase
 {
     private readonly ILibraryManager _libraryManager;
     private readonly IAuthorizationContext _auth;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<JellyflixUpcomingController> _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JellyflixUpcomingController"/> class.
     /// </summary>
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="auth">Authorization context used to resolve the signed-in user.</param>
-    public JellyflixUpcomingController(ILibraryManager libraryManager, IAuthorizationContext auth)
+    /// <param name="httpClientFactory">HTTP client factory for the TMDb fallback.</param>
+    /// <param name="logger">Logger.</param>
+    public JellyflixUpcomingController(
+        ILibraryManager libraryManager,
+        IAuthorizationContext auth,
+        IHttpClientFactory httpClientFactory,
+        ILogger<JellyflixUpcomingController> logger)
     {
         _libraryManager = libraryManager;
         _auth = auth;
+        _httpClientFactory = httpClientFactory;
+        _logger = logger;
     }
 
     /// <summary>
@@ -91,7 +104,44 @@ public class JellyflixUpcomingController : ControllerBase
 
         cancellationToken.ThrowIfCancellationRequested();
         var episodes = _libraryManager.GetItemList(query).OfType<Episode>();
-        return Ok(SelectUpcoming(episodes));
+        var local = SelectUpcoming(episodes);
+        if (local.Count > 0)
+        {
+            return Ok(local);
+        }
+
+        var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
+        if (apiKey.Length > 0
+            && series.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var tmdbId)
+            && !string.IsNullOrWhiteSpace(tmdbId))
+        {
+            try
+            {
+                var language = series.GetPreferredMetadataLanguage();
+                if (string.IsNullOrWhiteSpace(language))
+                {
+                    language = "en-US";
+                }
+
+                var remote = await TmdbUpcomingService
+                    .GetAsync(_httpClientFactory, apiKey, tmdbId!, language, cancellationToken)
+                    .ConfigureAwait(false);
+                if (remote.Count > 0)
+                {
+                    return Ok(remote);
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
+            {
+                _logger.LogWarning(ex, "Jellyflix Upcoming: TMDb fallback unavailable");
+            }
+        }
+
+        return Ok(local);
     }
 
     /// <summary>
@@ -126,6 +176,7 @@ public class JellyflixUpcomingController : ControllerBase
                     SeasonId = seasonId == Guid.Empty ? null : seasonId.ToString("N", CultureInfo.InvariantCulture),
                     SeasonName = seasonName,
                     PremiereDate = e.PremiereDate,
+                    AirDate = e.PremiereDate.GetValueOrDefault().ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     Overview = e.Overview ?? string.Empty
                 };
             })
@@ -158,6 +209,9 @@ public class UpcomingEpisodeDto
 
     /// <summary>Gets or sets the air date.</summary>
     public DateTime? PremiereDate { get; set; }
+
+    /// <summary>Gets or sets the calendar air date (yyyy-MM-dd), free of timezone shifts.</summary>
+    public string? AirDate { get; set; }
 
     /// <summary>Gets or sets the synopsis, when metadata has one.</summary>
     public string Overview { get; set; } = string.Empty;

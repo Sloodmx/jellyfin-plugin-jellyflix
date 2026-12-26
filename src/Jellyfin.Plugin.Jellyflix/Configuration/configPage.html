@@ -224,7 +224,7 @@
                         </div>
                         <div class="inputContainer">
                             <input id="TmdbApiKey" name="TmdbApiKey" type="password" is="emby-input" maxlength="32" label="TMDb API key" autocomplete="off" spellcheck="false" />
-                            <div class="fieldDescription">Optional. A free TMDb API key (32 hex characters) enables the Trending Top 10 source. Get one at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>. Empty turns Trending off: the Top 10 falls back to the most played titles on this server (Local), which needs no key.</div>
+                            <div class="fieldDescription">Optional. A free TMDb API key (32 hex characters) enables the Trending Top 10 source and lets the plugin fetch upcoming episodes of a series directly from TMDb (the series needs a TMDb id). Get one at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>. Empty disables both: Top 10 falls back to the most played titles on this server (Local) and upcoming episodes only show what Jellyfin already knows.</div>
                             <div class="fieldDescription amb-cfg-field-error" id="TmdbApiKeyError" role="alert" hidden></div>
                         </div>
                         <div class="amb-cfg-tmdb">

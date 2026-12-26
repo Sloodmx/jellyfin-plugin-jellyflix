@@ -154,17 +154,36 @@
     });
   }
 
-  function upcomingDays(iso) {
-    var d = iso ? new Date(iso) : null;
-    if (!d || isNaN(d)) { return null; }
+  function upcomingDate(ep) {
+    if (ep && ep.AirDate) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ep.AirDate));
+      if (m) { return new Date(+m[1], +m[2] - 1, +m[3]); }
+    }
+    var d = ep && ep.PremiereDate ? new Date(ep.PremiereDate) : null;
+    return d && !isNaN(d) ? d : null;
+  }
+
+  function fmtUpcomingDate(ep) {
+    var d = upcomingDate(ep);
+    if (!d) { return ''; }
+    try {
+      return d.toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function upcomingDays(ep) {
+    var d = upcomingDate(ep);
+    if (!d) { return null; }
     var today = new Date();
     var a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
     var b = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
     return Math.round((a - b) / 86400000);
   }
 
-  function upcomingRelative(iso) {
-    var n = upcomingDays(iso);
+  function upcomingRelative(ep) {
+    var n = upcomingDays(ep);
     if (n == null) { return ''; }
     if (n < 0) { return A.t('epAired'); }
     if (n === 0) { return A.t('epAirsToday'); }
@@ -188,7 +207,20 @@
     var out = (seasons || []).slice();
     var extra = [];
     (upcoming || []).forEach(function (ep) {
-      if (!ep || !ep.SeasonId) { return; }
+      if (!ep) { return; }
+      /* TMDb-sourced episodes have no Jellyfin season id: attach them to the
+         matching real season by number, or create a virtual season. */
+      if (!ep.SeasonId && ep.ParentIndexNumber != null) {
+        var real = out.filter(function (s) { return s.IndexNumber === ep.ParentIndexNumber; })[0]
+          || extra.filter(function (s) { return s.IndexNumber === ep.ParentIndexNumber; })[0];
+        if (real) {
+          ep.SeasonId = real.Id;
+          if (!ep.SeasonName) { ep.SeasonName = real.Name || ''; }
+        } else {
+          ep.SeasonId = 'upcoming-season-' + ep.ParentIndexNumber;
+        }
+      }
+      if (!ep.SeasonId) { return; }
       var exists = out.some(function (s) { return sameId(s.Id, ep.SeasonId); })
         || extra.some(function (s) { return sameId(s.Id, ep.SeasonId); });
       if (exists) { return; }
@@ -748,9 +780,9 @@
     row.setAttribute('data-season-id', ep.SeasonId || '');
     var code = epCode(ep);
     var title = (ep.Name || '').trim() || A.t('epTba');
-    var ds = fmtDate(ep.PremiereDate);
+    var ds = fmtUpcomingDate(ep);
     var airText = ds ? A.t('epAirs', ds) : '';
-    var rel = upcomingRelative(ep.PremiereDate);
+    var rel = upcomingRelative(ep);
     var label = (code ? code + ' \u00b7 ' : '') + title;
     if (airText) { label += ' \u00b7 ' + airText; }
     if (rel) { label += ' \u00b7 ' + rel; }
