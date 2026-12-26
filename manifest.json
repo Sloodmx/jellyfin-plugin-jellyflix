@@ -2,11 +2,19 @@
   {
     "guid": "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60",
     "name": "Jellyflix",
-    "description": "Restyles the Jellyfin web client like a streaming service (visual language adapted from StreamFlix): top navigation, billboard, 16:9 rows with hover previews, Top 10, redesigned details, sign-in page and player.",
-    "overview": "Streaming-style skin for the Jellyfin web client",
+    "description": "Jellyflix restyles the Jellyfin web client like a modern streaming service (visual language adapted from StreamFlix): top navigation bar, billboard, 16:9 rows with hover previews, Top 10, redesigned details and episode pages, sign-in page and player skin. Server-side only: nothing to install in the browser.",
+    "overview": "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix",
     "owner": "Sloodmx",
-    "category": "General",
+    "category": "MoviesAndShows",
     "versions": [
+      {
+        "version": "1.3.2.5",
+        "changelog": "### Added\n- Explicit, ordered asset manifest (`scripts/web-assets.json`) and a Node/esbuild build for `jellyflix.js`, `jellyflix.css` and the curated CSS-only `tv.css`, with a plain-concatenation fallback when esbuild is unavailable.\n- Unit tests for the web build, the manifest updater, changelog extraction and version checks.\n- Settings: optional TMDb API key for the Top 10 Trending source, explicit public libraries for the sign-in poster wall, and row toggles for Continue Watching, latest rows and the hand-picked row.\n- \"Not interested\" list in the playback panel with Undo for thumbs down.\n- TMDb attribution and logo (required by the TMDb API terms).\n\n### Changed\n- Each JavaScript module is wrapped in its own `try`/`catch` so one failing module cannot stop the modules after it.\n- TV stylesheet is now a small curated CSS-only bundle scoped to `html.layout-tv:not(.jellyflix)` instead of the full script bundle.\n- Reproducible builds: deterministic compiler settings, pinned .NET SDK (`global.json`), locked NuGet restores and deterministic ZIP packaging.\n- Lowered `targetAbi` to `12.0.0.0` after compiling and testing the plugin against Jellyfin 12.0.0 packages.\n- CI/release workflows pin GitHub Actions by commit SHA, use read-only default permissions and open visual baseline updates as a pull request.\n- Release changelog is extracted from `CHANGELOG.md`; the release ZIP includes `LICENSE`, `Inter-LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`.\n- User audio preferences are stored under `DataPath/jellyflix/users.json` (old location migrated once).\n- Hero trailers are off by default; the hero has a persistent pause/play control and honours reduced motion. The trailer iframe uses `no-referrer`.\n- Accent colour applies to all progress bars, badges and buttons, with a computed contrasting text colour; the login page order matches keyboard order.\n- Settings apply at the next page load including row toggles; the settings page has accessible labels, real row checkboxes, input validation and no more endless loading spinner on errors.\n- My List = Jellyfin favourites, with a + / ✓ state, full pagination and a real total count.\n- Continue Watching removal and season/series watched toggles can be undone/confirmed, with visible errors and focus restoration.\n- Back/forward, search history and play actions no longer duplicate history entries or leave Jellyfin.\n- Module observers, row listeners, TV timers and search suggestions are bounded/cleaned up; series prefetch is delayed and bounded.\n- Removed `85-reco-warm.js` (offscreen Jellyfin Enhanced/Seerr pre-render).\n\n### Fixed\n- Release manifest updates refuse corrupt manifests and re-tagged versions, read metadata from `build.yaml`, sort versions numerically and write atomically.\n- Changelog hygiene: merged duplicate headings, dated old unreleased sections and added the changelog section for release notes.\n- Series page no longer loops API requests or leaves an empty custom episode list hiding the native one; errors show a Retry button with backoff.\n- Per-user caches and undo state no longer leak between accounts; watched history keeps its original date.\n- Movie/episode version selector (4K/1080p/Director's Cut) is visible again; audio/subtitle pill labels resync with Jellyfin's native selects.\n- Audio quality menu no longer shows video resolutions (\"720p · 2 Mbps\").\n- Server clears stale subtitle scores after changing the preferred audio version; resume protection no longer depends on `AudioStreamIndex`.\n- Top 10 is filtered server-side by user library/age permissions; `/Jellyflix/Config` returns an explicit public DTO without secrets.\n- Brand logo proxy only serves raster images by magic bytes, with bounded reads, no redirects, backoff and stale-while-revalidate.\n- Avatar changes cannot bypass the lock with a trailing slash or casing; the guard is now an MVC action filter and works even when the skin is disabled.\n- Sign-in poster wall only uses explicitly selected libraries, skips unrated titles and caches its pool.\n- HTML injection compresses patched responses and keeps ETag/304; font CORS fixed for Tizen; `tv.css` respects the Enabled toggle.\n- `/Jellyflix/Me` rejects null audio values and sends `no-store`.\n- Accessibility: hidden preview buttons are no longer tabbable, episode card accessible names are distinct, and the client never overwrites the native login text for unsupported languages.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.3.2.5/jellyflix_1.3.2.5.zip",
+        "checksum": "22a812b9b2f82096350a34684372d140",
+        "timestamp": "2026-12-26T18:59:13Z"
+      },
       {
         "version": "1.3.2.4",
         "changelog": "See https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/tag/v1.3.2.4",
@@ -247,6 +255,7 @@
         "checksum": "66e6ec3101b7e3d04f9bdea5c57f7915",
         "timestamp": "2026-12-12T05:49:39Z"
       }
-    ]
+    ],
+    "imageUrl": "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/icon.png"
   }
 ]
