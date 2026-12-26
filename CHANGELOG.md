@@ -6,6 +6,14 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 
 ### Added
 - Upcoming episodes in the series episode list: virtual unaired episodes created by Jellyfin's TMDb metadata show as dashed placeholders with their air date, an UPCOMING badge and days remaining, and are not playable. When Jellyfin has none, the plugin fetches them directly from TMDb with the configured `TmdbApiKey` (cached 6 h); `/Jellyflix/Upcoming/{seriesId}` serves them for all users even when "show missing episodes" is off.
+- Missing aired episodes in the series episode list: amber non-playable cards with their air date, runs of more than 3 consecutive missing episodes folded into an expandable stack, and an optional Jellyfin Enhanced/Seerr **Request** action for the season.
+- Multi-episode files (`S01E01-E02`) and date-based daily shows labelled by air date instead of episode number.
+- Calendar: full-screen week view grouped by day with Following / Trending / All filters, library selector, week navigation and a Coming Soon home row; `/Jellyflix/Calendar` and `/Jellyflix/NextEpisodes` expose the data server-side.
+- Next-episode badges on series cards across home rows and native library/search grids.
+- Optional configurable home-row recipes (4K & HDR, Dolby Vision, Hidden Gems, Short & Sweet, Returning Shows, New This Month, Critically Acclaimed, Trending This Week) and a `RowComing` toggle/order entry.
+- Taste Seed: pick at least 3 liked titles from the profile menu to seed recommendations through Jellyfin thumbs up.
+- Buffering-aware player quality: repeated significant stalls lower the automatic streaming bitrate with a **Restore quality** action and a per-user temporary limit (2 h).
+- Full-screen **Playing Next** screen when the native next-episode prompt appears, with backdrop, episode details, countdown, Play and Cancel.
 
 ## [1.3.2.6] - 2026-12-26
 

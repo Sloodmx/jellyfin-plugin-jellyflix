@@ -19,6 +19,8 @@ public class PublicConfigTests
             RowContinue = false,
             RowLatest = false,
             RowFeatured = false,
+            RowComing = false,
+            RowRecipes = "4k,hidden",
             HeroTrailers = true
         };
         var dto = PublicJellyflixConfig.From(config);
@@ -47,6 +49,8 @@ public class PublicConfigTests
         Assert.False(dto.RowContinue);
         Assert.False(dto.RowLatest);
         Assert.False(dto.RowFeatured);
+        Assert.False(dto.RowComing);
+        Assert.Equal("4k,hidden", dto.RowRecipes);
         Assert.True(dto.HeroTrailers);
 
         var json = JsonSerializer.Serialize(dto);

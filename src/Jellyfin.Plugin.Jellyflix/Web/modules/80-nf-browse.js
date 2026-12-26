@@ -748,6 +748,9 @@
       } else if (A.isMyListRoute()) {
         runMyListPage();
       }
+      if (typeof A.applyNextBadges === 'function') {
+        A.applyNextBadges(activePage() || document);
+      }
     }
   });
 })();

@@ -22,8 +22,10 @@ public class PluginConfigurationTests
         Assert.Equal("Medium", c.CardSize);
         Assert.Equal(HeroSource.Latest, c.HeroSource);
         Assert.Equal("Trending", c.Top10Source);
-        Assert.Equal("continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres", c.RowOrder);
+        Assert.Equal("continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres", c.RowOrder);
+        Assert.Equal(string.Empty, c.RowRecipes);
         Assert.True(c.RowSeasonal);
+        Assert.True(c.RowComing);
         Assert.False(c.HeroOnPhone);
         Assert.True(c.StreamingHome);
         Assert.False(c.HeroTrailers);
@@ -83,7 +85,7 @@ public class PluginConfigurationTests
     public void ConfigPage_LoadsAndSavesEveryNewSetting()
     {
         var html = ReadConfigPage();
-        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "TmdbApiKey", "PosterWallLibraryIds" })
+        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "RowComing", "RowRecipes", "TmdbApiKey", "PosterWallLibraryIds" })
         {
             Assert.Contains("\"" + key + "\"", html, StringComparison.Ordinal);
         }
@@ -98,7 +100,7 @@ public class PluginConfigurationTests
         var end = html.IndexOf("</ul>", start, StringComparison.Ordinal);
         Assert.True(start > 0 && end > start);
         var rows = html[start..end];
-        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "ShowTop10", "RowSeasonal", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowGenres" })
+        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "ShowTop10", "RowSeasonal", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowComing", "RowGenres" })
         {
             Assert.Contains("id=\"" + key + "\"", rows, StringComparison.Ordinal);
             Assert.Contains("for=\"" + key + "\"", rows, StringComparison.Ordinal);
@@ -106,12 +108,55 @@ public class PluginConfigurationTests
 
         // Checkbox labels must contain a real accessible name, not an empty span.
         var labels = Regex.Matches(rows, "<label class=\"emby-checkbox-label\">(.*?)</label>", RegexOptions.Singleline);
-        Assert.Equal(10, labels.Count);
+        Assert.Equal(11, labels.Count);
         foreach (Match label in labels)
         {
             var text = Regex.Replace(label.Groups[1].Value, "<[^>]+>", string.Empty).Trim();
             Assert.False(string.IsNullOrWhiteSpace(text));
         }
+    }
+
+    [Fact]
+    public void ConfigPage_HasAccessibleRecipeCheckboxesAndLabels()
+    {
+        var html = ReadConfigPage();
+        Assert.Contains("Extra home rows (recipes)", html, StringComparison.Ordinal);
+        Assert.Contains("id=\"RowRecipes\" name=\"RowRecipes\" type=\"hidden\"", html, StringComparison.Ordinal);
+        var start = html.IndexOf("<fieldset class=\"amb-cfg-recipes\"", StringComparison.Ordinal);
+        var end = html.IndexOf("</fieldset>", start, StringComparison.Ordinal);
+        Assert.True(start > 0 && end > start);
+        var recipes = html[start..end];
+
+        var expected = new[]
+        {
+            ("Recipe4k", "4K &amp; HDR"),
+            ("RecipeDv", "Dolby Vision"),
+            ("RecipeHidden", "Hidden Gems"),
+            ("RecipeShort", "Short &amp; Sweet (&lt;100 min)"),
+            ("RecipeReturning", "Returning Shows"),
+            ("RecipeNewMonth", "New This Month"),
+            ("RecipeAcclaimed", "Critically Acclaimed"),
+            ("RecipeTrending", "Trending This Week")
+        };
+        Assert.Equal(expected.Length, Regex.Matches(recipes, "type=\"checkbox\"").Count);
+        foreach (var (id, label) in expected)
+        {
+            Assert.Contains("id=\"" + id + "\"", recipes, StringComparison.Ordinal);
+            Assert.Contains("<span>" + label + "</span>", recipes, StringComparison.Ordinal);
+            Assert.Contains("aria-describedby=\"" + id + "Desc\"", recipes, StringComparison.Ordinal);
+            Assert.Contains("id=\"" + id + "Desc\"", recipes, StringComparison.Ordinal);
+        }
+
+        var labels = Regex.Matches(recipes, "<label class=\"emby-checkbox-label\">(.*?)</label>", RegexOptions.Singleline);
+        Assert.Equal(expected.Length, labels.Count);
+        foreach (Match label in labels)
+        {
+            var text = Regex.Replace(label.Groups[1].Value, "<[^>]+>", string.Empty).Trim();
+            Assert.False(string.IsNullOrWhiteSpace(text));
+        }
+
+        Assert.Contains("setRecipeChecks(config.RowRecipes)", html, StringComparison.Ordinal);
+        Assert.Contains("config.RowRecipes = collectRowRecipes()", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -271,6 +316,28 @@ public class PluginConfigurationTests
         Assert.Equal(string.Empty, c.BrandLogoUrl);
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("   ", "")]
+    [InlineData("4k, hidden, short, returning, newmonth, acclaimed", "4k,hidden,short,returning,newmonth,acclaimed")]
+    [InlineData("ACCLAIMED, bogus, 4K, DV, trending, hidden, 4k, Short, newmonth, returning", "acclaimed,4k,dv,trending,hidden,short,newmonth,returning")]
+    [InlineData("returning,returning,,newmonth,", "returning,newmonth")]
+    [InlineData("not-a-recipe, also-bad", "")]
+    public void Normalize_RowRecipes_KeepsValidDistinctKeysInOrder(string input, string expected)
+    {
+        var c = new PluginConfiguration { RowRecipes = input };
+        ConfigValidation.Normalize(c);
+        Assert.Equal(expected, c.RowRecipes);
+    }
+
+    [Fact]
+    public void Normalize_NullRowRecipesBecomesEmpty()
+    {
+        var c = new PluginConfiguration { RowRecipes = null! };
+        ConfigValidation.Normalize(c);
+        Assert.Equal(string.Empty, c.RowRecipes);
+    }
+
     [Fact]
     public void Normalize_ValidatesUrlsKeysLibrariesAndRows()
     {
@@ -309,6 +376,7 @@ public class PluginConfigurationTests
             DefaultAudio = null!,
             Top10Source = null!,
             RowOrder = null!,
+            RowRecipes = null!,
             FeaturedTag = null!,
             FeaturedTitle = null!,
             CardSize = null!,
@@ -324,6 +392,7 @@ public class PluginConfigurationTests
         Assert.Equal(string.Empty, c.DefaultAudio);
         Assert.Equal("Trending", c.Top10Source);
         Assert.Equal(ConfigValidation.DefaultRowOrder, c.RowOrder);
+        Assert.Equal(string.Empty, c.RowRecipes);
         Assert.Equal(string.Empty, c.FeaturedTag);
         Assert.Equal(string.Empty, c.FeaturedTitle);
         Assert.Equal("Medium", c.CardSize);

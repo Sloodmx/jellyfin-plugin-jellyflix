@@ -5,10 +5,10 @@
   if (!A) { return; }
 
   A.addStrings({
-    en: { close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused' },
-    fr: { close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause' },
-    de: { close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert' },
-    es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa' }
+    en: { close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused', plNextKicker: 'Up next', plNextAir: 'Airs {0}', plNextIn: 'Playing in {0}s', plNextCancel: 'Cancel', plQualityLowered: 'Quality lowered to prevent buffering', plQualityRestore: 'Restore quality', plQualityLimited: 'Quality limited after buffering' },
+    fr: { close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause', plNextKicker: '\u00c0 suivre', plNextAir: 'Diffusion {0}', plNextIn: 'Lecture dans {0}s', plNextCancel: 'Annuler', plQualityLowered: 'Qualit\u00e9 r\u00e9duite pour \u00e9viter le buffering', plQualityRestore: 'R\u00e9tablir', plQualityLimited: 'Qualit\u00e9 limit\u00e9e suite au buffering' },
+    de: { close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert', plNextKicker: 'Als N\u00e4chstes', plNextAir: 'Ausstrahlung {0}', plNextIn: 'Wiedergabe in {0}s', plNextCancel: 'Abbrechen', plQualityLowered: 'Qualit\u00e4t reduziert, um Puffern zu vermeiden', plQualityRestore: 'Qualit\u00e4t wiederherstellen', plQualityLimited: 'Qualit\u00e4t nach Puffern begrenzt' },
+    es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa', plNextKicker: 'A continuaci\u00f3n', plNextAir: 'Emisi\u00f3n {0}', plNextIn: 'Reproducci\u00f3n en {0}s', plNextCancel: 'Cancelar', plQualityLowered: 'Calidad reducida para evitar el buffering', plQualityRestore: 'Restaurar calidad', plQualityLimited: 'Calidad limitada tras el buffering' }
   });
 
   /* Jellyfin's own translation when available, else our module string. */
@@ -31,6 +31,36 @@
     pause: null,
     countMax: 0
   };
+
+  /* Buffering-aware quality fallback state. */
+  var STALL_SIGNIFICANT_MS = 1500;
+  var STALL_LONG_MS = 8000;
+  var STALL_WINDOW_MS = 60000;
+  var STALL_COUNT = 2;
+  var BUF_LADDER = [800000, 1500000, 3000000, 6000000, 10000000, 20000000];
+  var BUFFER_LIMIT_KEY = 'jellyflix-buffer-limit-v1';
+  var BUFFER_LIMIT_TTL = 2 * 60 * 60 * 1000;
+  var buf = {
+    started: false,
+    waiting: false,
+    waitSince: 0,
+    significantSince: 0,
+    thresholdTimer: null,
+    longTimer: null,
+    events: [],
+    triggered: false,
+    learnedChecked: false,
+    itemKey: '',
+    token: 0
+  };
+  var playbackManager = null;
+  var pmLoading = false;
+  var pmQueue = [];
+
+  /* Full-screen Playing Next overlay state. */
+  var nextWatch = null;
+  var nextScreen = null;
+  var NEXT_WATCH_MS = 250;
 
   function on(v) {
     return v !== false;
@@ -76,6 +106,17 @@
     if (!id || id === state.itemId) { return; }
     state.itemId = id;
     state.item = null;
+    state.next = null;
+    state.nextFor = null;
+    state.countMax = 0;
+    if (buf.started && !buf.itemKey) {
+      /* Playback started before the OSD exposed the item id: keep the
+         current playback's buffering tracking instead of resetting it. */
+      buf.itemKey = id;
+    } else {
+      resetBuffering(true);
+    }
+    hideNextScreen();
     try {
       A.getItem(id).then(function (item) {
         if (state.itemId !== id) { return; }
@@ -91,17 +132,19 @@
     if (!api || !item || item.Type !== 'Episode' || !item.SeriesId || state.nextFor === item.Id) { return; }
     state.nextFor = item.Id;
     state.next = null;
+    state.countMax = 0;
     try {
       api.getEpisodes(item.SeriesId, {
         userId: api.getCurrentUserId(),
         StartItemId: item.Id,
         Limit: 2,
-        Fields: 'Overview'
+        Fields: 'Overview,PremiereDate'
       }).then(function (r) {
         var list = (r && r.Items) || [];
         if (state.nextFor === item.Id && list.length > 1) {
           state.next = list[1];
           decorateUpNext(true);
+          syncNextScreen();
         }
       }, function () {});
     } catch (e) { /* ignore */ }
@@ -194,6 +237,231 @@
         if (secs > state.countMax) { state.countMax = secs; }
         bar.style.width = (state.countMax ? Math.max(0, Math.min(1, secs / state.countMax)) * 100 : 0) + '%';
         bar.parentNode.classList.add('has-count');
+      }
+    }
+  }
+
+  /* ---------------- Full-screen Playing Next overlay ---------------- */
+
+  function stopNextWatch() {
+    if (nextWatch) {
+      clearInterval(nextWatch);
+      nextWatch = null;
+    }
+  }
+
+  function startNextWatch() {
+    if (nextWatch) { return; }
+    nextWatch = setInterval(syncNextScreen, NEXT_WATCH_MS);
+  }
+
+  function hideNextScreen() {
+    root.classList.remove('amb-next-open');
+    if (nextScreen) {
+      if (nextScreen.keyHandler) {
+        document.removeEventListener('keydown', nextScreen.keyHandler, true);
+      }
+      if (nextScreen.el && nextScreen.el.parentNode) {
+        nextScreen.el.parentNode.removeChild(nextScreen.el);
+      }
+      nextScreen = null;
+    }
+  }
+
+  function clickNativeUpNext(selector) {
+    var dlg = document.querySelector('#videoOsdPage .upNextDialog');
+    if (!dlg) { return; }
+    var btn = dlg.querySelector(selector);
+    if (!btn) { return; }
+    try { btn.click(); } catch (e) { /* ignore */ }
+  }
+
+  function formatAirDate(value) {
+    if (!value) { return ''; }
+    var d = new Date(value);
+    if (isNaN(d.getTime())) { return ''; }
+    var lang = typeof A.lang === 'function' ? A.lang() : undefined;
+    try {
+      return d.toLocaleDateString(lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    } catch (e) {
+      try { return d.toLocaleDateString(); } catch (e2) { return ''; }
+    }
+  }
+
+  function nextBackdrop(next) {
+    var url = null;
+    try {
+      url = A.backdropOf(next, 1280);
+      if (!url && next.ImageTags && next.ImageTags.Primary) {
+        url = A.imageUrl(next.Id, 'Primary', next.ImageTags.Primary, 960);
+      }
+      if (!url && state.item) {
+        url = A.backdropOf(state.item, 1280);
+        if (!url && state.item.ImageTags && state.item.ImageTags.Primary) {
+          url = A.imageUrl(state.item.Id, 'Primary', state.item.ImageTags.Primary, 960);
+        }
+      }
+    } catch (e) { url = null; }
+    return url;
+  }
+
+  function buildNextScreen() {
+    var ov = A.el('div', 'amb-next-screen');
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.setAttribute('aria-labelledby', 'amb-next-heading');
+    var bg = A.el('div', 'amb-next-bg');
+    bg.setAttribute('aria-hidden', 'true');
+    var shade = A.el('div', 'amb-next-shade');
+    shade.setAttribute('aria-hidden', 'true');
+    var content = A.el('div', 'amb-next-content');
+    var kicker = A.el('div', 'amb-next-kicker', A.t('plNextKicker'));
+    var heading = A.el('h2', 'amb-next-series');
+    heading.id = 'amb-next-heading';
+    var ep = A.el('div', 'amb-next-ep');
+    var meta = A.el('div', 'amb-next-meta');
+    var desc = A.el('p', 'amb-next-ov');
+    var count = A.el('div', 'amb-next-count');
+    var countText = A.el('div', 'amb-next-count-text');
+    var countBar = A.el('div', 'amb-next-count-bar');
+    var fill = A.el('span');
+    countBar.appendChild(fill);
+    count.appendChild(countText);
+    count.appendChild(countBar);
+    var actions = A.el('div', 'amb-next-actions');
+    var play = A.el('button', 'amb-next-btn amb-next-play');
+    play.type = 'button';
+    play.appendChild(A.icon('play_arrow'));
+    play.appendChild(A.el('span', null, tr('Play', 'plPlayNow')));
+    var cancel = A.el('button', 'amb-next-btn amb-next-cancel', A.t('plNextCancel'));
+    cancel.type = 'button';
+    actions.appendChild(play);
+    actions.appendChild(cancel);
+    content.appendChild(kicker);
+    content.appendChild(heading);
+    content.appendChild(ep);
+    content.appendChild(meta);
+    content.appendChild(desc);
+    content.appendChild(count);
+    content.appendChild(actions);
+    ov.appendChild(bg);
+    ov.appendChild(shade);
+    ov.appendChild(content);
+    play.addEventListener('click', function () {
+      clickNativeUpNext('.btnStartNow');
+    });
+    cancel.addEventListener('click', function () {
+      clickNativeUpNext('.btnHide');
+    });
+    var keyHandler = function (e) {
+      if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27) {
+        var dlg = document.querySelector('#videoOsdPage .upNextDialog');
+        var hide = dlg && dlg.querySelector('.btnHide');
+        if (hide) {
+          e.preventDefault();
+          e.stopPropagation();
+          try { hide.click(); } catch (err) { /* ignore */ }
+        }
+      }
+    };
+    document.addEventListener('keydown', keyHandler, true);
+    return {
+      el: ov,
+      bg: bg,
+      heading: heading,
+      ep: ep,
+      meta: meta,
+      desc: desc,
+      count: count,
+      countText: countText,
+      fill: fill,
+      play: play,
+      cancel: cancel,
+      nextId: null,
+      countMax: 0,
+      keyHandler: keyHandler
+    };
+  }
+
+  function fillNextScreen(ui, next) {
+    if (ui.nextId === next.Id) { return; }
+    ui.nextId = next.Id;
+    ui.countMax = 0;
+    var url = nextBackdrop(next);
+    ui.bg.style.backgroundImage = url ? 'url("' + url + '")' : '';
+    ui.bg.classList.toggle('has-img', !!url);
+    var series = next.SeriesName || (state.item && state.item.SeriesName) || next.Name || '';
+    ui.heading.textContent = series;
+    var ep = epLabel(next) || next.Name || '';
+    ui.ep.textContent = ep;
+    ui.ep.style.display = ep ? '' : 'none';
+    ui.meta.textContent = '';
+    var parts = [];
+    var air = formatAirDate(next.PremiereDate);
+    if (air) { parts.push(A.t('plNextAir').replace('{0}', air)); }
+    var rt = typeof A.duration === 'function' ? A.duration(next.RunTimeTicks) : null;
+    if (rt) { parts.push(rt); }
+    parts.forEach(function (p, i) {
+      if (i) { ui.meta.appendChild(A.el('span', 'amb-next-sep', '\u00b7')); }
+      ui.meta.appendChild(A.el('span', null, p));
+    });
+    ui.meta.style.display = parts.length ? '' : 'none';
+    var overview = next.Overview || '';
+    ui.desc.textContent = overview;
+    ui.desc.style.display = overview ? '' : 'none';
+  }
+
+  function updateNextCountdown(ui, dlg) {
+    var cd = dlg.querySelector('.upNextDialog-countdownText');
+    var secs = null;
+    if (cd) {
+      var digits = (cd.textContent || '').replace(/[^0-9]/g, '');
+      if (digits) { secs = parseInt(digits, 10); }
+    }
+    if (secs == null || isNaN(secs)) {
+      ui.count.style.display = 'none';
+      return;
+    }
+    ui.count.style.display = '';
+    if (secs > ui.countMax) { ui.countMax = secs; }
+    if (secs > state.countMax) { state.countMax = secs; }
+    var max = Math.max(ui.countMax || 0, secs, 1);
+    var pct = Math.max(0, Math.min(100, (secs / max) * 100));
+    ui.fill.style.width = pct + '%';
+    ui.countText.textContent = A.t('plNextIn').replace('{0}', secs);
+  }
+
+  function syncNextScreen() {
+    if (!enabled() || !on(cfg().PlayerSkin) || !inPlayer()) {
+      hideNextScreen();
+      return;
+    }
+    var dlg = document.querySelector('#videoOsdPage .upNextDialog');
+    var next = state.next;
+    var visible = !!(dlg && dlg.isConnected && !dlg.classList.contains('hide') && !dlg.classList.contains('upNextDialog-hidden'));
+    if (!next || !visible) {
+      hideNextScreen();
+      return;
+    }
+    if (nextScreen && (!nextScreen.el || !nextScreen.el.isConnected)) {
+      hideNextScreen();
+    }
+    if (!nextScreen) {
+      if (!document.body) { return; }
+      nextScreen = buildNextScreen();
+      document.body.appendChild(nextScreen.el);
+    }
+    var ui = nextScreen;
+    fillNextScreen(ui, next);
+    updateNextCountdown(ui, dlg);
+    if (!root.classList.contains('amb-next-open')) {
+      root.classList.add('amb-next-open');
+      var ae = document.activeElement;
+      var typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable));
+      if (!typing) {
+        try { ui.play.focus({ preventScroll: true }); } catch (e) {
+          try { ui.play.focus(); } catch (e2) { /* ignore */ }
+        }
       }
     }
   }
@@ -396,17 +664,391 @@
     armPause();
   }
 
+  var boundVideo = null;
+  var boundListeners = [];
+
+  function unbindVideo() {
+    if (boundVideo) {
+      boundListeners.forEach(function (pair) {
+        try { boundVideo.removeEventListener(pair[0], pair[1]); } catch (e) { /* ignore */ }
+      });
+      try { boundVideo.removeAttribute('data-amb-player'); } catch (e2) { /* ignore */ }
+    }
+    boundVideo = null;
+    boundListeners = [];
+  }
+
   function bindVideo(v) {
     if (v.getAttribute('data-amb-player')) { return; }
+    if (boundVideo && boundVideo !== v) {
+      var nextKey = idFromVideo(v) || state.itemId || '';
+      var sameItem = !!(nextKey && buf.itemKey && nextKey === buf.itemKey);
+      unbindVideo();
+      resetBuffering(!sameItem);
+    }
     v.setAttribute('data-amb-player', '1');
-    v.addEventListener('pause', armPause);
-    v.addEventListener('play', hidePause);
-    v.addEventListener('playing', hidePause);
-    v.addEventListener('seeking', function () {
+    boundVideo = v;
+    boundListeners = [];
+    function listen(target, ev, fn) {
+      target.addEventListener(ev, fn);
+      boundListeners.push([ev, fn]);
+    }
+    listen(v, 'pause', armPause);
+    listen(v, 'play', hidePause);
+    listen(v, 'playing', hidePause);
+    listen(v, 'seeking', function () {
       hidePause();
       if (v.paused) { armPause(); }
     });
-    v.addEventListener('emptied', hidePause);
+    listen(v, 'emptied', hidePause);
+    listen(v, 'playing', onBufPlaying);
+    listen(v, 'canplay', onBufCanPlay);
+    listen(v, 'waiting', onBufWaiting);
+    listen(v, 'pause', abortBufStall);
+    listen(v, 'ended', abortBufStall);
+    listen(v, 'emptied', onBufEmptied);
+  }
+
+  /* ---------------- Buffering-aware quality fallback ----------------
+     Two significant stalls (>= 1.5 s each) in a rolling 60 s window, or a
+     single stall longer than 8 s, lower the streaming bitrate one step when
+     Jellyfin is in automatic quality mode. It never runs before the first
+     playing event, while paused, on other routes, or when skins are off. */
+
+  function clearBufTimers() {
+    if (buf.thresholdTimer) {
+      clearTimeout(buf.thresholdTimer);
+      buf.thresholdTimer = null;
+    }
+    if (buf.longTimer) {
+      clearTimeout(buf.longTimer);
+      buf.longTimer = null;
+    }
+  }
+
+  function resetBuffering(full) {
+    clearBufTimers();
+    buf.waiting = false;
+    buf.waitSince = 0;
+    buf.significantSince = 0;
+    buf.events = [];
+    buf.started = false;
+    if (full) {
+      buf.triggered = false;
+      buf.learnedChecked = false;
+      buf.itemKey = '';
+      buf.token++;
+    }
+  }
+
+  function bufferTrackingAllowed() {
+    var v = state.video;
+    return !!(v && buf.started && enabled() && inPlayer() && !v.paused && !v.ended && !buf.triggered);
+  }
+
+  function onBufWaiting() {
+    if (!bufferTrackingAllowed()) { return; }
+    clearBufTimers();
+    buf.waiting = true;
+    buf.waitSince = Date.now();
+    buf.significantSince = 0;
+    buf.thresholdTimer = setTimeout(function () {
+      buf.thresholdTimer = null;
+      if (!bufferTrackingAllowed() || !buf.waiting) { return; }
+      buf.significantSince = Date.now();
+    }, STALL_SIGNIFICANT_MS);
+    buf.longTimer = setTimeout(function () {
+      buf.longTimer = null;
+      if (!bufferTrackingAllowed() || !buf.waiting) { return; }
+      tryTriggerQuality();
+    }, STALL_LONG_MS);
+  }
+
+  function finishBufStall() {
+    if (!buf.waiting) { return; }
+    clearBufTimers();
+    var wasSignificant = buf.significantSince > 0;
+    var now = Date.now();
+    var waitDur = buf.waitSince ? now - buf.waitSince : 0;
+    buf.waiting = false;
+    buf.waitSince = 0;
+    buf.significantSince = 0;
+    if (!wasSignificant || buf.triggered) { return; }
+    buf.events.push(now);
+    buf.events = buf.events.filter(function (t) { return now - t <= STALL_WINDOW_MS; });
+    if (waitDur >= STALL_LONG_MS || buf.events.length >= STALL_COUNT) {
+      tryTriggerQuality();
+    }
+  }
+
+  function abortBufStall() {
+    clearBufTimers();
+    buf.waiting = false;
+    buf.waitSince = 0;
+    buf.significantSince = 0;
+  }
+
+  function onBufPlaying() {
+    var v = state.video;
+    if (!v) { return; }
+    var first = !buf.started;
+    if (first) {
+      buf.started = true;
+      buf.itemKey = idFromVideo(v) || state.itemId || '';
+      if (!buf.triggered) { buf.events = []; }
+    }
+    finishBufStall();
+    if (first && !buf.learnedChecked) {
+      buf.learnedChecked = true;
+      maybeApplyLearnedLimit();
+    }
+  }
+
+  function onBufCanPlay() {
+    if (!buf.waiting) { return; }
+    finishBufStall();
+  }
+
+  function onBufEmptied() {
+    var v = state.video;
+    var key = (v && idFromVideo(v)) || state.itemId || '';
+    var sameItem = !!(key && buf.itemKey && key === buf.itemKey);
+    resetBuffering(!sameItem);
+  }
+
+  function toBitrate(value) {
+    if (typeof value === 'number' && isFinite(value)) { return value; }
+    if (value && typeof value === 'object' && typeof value.maxBitrate === 'number' && isFinite(value.maxBitrate)) {
+      return value.maxBitrate;
+    }
+    return 0;
+  }
+
+  function lowerBitrate(cur) {
+    if (!(cur > 800000)) { return 0; }
+    var cap = cur * 0.6;
+    var target = 0;
+    for (var i = 0; i < BUF_LADDER.length; i++) {
+      if (BUF_LADDER[i] < cap && BUF_LADDER[i] > target) { target = BUF_LADDER[i]; }
+    }
+    if (!target || target < 800000) { target = 800000; }
+    return target < cur ? target : 0;
+  }
+
+  function withPlaybackManager(cb) {
+    if (playbackManager) {
+      try { cb(playbackManager); } catch (e) { /* ignore */ }
+      return;
+    }
+    var direct = window.playbackManager;
+    if (direct && typeof direct.setMaxStreamingBitrate === 'function') {
+      playbackManager = direct;
+      try { cb(direct); } catch (e2) { /* ignore */ }
+      return;
+    }
+    var req = window.require || window.requirejs;
+    if (typeof req !== 'function') { return; }
+    pmQueue.push(cb);
+    if (pmLoading) { return; }
+    pmLoading = true;
+    try {
+      req(['playbackManager'], function (mod) {
+        pmLoading = false;
+        var pm = null;
+        if (mod && typeof mod.setMaxStreamingBitrate === 'function') { pm = mod; }
+        else if (mod && mod.default && typeof mod.default.setMaxStreamingBitrate === 'function') { pm = mod.default; }
+        if (!pm && window.playbackManager && typeof window.playbackManager.setMaxStreamingBitrate === 'function') {
+          pm = window.playbackManager;
+        }
+        var q = pmQueue;
+        pmQueue = [];
+        if (!pm) { return; }
+        playbackManager = pm;
+        q.forEach(function (fn) {
+          try { fn(pm); } catch (e) { /* ignore */ }
+        });
+      }, function () {
+        pmLoading = false;
+        pmQueue = [];
+      });
+    } catch (e3) {
+      pmLoading = false;
+      pmQueue = [];
+    }
+  }
+
+  function setMaxBitrate(pm, options) {
+    if (!pm || typeof pm.setMaxStreamingBitrate !== 'function') { return; }
+    try {
+      var result = pm.setMaxStreamingBitrate(options);
+      if (result && typeof result.catch === 'function') {
+        result.catch(function () { /* ignore */ });
+      } else if (result && typeof result.then === 'function') {
+        result.then(null, function () { /* ignore */ });
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function bufferUserId() {
+    try {
+      var api = A.api();
+      if (api && typeof api.getCurrentUserId === 'function') { return api.getCurrentUserId() || ''; }
+    } catch (e) { /* ignore */ }
+    try {
+      return typeof A.userKey === 'function' ? (A.userKey() || '') : '';
+    } catch (e2) { return ''; }
+  }
+
+  function readBufferLimit() {
+    try {
+      var raw = window.localStorage.getItem(BUFFER_LIMIT_KEY);
+      if (!raw) { return null; }
+      var rec = JSON.parse(raw);
+      if (!rec || typeof rec.bitrate !== 'number' || !(rec.bitrate > 0)) { return null; }
+      if (!rec.until || rec.until <= Date.now()) {
+        window.localStorage.removeItem(BUFFER_LIMIT_KEY);
+        return null;
+      }
+      return rec;
+    } catch (e) { return null; }
+  }
+
+  function activeBufferLimit() {
+    var rec = readBufferLimit();
+    if (!rec) { return null; }
+    var uid = bufferUserId();
+    if ((rec.userId || '') !== (uid || '')) { return null; }
+    return rec;
+  }
+
+  function storeBufferLimit(bitrate) {
+    try {
+      window.localStorage.setItem(BUFFER_LIMIT_KEY, JSON.stringify({
+        userId: bufferUserId(),
+        bitrate: bitrate,
+        until: Date.now() + BUFFER_LIMIT_TTL
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function clearBufferLimit() {
+    try { window.localStorage.removeItem(BUFFER_LIMIT_KEY); } catch (e) { /* ignore */ }
+  }
+
+  function playerToast(message, actionLabel, onAction) {
+    if (!document.body) { return; }
+    var host = document.getElementById('amb-ptoasts');
+    if (!host) {
+      host = A.el('div', 'amb-ptoasts');
+      host.id = 'amb-ptoasts';
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    var item = A.el('div', 'amb-ptoast');
+    item.setAttribute('role', 'status');
+    item.appendChild(A.el('span', 'amb-ptoast-msg', message));
+    var timer = null;
+    function close() {
+      clearTimeout(timer);
+      if (item.parentNode) { item.parentNode.removeChild(item); }
+      if (host && !host.children.length && host.parentNode) { host.parentNode.removeChild(host); }
+    }
+    if (actionLabel && typeof onAction === 'function') {
+      var act = A.el('button', 'amb-ptoast-action', actionLabel);
+      act.type = 'button';
+      act.addEventListener('click', function () {
+        close();
+        try { onAction(); } catch (e) { /* ignore */ }
+      });
+      item.appendChild(act);
+    }
+    var x = A.el('button', 'amb-ptoast-close');
+    x.type = 'button';
+    x.setAttribute('aria-label', tr('Close', 'close'));
+    x.appendChild(A.icon('close'));
+    x.addEventListener('click', close);
+    item.appendChild(x);
+    host.appendChild(item);
+    timer = setTimeout(close, 15000);
+  }
+
+  function notifyQuality(msgKey, onRestore) {
+    var message = A.t(msgKey);
+    var label = A.t('plQualityRestore');
+    var opts = {
+      duration: 15000,
+      actionLabel: label,
+      onAction: function () {
+        try { onRestore(); } catch (e) { /* ignore */ }
+      }
+    };
+    try {
+      if (typeof A.nfToast === 'function') {
+        A.nfToast(message, opts);
+        return;
+      }
+      if (typeof A.toast === 'function') {
+        A.toast(message, opts);
+        return;
+      }
+    } catch (e2) { /* fall through */ }
+    playerToast(message, label, opts.onAction);
+  }
+
+  function restoreQuality(pm, fallbackBitrate) {
+    clearBufferLimit();
+    var apply = function (p) {
+      if (!p || typeof p.setMaxStreamingBitrate !== 'function') { return; }
+      var bitrate = fallbackBitrate;
+      if (!(bitrate > 0) && typeof p.getMaxStreamingBitrate === 'function') {
+        bitrate = toBitrate(p.getMaxStreamingBitrate());
+      }
+      setMaxBitrate(p, { enableAutomaticBitrateDetection: true, maxBitrate: bitrate || 0 });
+    };
+    if (pm) {
+      apply(pm);
+      return;
+    }
+    withPlaybackManager(apply);
+  }
+
+  function tryTriggerQuality() {
+    if (buf.triggered || !buf.started || !enabled() || !inPlayer()) { return; }
+    var v = state.video;
+    if (!v || v.paused || v.ended) { return; }
+    buf.triggered = true;
+    var token = buf.token;
+    withPlaybackManager(function (pm) {
+      if (token !== buf.token || !inPlayer() || !enabled()) { return; }
+      if (!pm || typeof pm.getMaxStreamingBitrate !== 'function' || typeof pm.setMaxStreamingBitrate !== 'function') { return; }
+      var auto = typeof pm.enableAutomaticBitrateDetection === 'function' ? pm.enableAutomaticBitrateDetection() : true;
+      if (auto === false) { return; }
+      var cur = toBitrate(pm.getMaxStreamingBitrate());
+      if (!(cur > 800000)) { return; }
+      var target = lowerBitrate(cur);
+      if (!(target > 0) || target >= cur) { return; }
+      setMaxBitrate(pm, { enableAutomaticBitrateDetection: false, maxBitrate: target });
+      storeBufferLimit(target);
+      notifyQuality('plQualityLowered', function () { restoreQuality(pm, cur); });
+    });
+  }
+
+  function maybeApplyLearnedLimit() {
+    if (!enabled() || !inPlayer()) { return; }
+    var rec = activeBufferLimit();
+    if (!rec || !(rec.bitrate > 0)) { return; }
+    var token = buf.token;
+    withPlaybackManager(function (pm) {
+      if (token !== buf.token || !inPlayer() || !enabled()) { return; }
+      if (!pm || typeof pm.getMaxStreamingBitrate !== 'function' || typeof pm.setMaxStreamingBitrate !== 'function') { return; }
+      var again = activeBufferLimit();
+      if (!again || !(again.bitrate > 0)) { return; }
+      var auto = typeof pm.enableAutomaticBitrateDetection === 'function' ? pm.enableAutomaticBitrateDetection() : true;
+      if (auto === false) { return; }
+      setMaxBitrate(pm, { enableAutomaticBitrateDetection: false, maxBitrate: again.bitrate });
+      buf.triggered = true;
+      notifyQuality('plQualityLimited', function () { restoreQuality(pm, 0); });
+    });
   }
 
   ['mousemove', 'pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
@@ -583,8 +1225,12 @@
 
   function resetPlayer() {
     stopSheetWatch();
+    stopNextWatch();
+    hideNextScreen();
     clearTimer();
     hidePause();
+    resetBuffering(true);
+    unbindVideo();
     state.pause = null;
     state.video = null;
     state.itemId = null;
@@ -620,7 +1266,9 @@
       }
       watchOsd();
       if (!inPlayer()) {
-        if (state.itemId || state.item || state.video || state.timer || sheetWatch) { resetPlayer(); }
+        if (state.itemId || state.item || state.video || state.timer || sheetWatch || nextWatch || nextScreen || boundVideo || buf.started || buf.triggered || buf.waiting) {
+          resetPlayer();
+        }
         return;
       }
       var v = document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
@@ -632,6 +1280,11 @@
       if (on(c.PlayerSkin)) {
         if (state.item) { fillOsdInfo(); }
         decorateUpNext(false);
+        startNextWatch();
+        syncNextScreen();
+      } else {
+        stopNextWatch();
+        hideNextScreen();
       }
     }
   });

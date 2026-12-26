@@ -211,6 +211,12 @@
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
+                            <li class="amb-row-item" data-key="coming">
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowComing" name="RowComing" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Coming soon row</span></label></span>
+                                <label class="amb-row-text" for="RowComing"><b>Coming soon</b><small>Upcoming episodes this week from followed series.</small></label>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                            </li>
                             <li class="amb-row-item" data-key="genres">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowGenres" name="RowGenres" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show genre rows</span></label></span>
                                 <label class="amb-row-text" for="RowGenres"><b>Genre rows</b><small>One row per popular genre.</small></label>
@@ -246,6 +252,67 @@
                             <input id="FeaturedTitle" name="FeaturedTitle" type="text" is="emby-input" maxlength="80" label="Hand-picked row title" />
                             <div class="fieldDescription">Empty uses &quot;Staff picks&quot; in the user&#x27;s language.</div>
                         </div>
+                        <fieldset class="amb-cfg-recipes" style="border:0;padding:0;margin:1.6em 0 0">
+                            <legend style="font-weight:600;padding:0;margin:0 0 .4em">Extra home rows (recipes)</legend>
+                            <div class="fieldDescription" style="margin-bottom:.6em">Optional extra rows built from your library. Tick the ones to show; they appear after the rows above, in this order.</div>
+                            <input id="RowRecipes" name="RowRecipes" type="hidden" value="" />
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="Recipe4k" type="checkbox" is="emby-checkbox" aria-describedby="Recipe4kDesc" />
+                                    <span>4K &amp; HDR</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="Recipe4kDesc">4K titles.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeDv" type="checkbox" is="emby-checkbox" aria-describedby="RecipeDvDesc" />
+                                    <span>Dolby Vision</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeDvDesc">Movies with a Dolby Vision video stream.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeHidden" type="checkbox" is="emby-checkbox" aria-describedby="RecipeHiddenDesc" />
+                                    <span>Hidden Gems</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeHiddenDesc">High-rated titles you have not watched yet.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeShort" type="checkbox" is="emby-checkbox" aria-describedby="RecipeShortDesc" />
+                                    <span>Short &amp; Sweet (&lt;100 min)</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeShortDesc">Movies under 100 minutes.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeReturning" type="checkbox" is="emby-checkbox" aria-describedby="RecipeReturningDesc" />
+                                    <span>Returning Shows</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeReturningDesc">Series coming back with new episodes.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeNewMonth" type="checkbox" is="emby-checkbox" aria-describedby="RecipeNewMonthDesc" />
+                                    <span>New This Month</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeNewMonthDesc">Titles added to your library this month.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeAcclaimed" type="checkbox" is="emby-checkbox" aria-describedby="RecipeAcclaimedDesc" />
+                                    <span>Critically Acclaimed</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeAcclaimedDesc">High-rated, critically acclaimed titles.</div>
+                            </div>
+                            <div class="checkboxContainer checkboxContainer-withDescription">
+                                <label class="emby-checkbox-label">
+                                    <input id="RecipeTrending" type="checkbox" is="emby-checkbox" aria-describedby="RecipeTrendingDesc" />
+                                    <span>Trending This Week</span>
+                                </label>
+                                <div class="fieldDescription checkboxFieldDescription" id="RecipeTrendingDesc">This week's TMDb trends found in your library (needs a TMDb API key).</div>
+                            </div>
+                        </fieldset>
                     </div>
 
                     <div class="verticalSection amb-cfg-section" data-tab="details">
@@ -359,7 +426,7 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio"]
@@ -459,6 +526,45 @@
                     return value === '' || /^[0-9a-fA-F]{32}$/.test(value);
                 }
 
+                var RECIPE_INPUTS = {
+                    '4k': 'Recipe4k',
+                    dv: 'RecipeDv',
+                    hidden: 'RecipeHidden',
+                    short: 'RecipeShort',
+                    returning: 'RecipeReturning',
+                    newmonth: 'RecipeNewMonth',
+                    acclaimed: 'RecipeAcclaimed',
+                    trending: 'RecipeTrending'
+                };
+                var RECIPE_ORDER = ['4k', 'dv', 'hidden', 'short', 'returning', 'newmonth', 'acclaimed', 'trending'];
+
+                function setRecipeChecks(saved) {
+                    var enabled = {};
+                    String(saved || '').split(',').forEach(function (part) {
+                        var key = part.trim().toLowerCase();
+                        if (key) {
+                            enabled[key] = true;
+                        }
+                    });
+                    RECIPE_ORDER.forEach(function (key) {
+                        var input = byId(form, RECIPE_INPUTS[key]);
+                        if (input) {
+                            input.checked = !!enabled[key];
+                        }
+                    });
+                }
+
+                function collectRowRecipes() {
+                    var keys = [];
+                    RECIPE_ORDER.forEach(function (key) {
+                        var input = byId(form, RECIPE_INPUTS[key]);
+                        if (input && input.checked) {
+                            keys.push(key);
+                        }
+                    });
+                    return keys.join(',');
+                }
+
                 function showTab(key) {
                     page.querySelectorAll('.amb-cfg-tab').forEach(function (b) {
                         var active = b.getAttribute('data-tab') === key;
@@ -549,16 +655,34 @@
                         if (saved && saved.indexOf('liked') < 0) {
                             saved = saved.replace('because', 'because,liked');
                         }
-                        saved.split(',').reverse().forEach(function (k) {
+                        var defaultKeys = Array.prototype.map.call(list.querySelectorAll(':scope > [data-key]'), function (li) {
+                            return li.getAttribute('data-key');
+                        });
+                        var wanted = [];
+                        saved.split(',').forEach(function (k) {
                             var key = k.trim();
-                            if (!key) {
-                                return;
-                            }
-                            var li = list.querySelector('[data-key="' + escapeSelector(key) + '"]');
-                            if (li) {
-                                list.insertBefore(li, list.firstChild);
+                            if (key && defaultKeys.indexOf(key) >= 0 && wanted.indexOf(key) < 0) {
+                                wanted.push(key);
                             }
                         });
+                        defaultKeys.forEach(function (key, i) {
+                            if (wanted.indexOf(key) >= 0) {
+                                return;
+                            }
+                            var at = i ? wanted.indexOf(defaultKeys[i - 1]) + 1 : 0;
+                            wanted.splice(at, 0, key);
+                        });
+                        wanted.forEach(function (key) {
+                            var li = list.querySelector(':scope > [data-key="' + escapeSelector(key) + '"]');
+                            if (li) {
+                                list.appendChild(li);
+                            }
+                        });
+                        setRecipeChecks(config.RowRecipes);
+                        var recipeField = byId(form, 'RowRecipes');
+                        if (recipeField) {
+                            recipeField.value = collectRowRecipes();
+                        }
                     }, function () {
                         showFormError('Could not load the Jellyflix settings. Check your connection and reload the page.');
                     }).then(finish, finish);
@@ -637,6 +761,11 @@
                         config.RowOrder = Array.prototype.map.call(form.querySelectorAll('#RowOrder > [data-key]'), function (li) {
                             return li.getAttribute('data-key');
                         }).join(',');
+                        config.RowRecipes = collectRowRecipes();
+                        var recipeField = byId(form, 'RowRecipes');
+                        if (recipeField) {
+                            recipeField.value = config.RowRecipes;
+                        }
                         return ApiClient.updatePluginConfiguration(JellyflixConfig.pluginUniqueId, config);
                     }).then(function (result) {
                         if (window.Dashboard && Dashboard.processPluginConfigurationUpdateResult) {

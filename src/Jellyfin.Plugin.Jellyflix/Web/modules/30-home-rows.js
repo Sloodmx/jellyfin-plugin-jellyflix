@@ -21,6 +21,25 @@
     es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
   });
 
+  A.addStrings({
+    en: {
+      hrComingSoon: 'Coming Soon', hrSeeAll: 'See all', hrToday: 'Today', hrTomorrow: 'Tomorrow', hrTba: 'TBA', hrNextEpisode: 'Next episode: {0}',
+      hrRec4k: '4K & HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Hidden Gems', hrRecShort: 'Short & Sweet', hrRecReturning: 'Returning Shows', hrRecNewMonth: 'New This Month', hrRecAcclaimed: 'Critically Acclaimed', hrRecTrending: 'Trending This Week'
+    },
+    fr: {
+      hrComingSoon: '\u00c0 venir cette semaine', hrSeeAll: 'Tout voir', hrToday: 'Aujourd\'hui', hrTomorrow: 'Demain', hrTba: 'TBA', hrNextEpisode: 'Prochain \u00e9pisode : {0}',
+      hrRec4k: '4K et HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'P\u00e9pites cach\u00e9es', hrRecShort: 'Court et sympa', hrRecReturning: 'S\u00e9ries qui reviennent', hrRecNewMonth: 'Nouveaut\u00e9s du mois', hrRecAcclaimed: 'Acclam\u00e9 par la critique', hrRecTrending: 'Tendances de la semaine'
+    },
+    de: {
+      hrComingSoon: 'Demn\u00e4chst', hrSeeAll: 'Alle ansehen', hrToday: 'Heute', hrTomorrow: 'Morgen', hrTba: 'TBA', hrNextEpisode: 'N\u00e4chste Folge: {0}',
+      hrRec4k: '4K & HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Verborgene Sch\u00e4tze', hrRecShort: 'Kurz & s\u00fc\u00df', hrRecReturning: 'Wiederkehrende Serien', hrRecNewMonth: 'Neu in diesem Monat', hrRecAcclaimed: 'Von Kritikern gelobt', hrRecTrending: 'Im Trend dieser Woche'
+    },
+    es: {
+      hrComingSoon: 'Pr\u00f3ximamente esta semana', hrSeeAll: 'Ver todo', hrToday: 'Hoy', hrTomorrow: 'Ma\u00f1ana', hrTba: 'TBA', hrNextEpisode: 'Pr\u00f3ximo episodio: {0}',
+      hrRec4k: '4K y HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Joyas ocultas', hrRecShort: 'Corto y dulce', hrRecReturning: 'Series que regresan', hrRecNewMonth: 'Novedades del mes', hrRecAcclaimed: 'Aclamado por la cr\u00edtica', hrRecTrending: 'Tendencias de la semana'
+    }
+  });
+
   function cfgReady() {
     if (typeof A.cfgLoaded !== 'function') {
       return true;
@@ -50,11 +69,13 @@
       cfg.RowBecauseYouLiked !== false ? 1 : 0,
       cfg.RowNewEpisodes !== false ? 1 : 0,
       cfg.RowSeasonal !== false ? 1 : 0,
+      cfg.RowComing !== false ? 1 : 0,
       cfg.RowGenres !== false ? 1 : 0,
       cfg.GenreRowCount == null ? 3 : (cfg.GenreRowCount | 0),
       cfg.FeaturedTag == null ? 'jellyflix-featured' : String(cfg.FeaturedTag).trim(),
       cfg.FeaturedTitle == null ? '' : String(cfg.FeaturedTitle).trim(),
       String(cfg.RowOrder || ''),
+      String(cfg.RowRecipes || ''),
       cfg.NewBadgeDays | 0
     ].join('|');
   }
@@ -179,6 +200,86 @@
     var tab = page.querySelector('.tabContent.is-active') || page;
     var sections = tab.querySelector('.homeSectionsContainer');
     return sections ? { page: page, tab: tab, sections: sections } : null;
+  }
+
+  /* ---------------- date helpers ---------------- */
+  function pad2(n) {
+    n = Number(n) || 0;
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  function ymd(date) {
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+  }
+
+  function parseDay(value) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+    if (!m) {
+      return null;
+    }
+    return new Date(+m[1], +m[2] - 1, +m[3]);
+  }
+
+  function dayDiff(value) {
+    var d = parseDay(value);
+    if (!d) {
+      return null;
+    }
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((d.getTime() - today.getTime()) / 86400000);
+  }
+
+  function dateLocale() {
+    if (typeof A.lang === 'function') {
+      try {
+        return A.lang();
+      } catch (e) { /* fall through */ }
+    }
+    return document.documentElement.lang || undefined;
+  }
+
+  function shortDate(value) {
+    var d = parseDay(value);
+    if (!d) {
+      return String(value || '');
+    }
+    var opts = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) {
+      opts.year = 'numeric';
+    }
+    try {
+      return d.toLocaleDateString(dateLocale(), opts);
+    } catch (e) {
+      return ymd(d);
+    }
+  }
+
+  function longDate(value) {
+    var d = parseDay(value);
+    if (!d) {
+      return String(value || '');
+    }
+    try {
+      return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    } catch (e) {
+      return ymd(d);
+    }
+  }
+
+  function datePillLabel(value) {
+    var diff = dayDiff(value);
+    if (diff === 0) {
+      return A.t('hrToday');
+    }
+    if (diff === 1) {
+      return A.t('hrTomorrow');
+    }
+    return shortDate(value);
+  }
+
+  function epCode(season, episode) {
+    return 'S' + pad2(season) + 'E' + pad2(episode);
   }
 
   /* ---------------- cards ---------------- */
@@ -318,6 +419,72 @@
       wrap.appendChild(rm);
     }
     return wrap;
+  }
+
+  /* Coming soon: an episode air-date card built from a calendar event,
+     not from a full Jellyfin item (poster as art, dark gradient, date pill). */
+  function comingCard(ev) {
+    var sid = ev.SeriesId || '';
+    var serverId = ev.ServerId || (A.api() && A.api().serverId()) || '';
+    var wrap = A.el('div', 'nf-card-wrap');
+    var a = A.el('a', 'card nf-card nf-coming-card focusable');
+    a.href = A.detailsHref({ Id: sid, ServerId: serverId });
+    a.setAttribute('data-id', sid);
+    a.setAttribute('data-type', 'Series');
+    a.setAttribute('data-serverid', serverId);
+    var art = A.el('div', 'cardScalable nf-card-art nf-coming-art');
+    if (sid && ev.SeriesPrimaryImageTag) {
+      var url = A.imageUrl(sid, 'Primary', ev.SeriesPrimaryImageTag, 480);
+      if (url) {
+        art.style.backgroundImage = 'url("' + url + '")';
+      }
+    }
+    var dateLabel = datePillLabel(ev.Date);
+    var pill = A.el('span', 'nf-coming-date');
+    pill.appendChild(A.icon('event'));
+    pill.appendChild(A.el('span', null, dateLabel));
+    art.appendChild(pill);
+    var series = ev.SeriesName || '';
+    var code = epCode(ev.SeasonNumber, ev.EpisodeNumber);
+    var epName = ev.EpisodeName && ev.EpisodeName !== 'TBA' ? ev.EpisodeName : A.t('hrTba');
+    var info = A.el('div', 'nf-coming-info');
+    info.appendChild(A.el('div', 'nf-coming-series', series || '\u00a0'));
+    info.appendChild(A.el('div', 'nf-coming-ep', code + ' \u00b7 ' + epName));
+    art.appendChild(info);
+    a.appendChild(art);
+    var aria = [series, dateLabel, code, epName].filter(Boolean).join(' \u00b7 ');
+    a.setAttribute('aria-label', aria);
+    a.title = aria;
+    wrap.appendChild(a);
+    wrap._cardLink = a;
+    return wrap;
+  }
+
+  function addComingAction(sec) {
+    var head = sec && sec.querySelector ? sec.querySelector('.nf-row-head') : null;
+    if (!head || head.querySelector('.nf-coming-all')) {
+      return;
+    }
+    var btn = A.el('button', 'nf-coming-all focusable', A.t('hrSeeAll'));
+    btn.type = 'button';
+    btn.hidden = typeof A.openCalendar !== 'function';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (typeof A.openCalendar === 'function') {
+        try {
+          A.openCalendar();
+        } catch (err) { /* panel handles its own errors */ }
+      }
+    });
+    var dots = head.querySelector('.nf-row-pages');
+    head.insertBefore(btn, dots || null);
+  }
+
+  function syncComingActions() {
+    var show = typeof A.openCalendar === 'function';
+    document.querySelectorAll('.nf-coming-all').forEach(function (btn) {
+      btn.hidden = !show;
+    });
   }
 
   /* ---------------- row with paging arrows ---------------- */
@@ -663,13 +830,20 @@
         var state = { ribbons: 0 };
         var seen = {};
         list.forEach(function (it) {
-          if (!seen[it.Id]) {
-            seen[it.Id] = 1;
-            track.appendChild(card(it, opts, state));
+          var key = it.Id != null ? String(it.Id) : [it.SeriesId, it.Date, it.SeasonNumber, it.EpisodeNumber].join('|');
+          if (!seen[key]) {
+            seen[key] = 1;
+            var node = typeof opts.renderItem === 'function' ? opts.renderItem(it, state) : card(it, opts, state);
+            if (node) {
+              track.appendChild(node);
+            }
           }
         });
         sec.classList.remove('is-loading');
         paint();
+        if (typeof A.applyNextBadges === 'function') {
+          A.applyNextBadges(sec);
+        }
         A.schedule();
         return 'ok';
       }).catch(function () {
@@ -1034,6 +1208,194 @@
       });
   }
 
+  function loadComing() {
+    var start = ymd(new Date());
+    return json('Jellyflix/Calendar', { start: start, days: 7, filter: 'following' }).then(function (res) {
+      var list = Array.isArray(res) ? res : ((res && (res.Items || res.Events)) || []);
+      list = list.filter(function (ev) {
+        return ev && ev.SeriesId && ev.Date;
+      }).sort(function (a, b) {
+        return String(a.Date).localeCompare(String(b.Date));
+      });
+      return { items: list, min: 1 };
+    }).catch(function () {
+      return { items: [], min: 1 };
+    });
+  }
+
+  function loadRecipe4k() {
+    return items({
+      IncludeItemTypes: 'Movie,Series',
+      Recursive: true,
+      Is4K: true,
+      SortBy: 'DateCreated',
+      SortOrder: 'Descending',
+      Limit: 20,
+      ImageTypeLimit: 1,
+      EnableImageTypes: 'Primary',
+      Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
+    }).then(function (r) {
+      return { items: wanted(r), min: 1 };
+    });
+  }
+
+  function loadRecipeHidden() {
+    return items({
+      IncludeItemTypes: 'Movie,Series',
+      Recursive: true,
+      MinCommunityRating: 7.5,
+      IsPlayed: false,
+      SortBy: 'CommunityRating',
+      SortOrder: 'Descending',
+      Limit: 24,
+      ImageTypeLimit: 1,
+      EnableImageTypes: 'Primary',
+      Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
+    }).then(function (r) {
+      return { items: wanted(r), min: 1 };
+    });
+  }
+
+  function loadRecipeShort() {
+    return items({
+      IncludeItemTypes: 'Movie',
+      Recursive: true,
+      SortBy: 'Random',
+      Limit: 80,
+      Fields: 'RunTimeTicks,Genres,ProductionYear,CommunityRating'
+    }).then(function (r) {
+      var list = wanted(r).filter(function (it) {
+        return it.RunTimeTicks > 0 && it.RunTimeTicks <= 6000000000;
+      }).slice(0, 20);
+      return { items: list, min: 1 };
+    });
+  }
+
+  function loadRecipeReturning() {
+    return items({
+      IncludeItemTypes: 'Series',
+      Recursive: true,
+      Limit: 80,
+      Fields: 'Genres,CommunityRating,ProductionYear,Status,DateLastMediaAdded,DateCreated,OfficialRating'
+    }).then(function (r) {
+      var list = wanted(r).filter(function (it) {
+        var status = String(it.Status || '');
+        if (/ended/i.test(status)) {
+          return false;
+        }
+        return /continuing|returning/i.test(status) || !status;
+      }).sort(function (a, b) {
+        var ta = Date.parse(a.DateLastMediaAdded || a.DateCreated) || 0;
+        var tb = Date.parse(b.DateLastMediaAdded || b.DateCreated) || 0;
+        return tb - ta;
+      }).slice(0, 20);
+      return { items: list, min: 1 };
+    });
+  }
+
+  function loadRecipeNewMonth() {
+    return items({
+      IncludeItemTypes: 'Movie,Series',
+      Recursive: true,
+      SortBy: 'DateCreated',
+      SortOrder: 'Descending',
+      Limit: 60,
+      Fields: 'DateCreated,Genres,ProductionYear,CommunityRating,OfficialRating'
+    }).then(function (r) {
+      var cutoff = Date.now() - 30 * 86400000;
+      var list = wanted(r).filter(function (it) {
+        var t = Date.parse(it.DateCreated);
+        return !isNaN(t) && t >= cutoff;
+      }).slice(0, 20);
+      return { items: list, min: 1 };
+    });
+  }
+
+  function loadRecipeDv() {
+    return items({
+      IncludeItemTypes: 'Movie',
+      Recursive: true,
+      SortBy: 'DateCreated',
+      SortOrder: 'Descending',
+      Limit: 120,
+      ImageTypeLimit: 1,
+      EnableImageTypes: 'Primary',
+      Fields: 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo,Genres,CommunityRating,OfficialRating,MediaStreams'
+    }).then(function (r) {
+      var list = wanted(r).filter(function (it) {
+        var streams = it.MediaStreams || [];
+        return streams.some(function (s) {
+          if (!s || s.Type !== 'Video') { return false; }
+          var range = String(s.VideoRangeType || '') + ' ' + String(s.VideoRange || '');
+          return /dovi|dolby\s*vision/i.test(range);
+        });
+      }).slice(0, 20);
+      return { items: list, min: 1 };
+    });
+  }
+
+  function loadRecipeTrending() {
+    return json('Jellyflix/Top10').then(function (ids) {
+      if (!Array.isArray(ids) || !ids.length) {
+        return { items: [], min: 1 };
+      }
+      var wantedIds = ids.slice(0, 20);
+      return items({
+        Ids: wantedIds.join(','),
+        IncludeItemTypes: 'Movie,Series',
+        Limit: wantedIds.length,
+        Fields: 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo',
+        ImageTypeLimit: 1,
+        EnableImageTypes: 'Primary'
+      }).then(function (r) {
+        var byId = {};
+        wanted(r).forEach(function (it) { byId[String(it.Id)] = it; });
+        var list = wantedIds.map(function (id) { return byId[String(id)]; }).filter(Boolean);
+        return { items: list, min: 1 };
+      });
+    });
+  }
+
+  function loadRecipeAcclaimed() {
+    return items({
+      IncludeItemTypes: 'Movie,Series',
+      Recursive: true,
+      MinCommunityRating: 7.5,
+      SortBy: 'CommunityRating',
+      SortOrder: 'Descending',
+      Limit: 20,
+      ImageTypeLimit: 1,
+      EnableImageTypes: 'Primary',
+      Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
+    }).then(function (r) {
+      return { items: wanted(r), min: 1 };
+    });
+  }
+
+  /* Optional home row recipes selected in settings (comma-separated keys). */
+  var RECIPE_KEYS = ['4k', 'dv', 'hidden', 'short', 'returning', 'newmonth', 'acclaimed', 'trending'];
+  var RECIPES = {
+    '4k': { title: 'hrRec4k', load: loadRecipe4k },
+    dv: { title: 'hrRecDv', load: loadRecipeDv },
+    hidden: { title: 'hrRecHidden', load: loadRecipeHidden },
+    short: { title: 'hrRecShort', load: loadRecipeShort },
+    returning: { title: 'hrRecReturning', load: loadRecipeReturning },
+    newmonth: { title: 'hrRecNewMonth', load: loadRecipeNewMonth },
+    acclaimed: { title: 'hrRecAcclaimed', load: loadRecipeAcclaimed },
+    trending: { title: 'hrRecTrending', load: loadRecipeTrending }
+  };
+
+  function recipeKeys(cfg) {
+    var out = [];
+    String((cfg && cfg.RowRecipes) || '').split(',').forEach(function (raw) {
+      var key = raw.trim();
+      if (RECIPE_KEYS.indexOf(key) >= 0 && out.indexOf(key) < 0) {
+        out.push(key);
+      }
+    });
+    return out;
+  }
+
   function topGenres(n) {
     return items({ IncludeItemTypes: 'Movie,Series', Fields: 'Genres', EnableImageTypes: 'None', Limit: 400 }).then(function (r) {
       var count = {};
@@ -1297,6 +1659,18 @@
           }), 'featured');
         }
       }
+      if (cfg.RowComing !== false) {
+        var comingRow = makeRow('coming', A.t('hrComingSoon'), loadComing, { renderItem: comingCard });
+        addComingAction(comingRow);
+        add(comingRow, 'coming');
+      }
+      recipeKeys(cfg).forEach(function (key) {
+        var recipe = RECIPES[key];
+        if (!recipe) {
+          return;
+        }
+        add(makeRow('recipe-' + key, A.t(recipe.title), recipe.load), 'genres');
+      });
       var nRaw = cfg.GenreRowCount == null ? 3 : (cfg.GenreRowCount | 0);
       var n = Math.max(0, Math.min(8, nRaw));
       if (cfg.RowGenres !== false && n) {
@@ -1457,7 +1831,7 @@
   }
 
   /* Order: Continue Watching, New movies, New TV shows, then the Top 10. */
-  var ROW_KEYS = ['continue', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'liked', 'neweps', 'featured', 'genres'];
+  var ROW_KEYS = ['continue', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'liked', 'neweps', 'featured', 'coming', 'genres'];
 
   /* Saved order first (unknown keys dropped); a key it lacks (a row added by
      an update) goes right after its neighbour in the default order. */
@@ -1510,8 +1884,14 @@
       track.parentNode.insertBefore(wrap, track);
       wrap.appendChild(track);
       var paint = attachPaging(sec, track, null);
-      window.requestAnimationFrame(paint);
-      sec._ambTimers = (sec._ambTimers || []).concat([window.setTimeout(paint, 800)]);
+      var paintAndBadges = function () {
+        paint();
+        if (typeof A.applyNextBadges === 'function') {
+          A.applyNextBadges(sec);
+        }
+      };
+      window.requestAnimationFrame(paintAndBadges);
+      sec._ambTimers = (sec._ambTimers || []).concat([window.setTimeout(paintAndBadges, 800)]);
     });
   }
 
@@ -1619,6 +1999,262 @@
     }
   }
 
+  /* ---------------- next-episode badges ---------------- */
+  var NEXT_TTL = 5 * 60 * 1000;
+  var nextCacheUser = null;
+  var nextCache = new Map();
+  var nextInflight = new Map();
+
+  function resetNextCache() {
+    nextCacheUser = null;
+    nextCache.clear();
+    nextInflight.clear();
+  }
+
+  function nextEnsureUser() {
+    var uk = typeof A.userKey === 'function' ? A.userKey() : '';
+    if (nextCacheUser === null || nextCacheUser !== uk) {
+      nextCacheUser = uk;
+      nextCache.clear();
+      nextInflight.clear();
+    }
+    return uk;
+  }
+
+  function nextCached(id) {
+    var hit = nextCache.get(id);
+    if (!hit) {
+      return null;
+    }
+    if (Date.now() - hit.at > NEXT_TTL) {
+      nextCache.delete(id);
+      return null;
+    }
+    return hit;
+  }
+
+  /* Upcoming episode for each series id (only series with a known one).
+     Batches of at most 30 ids, cached per user for 5 minutes. */
+  A.nextEpisodes = function (ids) {
+    var out = {};
+    var list = [];
+    var raw = typeof ids === 'string' ? ids.split(',') : (ids && typeof ids.length === 'number' ? Array.prototype.slice.call(ids) : []);
+    raw.forEach(function (id) {
+      id = String(id == null ? '' : id).trim();
+      if (id && list.indexOf(id) < 0) {
+        list.push(id);
+      }
+    });
+    if (!list.length || !A.api()) {
+      return Promise.resolve(out);
+    }
+    var uk = nextEnsureUser();
+    var need = [];
+    list.forEach(function (id) {
+      var hit = nextCached(id);
+      if (hit) {
+        if (hit.ep) {
+          out[id] = hit.ep;
+        }
+      } else {
+        need.push(id);
+      }
+    });
+    if (!need.length) {
+      return Promise.resolve(out);
+    }
+    var client = A.api();
+    var reqs = [];
+    for (var i = 0; i < need.length; i += 30) {
+      (function (chunk) {
+        var key = uk + '|' + chunk.join(',');
+        var inflight = nextInflight.get(key);
+        if (inflight) {
+          reqs.push(inflight);
+          return;
+        }
+        var req;
+        try {
+          req = client.getJSON(client.getUrl('Jellyflix/NextEpisodes', { ids: chunk.join(',') }));
+        } catch (e) {
+          req = null;
+        }
+        var p = Promise.resolve(req).then(function (res) {
+          if (nextCacheUser !== uk || (typeof A.userKey === 'function' && A.userKey() !== uk)) {
+            return null;
+          }
+          var arr = Array.isArray(res) ? res : ((res && (res.Items || res.Events)) || []);
+          var found = {};
+          arr.forEach(function (ep) {
+            if (ep && ep.SeriesId && ep.Date && !ep.IsMissing) {
+              var copy = Object.assign({}, ep, { SeriesId: String(ep.SeriesId) });
+              found[copy.SeriesId] = copy;
+              nextCache.set(copy.SeriesId, { at: Date.now(), ep: copy });
+            }
+          });
+          var at = Date.now();
+          chunk.forEach(function (id) {
+            if (!found[id]) {
+              nextCache.set(id, { at: at, ep: null });
+            }
+          });
+          return found;
+        }).catch(function () {
+          return null;
+        }).then(function (found) {
+          nextInflight.delete(key);
+          return found;
+        });
+        nextInflight.set(key, p);
+        reqs.push(p);
+      })(need.slice(i, i + 30));
+    }
+    return Promise.all(reqs).then(function (results) {
+      if (nextCacheUser !== uk || (typeof A.userKey === 'function' && A.userKey() !== uk)) {
+        return {};
+      }
+      results.forEach(function (res) {
+        if (!res) {
+          return;
+        }
+        Object.keys(res).forEach(function (id) {
+          out[id] = res[id];
+        });
+      });
+      return out;
+    });
+  };
+
+  var NEXT_CARD_SEL = '.card[data-type="Series"][data-id]:not(.nf-coming-card)';
+
+  function nextCards(root) {
+    var out = [];
+    if (!root) {
+      return out;
+    }
+    if (root.nodeType === 1 && root.matches && root.matches(NEXT_CARD_SEL)) {
+      out.push(root);
+    }
+    if (root.querySelectorAll) {
+      Array.prototype.forEach.call(root.querySelectorAll(NEXT_CARD_SEL), function (c) {
+        out.push(c);
+      });
+    }
+    return out;
+  }
+
+  function addNextBadge(cardNode, ep) {
+    if (!cardNode || !ep) {
+      return;
+    }
+    if (cardNode.querySelector('.nf-next-badge')) {
+      cardNode.setAttribute('data-nf-next', 'ok');
+      return;
+    }
+    var art = cardNode.querySelector('.nf-card-art') || cardNode.querySelector('.cardScalable') || cardNode;
+    if (art.classList) {
+      art.classList.add('nf-next-host');
+    }
+    var badge = A.el('span', 'nf-next-badge');
+    badge.appendChild(A.icon('event'));
+    badge.appendChild(A.el('span', 'nf-next-badge-text', datePillLabel(ep.Date)));
+    var code = epCode(ep.SeasonNumber, ep.EpisodeNumber);
+    var name = ep.EpisodeName || '';
+    var detail = longDate(ep.Date) + (code ? ' \u2014 ' + code : '') + (name ? ' ' + name : '');
+    var label = A.t('hrNextEpisode', detail);
+    badge.title = label;
+    badge.setAttribute('aria-label', label);
+    art.appendChild(badge);
+    cardNode.setAttribute('data-nf-next', 'ok');
+  }
+
+  function paintNextCache(root) {
+    nextCards(root).forEach(function (card) {
+      if (card.querySelector('.nf-next-badge')) {
+        card.setAttribute('data-nf-next', 'ok');
+        return;
+      }
+      if (card.getAttribute('data-nf-next') === 'none') {
+        return;
+      }
+      var hit = nextCached(card.getAttribute('data-id'));
+      if (!hit) {
+        return;
+      }
+      if (hit.ep) {
+        addNextBadge(card, hit.ep);
+      } else {
+        card.setAttribute('data-nf-next', 'none');
+      }
+    });
+  }
+
+  A.applyNextBadges = function (root) {
+    root = root || document;
+    var uk = nextEnsureUser();
+    var cards = nextCards(root);
+    if (!cards.length) {
+      return Promise.resolve();
+    }
+    var need = [];
+    cards.forEach(function (card) {
+      if (card.querySelector('.nf-next-badge')) {
+        card.setAttribute('data-nf-next', 'ok');
+        return;
+      }
+      var state = card.getAttribute('data-nf-next');
+      if (state === 'none' || state === 'pending') {
+        return;
+      }
+      var id = card.getAttribute('data-id');
+      if (!id) {
+        return;
+      }
+      var hit = nextCached(id);
+      if (hit) {
+        if (hit.ep) {
+          addNextBadge(card, hit.ep);
+        } else {
+          card.setAttribute('data-nf-next', 'none');
+        }
+        return;
+      }
+      if (state === 'ok') {
+        card.removeAttribute('data-nf-next');
+      }
+      card.setAttribute('data-nf-next', 'pending');
+      if (need.indexOf(id) < 0) {
+        need.push(id);
+      }
+    });
+    if (!need.length) {
+      return Promise.resolve();
+    }
+    return A.nextEpisodes(need).then(function () {
+      if (nextCacheUser !== uk || (typeof A.userKey === 'function' && A.userKey() !== uk)) {
+        return;
+      }
+      paintNextCache(root);
+      nextCards(root).forEach(function (card) {
+        if (card.getAttribute('data-nf-next') === 'pending' && !nextCached(card.getAttribute('data-id'))) {
+          card.removeAttribute('data-nf-next');
+        }
+      });
+    });
+  };
+
+  function clearNextBadges() {
+    if (!document.querySelectorAll) {
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.nf-next-badge'), function (b) {
+      b.remove();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nf-next]'), function (c) {
+      c.removeAttribute('data-nf-next');
+    });
+  }
+
   /* ---------------- scroll restoration on Back ---------------- */
 
   var homeY = 0;
@@ -1676,6 +2312,8 @@
       clearTimeout(badgeTimer);
       badgeTimer = null;
     }
+    resetNextCache();
+    clearNextBadges();
     ribboned.clear();
     stale = {};
     var h = document.querySelector('.amb-rows');
@@ -1702,6 +2340,7 @@
       if (/^\/home/.test(r)) {
         ensureRows();
       }
+      syncComingActions();
       ensureBadges();
       pageSeerrRows();
     }

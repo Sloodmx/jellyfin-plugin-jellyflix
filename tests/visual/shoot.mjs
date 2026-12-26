@@ -1086,6 +1086,186 @@ async function captureSeriesDetails(page, tracker, size, ids) {
         await page.unroute(matcher, handler);
       }
     });
+
+    await runStep(page, tracker, 'desktop-missing-episodes', async () => {
+      const season = await page.evaluate(async (id) => {
+        const c = window.ApiClient;
+        const uid = c.getCurrentUserId();
+        const seasons = (await c.getSeasons(id, { userId: uid })).Items || [];
+        const s = seasons.filter((x) => x.IndexNumber !== 0)[0] || seasons[0];
+        return { number: s.IndexNumber || 1, name: s.Name };
+      }, ids.series[0].id);
+      const day = 86400000;
+      const now = await page.evaluate(() => Date.now());
+      const localYmd = (ms) => {
+        const d = new Date(ms);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      };
+      const ep = (num, daysAgo, upcoming, name) => {
+        const ms = now + (upcoming ? daysAgo : -daysAgo) * day;
+        return {
+          Id: ((upcoming ? 'c' : 'b') + num).padStart(32, upcoming ? 'c' : 'b'),
+          Name: name || '',
+          IndexNumber: num,
+          ParentIndexNumber: season.number,
+          SeasonId: null,
+          SeasonName: season.name,
+          PremiereDate: new Date(ms).toISOString(),
+          AirDate: localYmd(ms),
+          Overview: '',
+          IsUpcoming: upcoming,
+          SeriesTmdbId: '12345'
+        };
+      };
+      const mock = [
+        ep(5, 8, false, ''),
+        ep(6, 7, false, 'Missing Six'),
+        ep(7, 6, false, 'Missing Seven'),
+        ep(8, 5, false, 'Missing Eight'),
+        ep(9, 2, true, 'Midseason Break'),
+        ep(10, 20, false, 'Missing Ten'),
+        ep(11, 19, false, 'Missing Eleven')
+      ];
+      const matcher = '**/Jellyflix/Upcoming/**';
+      const handler = (route) => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mock)
+      });
+      await page.route(matcher, handler);
+      try {
+        await goto(page, `#/details?id=${ids.series[0].id}&serverId=${ids.serverId}`);
+        await waitApp(page, size);
+        await page.waitForFunction(() => document.querySelectorAll('.amb-eps-missing-stack').length === 1, null, { timeout: 20000 })
+          .catch(async () => {
+            const n = await page.locator('.amb-eps-missing-stack').count();
+            throw new Error(`expected 1 grouped missing-episode stack, got ${n}`);
+          });
+        const info = await page.evaluate(() => {
+          const stack = document.querySelector('.amb-eps-missing-stack');
+          const singles = [...document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack)')];
+          const upcoming = [...document.querySelectorAll('.amb-eps-row.is-upcoming')];
+          return {
+            stackText: (stack && stack.innerText.replace(/\s+/g, ' ').trim()) || '',
+            stackExpanded: stack && stack.getAttribute('aria-expanded'),
+            stackHidden: !!(stack && stack.hidden),
+            singlesHidden: singles.filter((r) => r.hidden).length,
+            singlesTotal: singles.length,
+            pills: document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack) .amb-eps-missing-pill').length,
+            badges: [...document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack) .amb-eps-missing-badge')].map((n) => n.textContent.trim()),
+            requests: document.querySelectorAll('.amb-eps-row.is-missing .amb-eps-request').length,
+            interactiveMissing: document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack)[tabindex], .amb-eps-row.is-missing:not(.amb-eps-missing-stack)[role="button"], .amb-eps-row.is-missing .amb-eps-seen, .amb-eps-row.is-missing .amb-eps-play').length,
+            upcoming: upcoming.length,
+            upcomingText: upcoming.map((n) => n.innerText.replace(/\s+/g, ' ').trim()).join(' | '),
+            total: (document.querySelector('.amb-eps-total') || {}).textContent || '',
+            firstTitle: (singles[0].querySelector('.amb-eps-title') || {}).textContent || '',
+            visibleTexts: singles.filter((r) => !r.hidden).map((n) => n.innerText.replace(/\s+/g, ' ').trim())
+          };
+        });
+        check(/4 missing episodes/i.test(info.stackText), `missing stack text wrong: "${info.stackText}"`);
+        check(/S0?1E0?5/.test(info.stackText) && /S0?1E0?8/.test(info.stackText), `missing stack range wrong: "${info.stackText}"`);
+        check(info.stackExpanded === 'false' && info.stackHidden === false, 'missing stack should start collapsed and visible');
+        check(info.singlesTotal === 6 && info.singlesHidden === 4, `missing rows should be 6 total / 4 folded, got ${info.singlesTotal}/${info.singlesHidden}`);
+        check(info.pills === 6, `expected 6 aired-date pills on missing rows, got ${info.pills}`);
+        check(info.badges.length === 6 && info.badges.every((b) => /MISSING/i.test(b)), `missing badges wrong: ${info.badges.join(', ')}`);
+        check(info.requests === 6, `expected 6 request buttons on missing rows, got ${info.requests}`);
+        check(info.interactiveMissing === 0, 'missing rows must not be playable, focusable or have watched controls');
+        check(info.upcoming === 1 && /Midseason Break/.test(info.upcomingText), `upcoming gap row wrong: ${info.upcomingText}`);
+        check(/S01E05/.test(info.firstTitle) && /TBA/.test(info.firstTitle), `first missing title wrong: "${info.firstTitle}"`);
+        check(info.visibleTexts.some((t) => /Missing Ten/.test(t) && /Aired - /.test(t) && /MISSING/.test(t)),
+          `single missing row text wrong: ${info.visibleTexts.join(' | ')}`);
+        check(!/\b11\b/.test(info.total), `missing/upcoming episodes must not be counted in watched totals: ${info.total}`);
+
+        await page.evaluate(() => {
+          window.__jeCalls = [];
+          window.JellyfinEnhanced = {
+            jellyseerrAPI: {
+              requestTvSeasons: (tmdbId, seasons) => {
+                window.__jeCalls.push([tmdbId, seasons]);
+                return Promise.resolve({ ok: true });
+              }
+            }
+          };
+        });
+        await page.locator('.amb-eps-missing-stack').click();
+        await page.waitForFunction(() => {
+          const stack = document.querySelector('.amb-eps-missing-stack');
+          return !!(stack && stack.hidden) && document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack):not([hidden])').length === 6;
+        }, null, { timeout: 5000 }).catch(() => { throw new Error('expanding the missing stack did not reveal all 4 episodes'); });
+        const expanded = await page.evaluate(() => ({
+          folds: document.querySelectorAll('.amb-eps-row.is-missing:not([hidden]) .amb-eps-fold-btn').length,
+          active: (document.activeElement && document.activeElement.className) || ''
+        }));
+        check(expanded.folds === 2, `expanded missing run should have Fold on first and last rows, got ${expanded.folds}`);
+        check(/amb-eps-fold-btn/.test(expanded.active), `focus should move to the first expanded missing row, got "${expanded.active}"`);
+        const reqBtn = page.locator('.amb-eps-row.is-missing:not(.amb-eps-missing-stack):not([hidden]) .amb-eps-request').first();
+        await reqBtn.click();
+        await page.waitForFunction(() => {
+          const b = document.querySelector('.amb-eps-row.is-missing:not(.amb-eps-missing-stack):not([hidden]) .amb-eps-request');
+          return !!(b && b.disabled && /Requested/i.test(b.textContent || ''));
+        }, null, { timeout: 5000 }).catch(() => { throw new Error('missing episode Request button did not enter the Requested state'); });
+        const calls = await page.evaluate(() => window.__jeCalls);
+        check(calls.length === 1 && calls[0][0] === 12345 && Array.isArray(calls[0][1]) && calls[0][1][0] === season.number,
+          `Seerr request call wrong: ${JSON.stringify(calls)}`);
+        const foldBtn = page.locator('.amb-eps-row.is-missing:not(.amb-eps-missing-stack):not([hidden]) .amb-eps-fold-btn').first();
+        await foldBtn.click();
+        await page.waitForFunction(() => {
+          const stack = document.querySelector('.amb-eps-missing-stack');
+          return !!(stack && !stack.hidden) && document.querySelectorAll('.amb-eps-row.is-missing:not(.amb-eps-missing-stack):not([hidden])').length === 2;
+        }, null, { timeout: 5000 }).catch(() => { throw new Error('folding the missing stack did not restore the single rows'); });
+        const afterFold = await page.evaluate(() => (document.activeElement && document.activeElement.classList.contains('amb-eps-missing-stack')));
+        check(afterFold, 'folding the missing stack should return focus to the stack button');
+      } finally {
+        await page.evaluate(() => { try { delete window.JellyfinEnhanced; delete window.__jeCalls; } catch { /* ignore */ } }).catch(() => {});
+        await page.unroute(matcher, handler);
+      }
+    });
+
+    await runStep(page, tracker, 'desktop-episode-labels', async () => {
+      const matcher = new RegExp(`/Shows/${ids.series[0].id}/Episodes`);
+      const handler = async (route) => {
+        const resp = await route.fetch();
+        const json = await resp.json();
+        const items = Array.isArray(json.Items) ? json.Items.slice() : [];
+        const sorted = items.slice().sort((a, b) => (a.IndexNumber || 0) - (b.IndexNumber || 0));
+        if (sorted[0]) sorted[0].IndexNumberEnd = 2;
+        if (sorted[1]) {
+          sorted[1].IndexNumber = null;
+          sorted[1].IndexNumberEnd = null;
+          sorted[1].PremiereDate = '2026-01-03T12:00:00.000Z';
+        }
+        if (sorted[2]) {
+          sorted[2].IndexNumber = null;
+          sorted[2].IndexNumberEnd = null;
+          sorted[2].PremiereDate = '2025-12-25T12:00:00.000Z';
+        }
+        json.Items = sorted;
+        await route.fulfill({ response: resp, json });
+      };
+      await page.route(matcher, handler);
+      try {
+        await goto(page, `#/details?id=${ids.series[0].id}&serverId=${ids.serverId}`);
+        await waitApp(page, size);
+        await page.waitForFunction(() => document.querySelectorAll('.amb-eps-row:not(.is-upcoming):not(.is-missing)').length === 4, null, { timeout: 20000 })
+          .catch(() => { throw new Error('episode-labels: redesigned rows did not render 4 episodes'); });
+        const info = await page.evaluate(() => {
+          const rows = [...document.querySelectorAll('.amb-eps-row:not(.is-upcoming):not(.is-missing)')];
+          return rows.map((r) => ({
+            title: (r.querySelector('.amb-eps-title') || {}).textContent || '',
+            idx: (r.querySelector('.amb-eps-idx') || {}).textContent || '',
+            aria: r.getAttribute('aria-label') || ''
+          }));
+        });
+        check(/^S01E01-E02 · /i.test(info[0].title), `multi-episode label wrong: "${info[0].title}"`);
+        check(/S01E01-E02/.test(info[0].aria), `multi-episode aria label wrong: "${info[0].aria}"`);
+        check(/2026/.test(info[2].title) && !/^S\d/.test(info[2].title), `date-based label wrong: "${info[2].title}"`);
+        check(info[2].idx.trim() === '', `date-based row should have an empty index column, got "${info[2].idx}"`);
+        check(/2025/.test(info[3].title) && !/^S\d/.test(info[3].title), `second date-based label wrong: "${info[3].title}"`);
+        check(info[3].idx.trim() === '', `second date-based row should have an empty index column, got "${info[3].idx}"`);
+      } finally {
+        await page.unroute(matcher, handler);
+      }
+    });
   }
 }
 
@@ -1129,6 +1309,161 @@ async function captureSearch(page, tracker, size) {
     await page.waitForTimeout(150);
     await page.screenshot({ path: shotPath(`${size}-search.png`), fullPage: true, timeout: 30000 });
     compareImage(`${size}-search`, shotPath(`${size}-search.png`), path.join(BASE, `${size}-search.png`));
+  });
+}
+
+// ------------------------------------------------------------------ home discovery
+async function homeDiscoveryTest(page, tracker, ids) {
+  await runStep(page, tracker, 'desktop-next-and-recipes', async () => {
+    const original = await getConfig(page);
+    const todayInfo = await page.evaluate(() => {
+      const now = new Date();
+      const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const later = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+      return { tomorrow: ymd(tomorrow), later: ymd(later), today: ymd(now) };
+    });
+    const events = [
+      {
+        Date: todayInfo.tomorrow,
+        SeriesId: ids.series[0].id,
+        SeriesName: ids.series[0].name,
+        SeriesPrimaryImageTag: null,
+        SeasonNumber: 2,
+        EpisodeNumber: 5,
+        EpisodeName: 'The Next Chapter',
+        Overview: '',
+        IsMissing: false,
+        TmdbId: '100'
+      },
+      {
+        Date: todayInfo.later,
+        SeriesId: ids.series[1].id,
+        SeriesName: ids.series[1].name,
+        SeriesPrimaryImageTag: null,
+        SeasonNumber: 1,
+        EpisodeNumber: 3,
+        EpisodeName: 'Later Episode',
+        Overview: '',
+        IsMissing: false,
+        TmdbId: '101'
+      }
+    ];
+    const calendarRequests = [];
+    const nextRequests = [];
+    const calMatcher = '**/Jellyflix/Calendar**';
+    const nextMatcher = '**/Jellyflix/NextEpisodes**';
+    const calHandler = (route) => {
+      calendarRequests.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(events) });
+    };
+    const nextHandler = (route) => {
+      const url = new URL(route.request().url());
+      const idsParam = url.searchParams.get('ids') || '';
+      nextRequests.push(idsParam);
+      const known = new Set(ids.series.map((s) => s.id));
+      const body = idsParam.split(',').filter((id) => known.has(id)).map((id, i) => ({
+        SeriesId: id,
+        Date: todayInfo.tomorrow,
+        SeasonNumber: i === 0 ? 2 : 1,
+        EpisodeNumber: i === 0 ? 5 : 3,
+        EpisodeName: i === 0 ? 'The Next Chapter' : 'Later Episode',
+        IsMissing: false
+      }));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    };
+    await page.route(calMatcher, calHandler);
+    await page.route(nextMatcher, nextHandler);
+    try {
+      await saveConfigApi(page, { RowRecipes: 'hidden,short' });
+      await goto(page, '#/home');
+      await waitApp(page, 'desktop');
+      await page.evaluate(() => {
+        document.querySelectorAll('.nf-row.is-loading, .amb-top10').forEach((r) => { if (r._ambLoad) r._ambLoad(); });
+      });
+      await scrollThrough(page);
+      await page.waitForSelector('.nf-row[data-row="coming"] .nf-coming-card', { timeout: 20000 })
+        .catch(async () => {
+          const diag = await page.evaluate(() => {
+            const row = document.querySelector('.nf-row[data-row="coming"]');
+            return {
+              rows: [...document.querySelectorAll('.nf-row')].map((r) => r.getAttribute('data-row')),
+              cls: row && row.className,
+              html: row && row.innerHTML.slice(0, 500)
+            };
+          });
+          throw new Error(`Coming Soon row did not render a mocked calendar event (cal urls: ${calendarRequests.join(', ')}; diag: ${JSON.stringify(diag)})`);
+        });
+      await scrollThrough(page);
+      await page.waitForFunction(() => {
+        const hidden = document.querySelector('.nf-row[data-row="recipe-hidden"]');
+        const short = document.querySelector('.nf-row[data-row="recipe-short"]');
+        return !!(hidden && short && !hidden.classList.contains('is-loading') && !short.classList.contains('is-loading')
+          && hidden.querySelector('.nf-card:not(.nf-skel)') && short.querySelector('.nf-card:not(.nf-skel)'));
+      }, null, { timeout: 30000 }).catch(async () => {
+        const rows = await page.evaluate(() => [...document.querySelectorAll('.nf-row')].map((r) => `${r.getAttribute('data-row')}:${r.querySelectorAll('.nf-card:not(.nf-skel)').length}${r.classList.contains('is-loading') ? '(loading)' : ''}`));
+        throw new Error(`recipe rows did not load cards: ${rows.join(', ')}`);
+      });
+      const info = await page.evaluate(() => {
+        const row = (key) => document.querySelector(`.nf-row[data-row="${key}"]`);
+        const coming = row('coming');
+        const cards = coming ? [...coming.querySelectorAll('.nf-coming-card')] : [];
+        const rowKeys = [...document.querySelectorAll('.amb-rows > .nf-row')].map((r) => r.getAttribute('data-row'));
+        const badges = [...document.querySelectorAll('.nf-next-badge')];
+        return {
+          rowKeys,
+          comingCards: cards.map((c) => ({
+            text: c.innerText.replace(/\s+/g, ' ').trim(),
+            date: (c.querySelector('.nf-coming-date') || {}).textContent || '',
+            series: (c.querySelector('.nf-coming-series') || {}).textContent || '',
+            ep: (c.querySelector('.nf-coming-ep') || {}).textContent || '',
+            href: c.getAttribute('href') || '',
+            aria: c.getAttribute('aria-label') || ''
+          })),
+          seeAll: (() => { const b = document.querySelector('.nf-coming-all'); return b ? { hidden: b.hidden, text: b.textContent.trim() } : null; })(),
+          badges: badges.map((b) => ({
+            text: b.textContent.trim(),
+            title: b.title,
+            type: (b.closest('.card') || {}).getAttribute ? b.closest('.card').getAttribute('data-type') : ''
+          })),
+          recipeHidden: row('recipe-hidden') ? row('recipe-hidden').querySelectorAll('.nf-card:not(.nf-skel)').length : 0,
+          recipeShort: row('recipe-short') ? row('recipe-short').querySelectorAll('.nf-card:not(.nf-skel)').length : 0
+        };
+      });
+      check(info.comingCards.length === 2, `Coming Soon row should show 2 events, got ${info.comingCards.length}`);
+      check(info.comingCards[0].date.trim() === 'Tomorrow', `Coming Soon date pill wrong: "${info.comingCards[0].date}"`);
+      check(info.comingCards[0].series.trim() === ids.series[0].name, `Coming Soon series wrong: "${info.comingCards[0].series}"`);
+      check(/S02E05/.test(info.comingCards[0].ep) && /The Next Chapter/.test(info.comingCards[0].ep),
+        `Coming Soon episode text wrong: "${info.comingCards[0].ep}"`);
+      check(info.comingCards[0].href.includes(ids.series[0].id), `Coming Soon card should link to the series: "${info.comingCards[0].href}"`);
+      check(info.comingCards[0].aria.includes(ids.series[0].name) && /The Next Chapter/.test(info.comingCards[0].aria),
+        `Coming Soon card aria-label incomplete: "${info.comingCards[0].aria}"`);
+      check(info.seeAll && !info.seeAll.hidden && /See all/i.test(info.seeAll.text), 'Coming Soon row is missing its See all button');
+      check(calendarRequests.some((u) => /filter=following/.test(u) && /days=7/.test(u)), `Coming Soon did not request the calendar with filter=following: ${calendarRequests.join(', ')}`);
+      check(info.badges.length >= 2, `expected next-episode badges on series cards, got ${info.badges.length}`);
+      check(info.badges.every((b) => b.type === 'Series'), `next-episode badge outside a series card: ${JSON.stringify(info.badges)}`);
+      check(info.badges.some((b) => b.text === 'Tomorrow' && /Next episode: .*S02E05 The Next Chapter/.test(b.title)),
+        `next-episode badge text/title wrong: ${JSON.stringify(info.badges.slice(0, 3))}`);
+      check(info.recipeHidden >= 1, `Hidden Gems recipe row has no cards (${info.recipeHidden})`);
+      check(info.recipeShort >= 1, `Short & Sweet recipe row has no cards (${info.recipeShort})`);
+      const iHidden = info.rowKeys.indexOf('recipe-hidden');
+      const iShort = info.rowKeys.indexOf('recipe-short');
+      const iGenre = info.rowKeys.indexOf('genre');
+      check(iHidden >= 0 && iShort > iHidden && iGenre > iShort,
+        `recipe rows should follow config order before genre rows: ${info.rowKeys.join(', ')}`);
+      check(nextRequests.some((p) => p.split(',').includes(ids.series[0].id)), `NextEpisodes was not asked for series ids: ${nextRequests.join(' | ')}`);
+
+      await page.locator('.nf-coming-all').evaluate((el) => el.click());
+      await page.waitForSelector('.nf-panel.nf-cal-panel', { timeout: 5000 })
+        .catch(() => { throw new Error('Coming Soon See all did not open the calendar panel'); });
+      await page.locator('.nf-panel.nf-cal-panel .nf-panel-close').click();
+      await page.waitForFunction(() => !document.querySelector('.nf-panel.nf-cal-panel'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('calendar panel did not close'); });
+    } finally {
+      await page.unroute(calMatcher, calHandler).catch(() => {});
+      await page.unroute(nextMatcher, nextHandler).catch(() => {});
+      await saveConfigApi(page, { RowRecipes: original.RowRecipes ?? '' }).catch(() => {});
+    }
   });
 }
 
@@ -1193,7 +1528,7 @@ async function openProfileMenu(page) {
   }
 }
 
-async function panelsTest(page, tracker) {
+async function panelsTest(page, tracker, ids) {
   await runStep(page, tracker, 'desktop-profile-panels', async () => {
     await loadHome(page, 'desktop');
     await settle(page, 500);
@@ -1238,6 +1573,134 @@ async function panelsTest(page, tracker) {
     await me.locator('.nf-panel-close').click();
     await page.waitForFunction(() => !document.querySelector('.nf-panel-me'), null, { timeout: 5000 })
       .catch(() => { throw new Error('language & playback panel did not close'); });
+  });
+
+  await runStep(page, tracker, 'desktop-calendar-taste', async () => {
+    const todayInfo = await page.evaluate(() => {
+      const now = new Date();
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+      const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      return { monday: ymd(monday), tuesday: ymd(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 1)) };
+    });
+    const calEvents = [
+      {
+        Date: todayInfo.monday,
+        SeriesId: ids.series[0].id,
+        SeriesName: ids.series[0].name,
+        SeriesPrimaryImageTag: null,
+        SeasonNumber: 2,
+        EpisodeNumber: 5,
+        EpisodeName: 'The Next Chapter',
+        Overview: '',
+        IsMissing: false,
+        TmdbId: '200'
+      },
+      {
+        Date: todayInfo.tuesday,
+        SeriesId: ids.series[1].id,
+        SeriesName: ids.series[1].name,
+        SeriesPrimaryImageTag: null,
+        SeasonNumber: 1,
+        EpisodeNumber: 3,
+        EpisodeName: 'Tuesday Episode',
+        Overview: '',
+        IsMissing: false,
+        TmdbId: '201'
+      }
+    ];
+    const calUrls = [];
+    const calMatcher = '**/Jellyflix/Calendar**';
+    const calHandler = (route) => {
+      calUrls.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(calEvents) });
+    };
+    await page.route(calMatcher, calHandler);
+    let ratingCalls = [];
+    const ratingMatcher = '**/UserItems/*/Rating**';
+    const ratingHandler = (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      ratingCalls.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    };
+    await page.route(ratingMatcher, ratingHandler);
+    try {
+      await loadHome(page, 'desktop');
+      await settle(page, 400);
+      await openProfileMenu(page);
+      const calItem = page.locator('.nf-profile-menu:not([hidden]) .nf-menu-item').filter({ hasText: /Calendar/i }).first();
+      await expectVisible(calItem, 'Calendar item in the profile menu', 5000);
+      await calItem.click();
+      const cal = page.locator('.nf-panel.nf-cal-panel');
+      await expectVisible(cal, 'calendar panel');
+      await page.waitForFunction(() => document.querySelectorAll('.nf-cal-day').length === 7 && document.querySelectorAll('.nf-cal-ev').length === 2,
+        null, { timeout: 15000 }).catch(() => { throw new Error('calendar panel did not group the 2 mocked events across 7 days'); });
+      const calInfo = await page.evaluate(() => ({
+        chips: [...document.querySelectorAll('.nf-cal-chip')].map((b) => ({ text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed') })),
+        days: [...document.querySelectorAll('.nf-cal-day')].map((d) => ({
+          label: d.getAttribute('aria-label'),
+          events: [...d.querySelectorAll('.nf-cal-ev')].map((e) => ({ text: e.innerText.replace(/\s+/g, ' ').trim(), href: e.getAttribute('href') || '' }))
+        })),
+        libOptions: [...document.querySelectorAll('.nf-cal-library option')].map((o) => ({ value: o.value, text: o.textContent.trim() })),
+        libHidden: !!(document.querySelector('.nf-cal-library') || {}).hidden,
+        allVisible: document.querySelectorAll('.nf-cal-ev').length
+      }));
+      check(calInfo.chips.map((c) => c.text).join('|') === 'Following|Trending|All', `calendar filter chips wrong: ${calInfo.chips.map((c) => c.text).join('|')}`);
+      check(calInfo.chips[0].pressed === 'true' && calInfo.chips[1].pressed === 'false', 'Following should be the default calendar filter');
+      const mondayDay = calInfo.days.find((d) => /Monday/i.test(d.label || ''));
+      const tuesdayDay = calInfo.days.find((d) => /Tuesday/i.test(d.label || ''));
+      check(mondayDay && mondayDay.events.some((e) => new RegExp(ids.series[0].name).test(e.text) && /S02E05/.test(e.text) && /The Next Chapter/.test(e.text)),
+        `calendar Monday event missing/wrong: ${JSON.stringify(mondayDay)}`);
+      check(tuesdayDay && tuesdayDay.events.some((e) => new RegExp(ids.series[1].name).test(e.text) && /S01E03/.test(e.text)),
+        `calendar Tuesday event missing/wrong: ${JSON.stringify(tuesdayDay)}`);
+      check(calInfo.days.every((d) => (d.events[0] || { href: '#' }).href.includes('#/details?id=') || !d.events.length),
+        'calendar event cards should link to series details');
+      check(!calInfo.libHidden && calInfo.libOptions.length >= 2, `calendar library selector missing options: ${JSON.stringify(calInfo.libOptions)}`);
+      check(calUrls.some((u) => /filter=following/.test(u) && /days=7/.test(u)), `calendar did not request filter=following: ${calUrls.join(', ')}`);
+      await cal.locator('.nf-cal-chip').filter({ hasText: /^Trending$/ }).click();
+      await poll(async () => calUrls.some((u) => /filter=trending/.test(u)), { timeout: 5000, interval: 100, message: 'Trending filter did not request filter=trending' });
+      const libValue = calInfo.libOptions.find((o) => o.value).value;
+      await cal.locator('.nf-cal-library').selectOption(libValue);
+      await poll(async () => calUrls.some((u) => /filter=trending/.test(u) && u.includes('library=' + libValue)), { timeout: 5000, interval: 100, message: 'library selector did not add library= to the request' });
+      const beforeNext = (await cal.locator('.nf-cal-range').innerText()).trim();
+      await cal.locator('.nf-cal-next').click();
+      await poll(async () => (await cal.locator('.nf-cal-range').innerText()).trim() !== beforeNext, { timeout: 5000, interval: 100, message: 'Next week did not change the calendar week range' });
+      await cal.locator('.nf-cal-today').click();
+      await poll(async () => (await cal.locator('.nf-cal-range').innerText()).trim() === beforeNext, { timeout: 5000, interval: 100, message: 'Today did not return to the current calendar week' });
+      await cal.locator('.nf-panel-close').click();
+      await page.waitForFunction(() => !document.querySelector('.nf-panel.nf-cal-panel'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('calendar panel did not close'); });
+
+      await openProfileMenu(page);
+      const tasteItem = page.locator('.nf-profile-menu:not([hidden]) .nf-menu-item').filter({ hasText: /Refine my recommendations/i }).first();
+      await expectVisible(tasteItem, 'Taste Seed item in the profile menu', 5000);
+      await tasteItem.click();
+      const taste = page.locator('.nf-panel.nf-taste-panel');
+      await expectVisible(taste, 'Taste Seed panel');
+      await page.waitForFunction(() => document.querySelectorAll('.nf-taste-panel .nf-taste-card').length >= 12, null, { timeout: 15000 })
+        .catch(() => { throw new Error('Taste Seed panel did not render at least 12 title cards'); });
+      const save = taste.locator('.nf-taste-save');
+      const count = taste.locator('.nf-taste-count');
+      check(await save.isDisabled(), 'Taste Seed Save should be disabled before picking 3 titles');
+      check(/0 selected/i.test(await count.innerText()), `Taste Seed initial count wrong: ${await count.innerText()}`);
+      const cards = taste.locator('.nf-taste-card');
+      await cards.nth(0).click();
+      await cards.nth(1).click();
+      check(await save.isDisabled(), 'Taste Seed Save should stay disabled with only 2 titles');
+      check(/2 selected/i.test(await count.innerText()), `Taste Seed count after 2 picks wrong: ${await count.innerText()}`);
+      await cards.nth(2).click();
+      check(await cards.nth(0).getAttribute('aria-pressed') === 'true' && /3 selected/i.test(await count.innerText()),
+        'Taste Seed selection state/count did not reach 3');
+      check(!(await save.isDisabled()), 'Taste Seed Save should be enabled after picking 3 titles');
+      await save.click();
+      await page.waitForFunction(() => !document.querySelector('.nf-panel.nf-taste-panel'), null, { timeout: 15000 })
+        .catch(() => { throw new Error('Taste Seed panel did not close after saving'); });
+      check(ratingCalls.length === 3, `Taste Seed should POST exactly 3 ratings, got ${ratingCalls.length}`);
+      await page.waitForFunction(() => [...document.querySelectorAll('#nf-toasts .nf-toast-msg')].some((n) => /Recommendations updated/i.test(n.textContent || '')),
+        null, { timeout: 5000 }).catch(() => { throw new Error('Taste Seed did not show the success toast'); });
+    } finally {
+      await page.unroute(calMatcher, calHandler).catch(() => {});
+      await page.unroute(ratingMatcher, ratingHandler).catch(() => {});
+    }
   });
 }
 
@@ -1317,6 +1780,12 @@ async function configPageTest(page, tracker, ids) {
       // Row-order checkbox: accessible name and toggle off/save/reload/on.
       await configTab(page, 'rows');
       const rowList = page.locator('#JellyflixConfigPage #RowOrder');
+      const comingToggle = page.getByRole('checkbox', { name: /Coming soon/i }).first();
+      await expectVisible(comingToggle, 'RowComing checkbox with an accessible name containing "Coming soon"', 8000);
+      check(await comingToggle.isChecked(), 'RowComing should start checked');
+      const rowKeys = await page.locator('#JellyflixConfigPage #RowOrder > [data-key]').evaluateAll((els) => els.map((e) => e.getAttribute('data-key')));
+      check(rowKeys.includes('coming') && rowKeys.indexOf('coming') < rowKeys.indexOf('genres'),
+        `Coming soon row should sit before genre rows: ${rowKeys.join(', ')}`);
       const rowToggle = page.getByRole('checkbox', { name: /My List/i }).first();
       await expectVisible(rowToggle, 'RowMyList checkbox with an accessible name containing "My List"', 8000);
       check(await rowToggle.isChecked(), 'RowMyList should start checked');
@@ -1334,6 +1803,26 @@ async function configPageTest(page, tracker, ids) {
       await setChecked(rowToggle2, true);
       await submitConfig(page);
       await poll(async () => (await getConfig(page)).RowMyList === true, { timeout: 10000, interval: 250, message: 'RowMyList=true was not persisted' });
+      const savedOrder = (await getConfig(page)).RowOrder || '';
+      check(savedOrder.split(',').includes('coming'), `saving settings dropped the coming row from RowOrder: "${savedOrder}"`);
+
+      // Extra home row recipes: accessible checkbox, saved, reloaded and cleared.
+      const recipeHidden = page.getByRole('checkbox', { name: /Hidden Gems/i }).first();
+      await expectVisible(recipeHidden, 'Hidden Gems recipe checkbox', 8000);
+      check(!(await recipeHidden.isChecked()), 'Hidden Gems recipe should start unchecked');
+      await setChecked(recipeHidden, true);
+      await submitConfig(page);
+      await poll(async () => (await getConfig(page)).RowRecipes === 'hidden', { timeout: 10000, interval: 250, message: 'RowRecipes=hidden was not persisted' });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#JellyflixConfigPage .amb-cfg-tab', { timeout: 30000 });
+      await page.waitForFunction(() => document.querySelector('#Top10Source')?.value === 'Local', null, { timeout: 20000 });
+      await configTab(page, 'rows');
+      const recipeHidden2 = page.getByRole('checkbox', { name: /Hidden Gems/i }).first();
+      await expectVisible(recipeHidden2, 'Hidden Gems recipe checkbox after reload', 8000);
+      check(await recipeHidden2.isChecked(), 'Hidden Gems recipe checkbox should stay checked after reload');
+      await setChecked(recipeHidden2, false);
+      await submitConfig(page);
+      await poll(async () => (await getConfig(page)).RowRecipes === '', { timeout: 10000, interval: 250, message: 'clearing RowRecipes did not persist' });
 
       // BrandLogoUrl accepts the server-relative /logo.png without native URL validation blocking submit.
       await configTab(page, 'brand');
@@ -1348,7 +1837,7 @@ async function configPageTest(page, tracker, ids) {
       check(rowList && await page.locator('#RowOrder > [data-key]').count() >= 8, 'row order list is empty after config interactions');
     } finally {
       // Never leave the fixture configuration modified after a failure.
-      await saveConfigApi(page, { RowMyList: true, BrandLogoUrl: '' }).catch(() => {});
+      await saveConfigApi(page, { RowMyList: true, BrandLogoUrl: '', RowRecipes: original.RowRecipes ?? '' }).catch(() => {});
       await waitNoSpinner(page, 2000).catch(() => {});
     }
   });
@@ -1576,6 +2065,250 @@ async function playerTest(page, tracker, ids) {
         try { return window.ApiClient && window.ApiClient.getCurrentUserId ? window.ApiClient.getCurrentUserId() : null; } catch { return null; }
       }).catch(() => null);
       if (uid) await api(page, 'DELETE', `Users/${uid}/PlayedItems/${movie.id}`).catch(() => {});
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-player-buffering', async () => {
+    try {
+      await goto(page, `#/details?id=${movie.id}&serverId=${ids.serverId}`);
+      await waitApp(page, 'desktop');
+      await page.waitForSelector('.itemDetailPage:not(.hide) .amb-nf-meta .amb-nf-tech-badge', { timeout: 20000 })
+        .catch(() => { throw new Error('buffering test: movie details did not finish loading'); });
+      const playBtn = page.locator('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay, .itemDetailPage:not(.hide) .mainDetailButtons .btnResume').first();
+      await expectVisible(playBtn, 'Play button on the movie details page', 20000);
+      await page.waitForFunction(() => {
+        const b = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay, .itemDetailPage:not(.hide) .mainDetailButtons .btnResume');
+        return !!(b && !b.disabled && b.getClientRects().length > 0);
+      }, null, { timeout: 10000 }).catch(() => { throw new Error('buffering test: Play button stayed disabled'); });
+      await playBtn.click();
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video');
+        return !!(v && v.readyState >= 2 && isFinite(v.duration) && v.duration > 0 && !v.paused && v.currentTime > 0.05);
+      }, null, { timeout: 15000 }).catch(() => { throw new Error('buffering test: video did not start playing'); });
+      await page.waitForFunction(() => document.documentElement.classList.contains('amb-player-skin'), null, { timeout: 15000 })
+        .catch(() => { throw new Error('buffering test: player skin did not activate'); });
+      await page.waitForTimeout(600);
+      await page.evaluate(() => {
+        try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
+        window.__pmCalls = [];
+        window.__origPm = Object.getOwnPropertyDescriptor(window, 'playbackManager');
+        const fake = {
+          getMaxStreamingBitrate: () => 10000000,
+          enableAutomaticBitrateDetection: () => true,
+          setMaxStreamingBitrate: (opts) => {
+            window.__pmCalls.push({ enableAutomaticBitrateDetection: !!opts.enableAutomaticBitrateDetection, maxBitrate: opts.maxBitrate });
+            return Promise.resolve();
+          },
+          stop: () => {}
+        };
+        Object.defineProperty(window, 'playbackManager', { value: fake, configurable: true, writable: true });
+        const v = document.querySelector('video');
+        if (v) {
+          try { v.playbackRate = 0.25; } catch { /* ignore */ }
+          v.dispatchEvent(new Event('playing'));
+          v.dispatchEvent(new Event('waiting'));
+        }
+      });
+      await page.waitForTimeout(1850);
+      await page.evaluate(() => {
+        const v = document.querySelector('video');
+        if (v) v.dispatchEvent(new Event('playing'));
+      });
+      await page.waitForTimeout(150);
+      await page.evaluate(() => {
+        const v = document.querySelector('video');
+        if (v) v.dispatchEvent(new Event('waiting'));
+      });
+      await page.waitForTimeout(1850);
+      await page.evaluate(() => {
+        const v = document.querySelector('video');
+        if (v) v.dispatchEvent(new Event('playing'));
+      });
+      await page.waitForFunction(() => {
+        const calls = window.__pmCalls || [];
+        return calls.some((c) => c.enableAutomaticBitrateDetection === false && c.maxBitrate === 3000000);
+      }, null, { timeout: 8000 }).catch(async () => {
+        const state = await page.evaluate(() => ({
+          calls: window.__pmCalls,
+          paused: document.querySelector('video') && document.querySelector('video').paused,
+          ended: document.querySelector('video') && document.querySelector('video').ended,
+          hash: location.hash,
+          skin: document.documentElement.classList.contains('amb-player-skin')
+        }));
+        throw new Error(`buffering test: quality was not lowered after two stalls: ${JSON.stringify(state)}`);
+      });
+      const afterLower = await page.evaluate(() => ({
+        calls: window.__pmCalls,
+        stored: (() => { try { return JSON.parse(localStorage.getItem('jellyflix-buffer-limit-v1') || 'null'); } catch { return null; } })(),
+        toast: [...document.querySelectorAll('#nf-toasts .nf-toast-msg')].map((n) => n.textContent.trim()),
+        action: [...document.querySelectorAll('#nf-toasts .nf-toast-action')].map((n) => n.textContent.trim())
+      }));
+      check(afterLower.stored && afterLower.stored.bitrate === 3000000 && afterLower.stored.until > Date.now(),
+        `buffering test: learned limit was not stored correctly: ${JSON.stringify(afterLower.stored)}`);
+      check(afterLower.toast.some((t) => /Quality lowered/i.test(t)), `buffering test: toast missing/wrong: ${JSON.stringify(afterLower.toast)}`);
+      check(afterLower.action.some((a) => /Restore quality/i.test(a)), `buffering test: Restore quality action missing: ${JSON.stringify(afterLower.action)}`);
+      await page.locator('#nf-toasts .nf-toast-action').filter({ hasText: /Restore quality/i }).first().click();
+      await page.waitForFunction(() => (window.__pmCalls || []).some((c) => c.enableAutomaticBitrateDetection === true),
+        null, { timeout: 5000 }).catch(() => { throw new Error('buffering test: Restore quality did not re-enable automatic bitrate'); });
+      const afterRestore = await page.evaluate(() => ({
+        calls: window.__pmCalls,
+        stored: (() => { try { return localStorage.getItem('jellyflix-buffer-limit-v1'); } catch { return 'err'; } })()
+      }));
+      const restoreCall = afterRestore.calls.filter((c) => c.enableAutomaticBitrateDetection === true).pop();
+      check(restoreCall && restoreCall.maxBitrate === 10000000, `buffering test: restore call wrong: ${JSON.stringify(restoreCall)}`);
+      check(afterRestore.stored === null, `buffering test: Restore quality did not clear the stored limit (${afterRestore.stored})`);
+    } finally {
+      await page.evaluate(() => {
+        try {
+          if (window.__origPm) Object.defineProperty(window, 'playbackManager', window.__origPm);
+          else delete window.playbackManager;
+        } catch { /* ignore */ }
+        try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
+        const v = document.querySelector('video');
+        if (v) { try { v.pause(); v.currentTime = 0; } catch { /* ignore */ } }
+      }).catch(() => {});
+      await page.waitForTimeout(500);
+      const uid = await page.evaluate(() => {
+        try { return window.ApiClient && window.ApiClient.getCurrentUserId ? window.ApiClient.getCurrentUserId() : null; } catch { return null; }
+      }).catch(() => null);
+      if (uid) await api(page, 'DELETE', `Users/${uid}/PlayedItems/${movie.id}`).catch(() => {});
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-player-playing-next', async () => {
+    const series = ids.series[0];
+    let episodeId = null;
+    try {
+      await goto(page, `#/details?id=${series.id}&serverId=${ids.serverId}`);
+      await waitApp(page, 'desktop');
+      await page.waitForSelector('.itemDetailPage.amb-nf:not(.hide) .amb-eps-row', { timeout: 20000 })
+        .catch(() => { throw new Error('playing-next test: series details did not finish loading'); });
+      const playBtn = page.locator('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay, .itemDetailPage:not(.hide) .mainDetailButtons .btnResume').first();
+      await expectVisible(playBtn, 'Play button on the series details page', 20000);
+      await page.waitForFunction(() => {
+        const b = document.querySelector('.itemDetailPage:not(.hide) .mainDetailButtons .btnPlay, .itemDetailPage:not(.hide) .mainDetailButtons .btnResume');
+        return !!(b && !b.disabled && b.getClientRects().length > 0);
+      }, null, { timeout: 10000 }).catch(() => { throw new Error('playing-next test: Play button stayed disabled'); });
+      await playBtn.click();
+      await page.waitForSelector('video', { state: 'attached', timeout: 15000 })
+        .catch(() => { throw new Error('playing-next test: video element did not appear'); });
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video');
+        return !!(v && v.readyState >= 2 && isFinite(v.duration) && v.duration > 0 && !v.paused && v.currentTime > 0.03);
+      }, null, { timeout: 15000 }).catch(() => { throw new Error('playing-next test: series episode did not start playing'); });
+      await page.evaluate(() => {
+        const v = document.querySelector('video');
+        if (v) { try { v.pause(); v.currentTime = 0.4; } catch { /* ignore */ } }
+      });
+      await page.waitForFunction(() => {
+        const p = window.Jellyflix && typeof window.Jellyflix.playing === 'function' ? window.Jellyflix.playing() : null;
+        return !!(p && p.Id);
+      }, null, { timeout: 10000 }).catch(() => {});
+      episodeId = await page.evaluate(() => {
+        const p = window.Jellyflix && typeof window.Jellyflix.playing === 'function' ? window.Jellyflix.playing() : null;
+        return p && p.Id ? p.Id : null;
+      });
+      await page.waitForSelector('#videoOsdPage', { state: 'attached', timeout: 15000 })
+        .catch(() => { throw new Error('playing-next test: OSD page did not appear'); });
+      await page.evaluate(() => {
+        const osd = document.querySelector('#videoOsdPage');
+        let dlg = document.querySelector('#videoOsdPage .upNextDialog');
+        if (!dlg) {
+          dlg = document.createElement('div');
+          dlg.className = 'upNextDialog';
+          dlg.innerHTML = '<div class="upNextDialog-countdownText">Playing in 9s</div><button class="btnStartNow" type="button">Start</button><button class="btnHide" type="button">Hide</button>';
+          osd.appendChild(dlg);
+        }
+        dlg.classList.remove('hide', 'upNextDialog-hidden');
+        window.__upNextClicks = [];
+        dlg.querySelector('.btnStartNow').addEventListener('click', () => {
+          window.__upNextClicks.push('start');
+          dlg.classList.add('hide');
+        });
+        dlg.querySelector('.btnHide').addEventListener('click', () => {
+          window.__upNextClicks.push('hide');
+          dlg.classList.add('hide');
+        });
+      });
+      await page.waitForFunction(() => {
+        const ov = document.querySelector('.amb-next-screen');
+        return !!(ov && ov.getClientRects().length > 0 && /S1:E2/i.test((ov.querySelector('.amb-next-ep') || {}).textContent || ''));
+      }, null, { timeout: 15000 }).catch(async () => {
+        const info = await page.evaluate(() => ({
+          hash: location.hash,
+          overlay: !!document.querySelector('.amb-next-screen'),
+          osd: !!document.querySelector('#videoOsdPage'),
+          dlg: document.querySelector('#videoOsdPage .upNextDialog') && document.querySelector('#videoOsdPage .upNextDialog').className,
+          playing: window.Jellyflix && window.Jellyflix.playing && window.Jellyflix.playing() && window.Jellyflix.playing().Name,
+          rootClass: document.documentElement.className
+        }));
+        throw new Error(`playing-next test: full-screen overlay did not show the next episode: ${JSON.stringify(info)}`);
+      });
+      const overlayInfo = await page.evaluate(() => {
+        const ov = document.querySelector('.amb-next-screen');
+        return {
+          kicker: (ov.querySelector('.amb-next-kicker') || {}).textContent || '',
+          series: (ov.querySelector('.amb-next-series') || {}).textContent || '',
+          ep: (ov.querySelector('.amb-next-ep') || {}).textContent || '',
+          count: (ov.querySelector('.amb-next-count-text') || {}).textContent || '',
+          play: (ov.querySelector('.amb-next-play') || {}).textContent || '',
+          cancel: (ov.querySelector('.amb-next-cancel') || {}).textContent || '',
+          rootOpen: document.documentElement.classList.contains('amb-next-open'),
+          dlgVisibility: getComputedStyle(document.querySelector('#videoOsdPage .upNextDialog')).visibility,
+          dlgOpacity: getComputedStyle(document.querySelector('#videoOsdPage .upNextDialog')).opacity,
+          focused: (document.activeElement && document.activeElement.className) || ''
+        };
+      });
+      check(/Up next/i.test(overlayInfo.kicker), `playing-next kicker wrong: "${overlayInfo.kicker}"`);
+      check(overlayInfo.series.includes(series.name), `playing-next series wrong: "${overlayInfo.series}"`);
+      check(/S1:E2/i.test(overlayInfo.ep), `playing-next episode label wrong: "${overlayInfo.ep}"`);
+      check(/Playing in 9s/i.test(overlayInfo.count), `playing-next countdown wrong: "${overlayInfo.count}"`);
+      check(/Play/i.test(overlayInfo.play) && /Cancel/i.test(overlayInfo.cancel),
+        `playing-next actions missing: "${overlayInfo.play}" / "${overlayInfo.cancel}"`);
+      check(overlayInfo.rootOpen, 'playing-next test: html.amb-next-open was not set');
+      check(overlayInfo.dlgOpacity === '0' || overlayInfo.dlgVisibility === 'hidden',
+        `playing-next test: native up-next dialog is not hidden (${overlayInfo.dlgOpacity}/${overlayInfo.dlgVisibility})`);
+      check(/amb-next-play/.test(overlayInfo.focused), `playing-next test: focus did not move to Play (${overlayInfo.focused})`);
+
+      await page.locator('.amb-next-cancel').click();
+      await page.waitForFunction(() => {
+        const clicks = window.__upNextClicks || [];
+        return clicks.includes('hide') && !document.querySelector('.amb-next-screen') && !document.documentElement.classList.contains('amb-next-open');
+      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Cancel did not close the overlay via the native button'); });
+
+      await page.evaluate(() => {
+        const dlg = document.querySelector('#videoOsdPage .upNextDialog');
+        if (dlg) dlg.classList.remove('hide', 'upNextDialog-hidden');
+      });
+      await page.waitForFunction(() => !!document.querySelector('.amb-next-screen'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('playing-next test: overlay did not return when the native prompt reappeared'); });
+      await page.locator('.amb-next-play').click();
+      await page.waitForFunction(() => {
+        const clicks = window.__upNextClicks || [];
+        return clicks.includes('start') && !document.querySelector('.amb-next-screen');
+      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Play did not trigger the native Start Now button'); });
+
+      await page.evaluate(() => {
+        const dlg = document.querySelector('#videoOsdPage .upNextDialog');
+        if (dlg) dlg.classList.remove('hide', 'upNextDialog-hidden');
+      });
+      await page.waitForFunction(() => !!document.querySelector('.amb-next-screen'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('playing-next test: overlay did not reopen for Escape'); });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('.amb-next-screen'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('playing-next test: Escape did not cancel the overlay'); });
+    } finally {
+      await page.evaluate(() => {
+        const dlg = document.querySelector('#videoOsdPage .upNextDialog');
+        if (dlg && dlg.parentNode) dlg.parentNode.removeChild(dlg);
+        const v = document.querySelector('video');
+        if (v) { try { v.pause(); v.currentTime = 0; } catch { /* ignore */ } }
+      }).catch(() => {});
+      await page.waitForTimeout(500);
+      const uid = await page.evaluate(() => {
+        try { return window.ApiClient && window.ApiClient.getCurrentUserId ? window.ApiClient.getCurrentUserId() : null; } catch { return null; }
+      }).catch(() => null);
+      if (uid && episodeId) await api(page, 'DELETE', `Users/${uid}/PlayedItems/${episodeId}`).catch(() => {});
     }
   });
 }
@@ -1858,7 +2591,8 @@ try {
 
     if (size === 'desktop') {
       await previewTest(page, tracker);
-      await panelsTest(page, tracker);
+      await homeDiscoveryTest(page, tracker, ids);
+      await panelsTest(page, tracker, ids);
       await configPageTest(page, tracker, ids);
       await playerTest(page, tracker, ids);
       await extraPluginsTest(page, tracker);

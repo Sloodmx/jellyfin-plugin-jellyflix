@@ -87,11 +87,17 @@ public class PublicJellyflixConfig
     /// <summary>Gets or sets a value indicating whether the seasonal row is enabled.</summary>
     public bool RowSeasonal { get; set; } = true;
 
+    /// <summary>Gets or sets a value indicating whether the upcoming-episodes row is enabled.</summary>
+    public bool RowComing { get; set; } = true;
+
     /// <summary>Gets or sets the Top 10 ranking source.</summary>
     public string Top10Source { get; set; } = "Trending";
 
     /// <summary>Gets or sets the home row order.</summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres";
+    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+
+    /// <summary>Gets or sets the optional extra home rows, as comma-separated recipe keys.</summary>
+    public string RowRecipes { get; set; } = string.Empty;
 
     /// <summary>Gets or sets a value indicating whether genre rows are enabled.</summary>
     public bool RowGenres { get; set; } = true;
@@ -180,8 +186,10 @@ public class PublicJellyflixConfig
             RowBecauseYouLiked = c.RowBecauseYouLiked,
             RowNewEpisodes = c.RowNewEpisodes,
             RowSeasonal = c.RowSeasonal,
+            RowComing = c.RowComing,
             Top10Source = c.Top10Source,
             RowOrder = c.RowOrder,
+            RowRecipes = c.RowRecipes,
             RowGenres = c.RowGenres,
             GenreRowCount = c.GenreRowCount,
             RowMyList = c.RowMyList,

@@ -783,6 +783,141 @@ html.jellyflix .amb-eps-up-in {
   font-size: 12px;
   line-height: 1.3;
 }
+/* Missing (aired, absent from the library) episodes: amber cards + stack. */
+html.jellyflix .amb-eps-row.is-missing {
+  cursor: default;
+}
+html.jellyflix .amb-eps-row.is-missing:hover,
+html.jellyflix .amb-eps-row.is-missing:focus-visible {
+  background: transparent;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #1f1a10;
+  background-image: repeating-linear-gradient(135deg, rgba(224, 161, 58, 0.12) 0 10px, transparent 10px 20px);
+  border: 1.5px dashed rgba(224, 161, 58, 0.62);
+  box-sizing: border-box;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-air-pill {
+  background: rgba(224, 161, 58, 0.16);
+  border: 1px solid rgba(224, 161, 58, 0.62);
+  color: #f2cd86;
+  box-shadow: none;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-title {
+  color: #f3d8a4;
+  font-weight: 600;
+  font-style: normal;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-up-date {
+  color: #d6bd8f;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-up-badge {
+  border-color: #e0a13a;
+  background: rgba(224, 161, 58, 0.1);
+  color: #f0b95c;
+}
+html.jellyflix .amb-eps-row.is-missing .amb-eps-up-in {
+  color: #b9a178;
+}
+html.jellyflix .amb-eps-row[hidden],
+html.jellyflix .amb-eps-missing-stack[hidden] {
+  display: none;
+}
+/* Request / fold controls */
+html.jellyflix .amb-eps-request,
+html.jellyflix .amb-eps-fold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 12px;
+  margin: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f2cd86;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html.jellyflix .amb-eps-request {
+  border: 1px solid rgba(224, 161, 58, 0.72);
+  background: rgba(224, 161, 58, 0.14);
+}
+html.jellyflix .amb-eps-fold-btn {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #e5e5e5;
+  background: rgba(255, 255, 255, 0.06);
+}
+html.jellyflix .amb-eps-request:hover,
+html.jellyflix .amb-eps-request:focus-visible {
+  border-color: #f2cd86;
+  background: rgba(224, 161, 58, 0.26);
+  outline: none;
+}
+html.jellyflix .amb-eps-fold-btn:hover,
+html.jellyflix .amb-eps-fold-btn:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+html.jellyflix .amb-eps-request:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+html.jellyflix .amb-eps-request.is-done {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #d2d2d2;
+}
+/* Collapsed stack of >3 consecutive missing episodes */
+html.jellyflix .amb-eps-row.amb-eps-missing-stack {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #404040;
+  background: linear-gradient(90deg, rgba(224, 161, 58, 0.08), transparent 65%);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+html.jellyflix .amb-eps-row.amb-eps-missing-stack:hover,
+html.jellyflix .amb-eps-row.amb-eps-missing-stack:focus-visible {
+  background: rgba(224, 161, 58, 0.14);
+  outline: none;
+}
+html.jellyflix .amb-eps-missing-stack .amb-eps-thumb {
+  box-shadow: 5px 5px 0 -2px #1f1a10, 5px 5px 0 -1px rgba(224, 161, 58, 0.35);
+}
+html.jellyflix .amb-eps-missing-stack .amb-eps-body {
+  display: block;
+  min-width: 0;
+}
+html.jellyflix .amb-eps-missing-stack .amb-eps-up-date {
+  display: block;
+}
+html.jellyflix .amb-eps-stack-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #f0b95c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+html.jellyflix .amb-eps-stack-expand .material-icons {
+  font-size: 16px;
+}
 @media (max-width: 800px) {
   html.jellyflix .amb-eps {
     margin-right: 16px;
@@ -863,6 +998,28 @@ html.jellyflix .amb-eps-up-in {
   html.jellyflix .amb-eps-up-date {
     margin-bottom: 2px;
     font-size: 12px;
+  }
+  html.jellyflix .amb-eps-row.is-missing .amb-eps-body,
+  html.jellyflix .amb-eps-missing-stack .amb-eps-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  html.jellyflix .amb-eps-row.is-missing .amb-eps-top {
+    flex-direction: row;
+    align-items: baseline;
+  }
+  html.jellyflix .amb-eps-row.is-missing .amb-eps-up-status {
+    gap: 6px;
+  }
+  html.jellyflix .amb-eps-request,
+  html.jellyflix .amb-eps-fold-btn {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+  html.jellyflix .amb-eps-missing-stack .amb-eps-title {
+    white-space: normal;
   }
 }
 html.jellyflix.layout-tv .amb-eps-row:focus {

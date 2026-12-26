@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +20,7 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 /// </summary>
 internal static class TmdbUpcomingService
 {
+    private const int MaxGapSeasons = 3;
     private static readonly TimeSpan SuccessTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan FailureTtl = TimeSpan.FromMinutes(15);
     private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new(StringComparer.Ordinal);
@@ -34,14 +37,20 @@ internal static class TmdbUpcomingService
     /// <param name="language">Preferred metadata language.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <param name="today">Optional date override (tests).</param>
-    /// <returns>Upcoming episodes sorted by season and episode number.</returns>
+    /// <param name="presentEpisodes">
+    /// Episode numbers already present locally per season. When supplied, past
+    /// episodes missing from these seasons are returned with
+    /// <see cref="UpcomingEpisodeDto.IsUpcoming"/> set to <see langword="false"/>.
+    /// </param>
+    /// <returns>Upcoming and missing episodes sorted by season and episode number.</returns>
     internal static async Task<IReadOnlyList<UpcomingEpisodeDto>> GetAsync(
         IHttpClientFactory httpClientFactory,
         string apiKey,
         string tmdbId,
         string language,
         CancellationToken cancellationToken,
-        DateTime? today = null)
+        DateTime? today = null,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes = null)
     {
         apiKey = (apiKey ?? string.Empty).Trim();
         tmdbId = (tmdbId ?? string.Empty).Trim();
@@ -52,7 +61,7 @@ internal static class TmdbUpcomingService
 
         language = string.IsNullOrWhiteSpace(language) ? "en-US" : language.Trim();
         var now = DateTime.UtcNow;
-        var cacheKey = tmdbId + "|" + language;
+        var cacheKey = BuildCacheKey(tmdbId, language, presentEpisodes);
         if (Cache.TryGetValue(cacheKey, out var hit) && hit.ExpiresAtUtc > now)
         {
             return hit.Items;
@@ -71,7 +80,7 @@ internal static class TmdbUpcomingService
                 var client = httpClientFactory.CreateClient();
                 client.Timeout = TimeSpan.FromSeconds(15);
                 var day = (today ?? DateTime.Today).Date;
-                var items = await FetchAsync(client, apiKey, tmdbId, language, day, cancellationToken).ConfigureAwait(false);
+                var items = await FetchAsync(client, apiKey, tmdbId, language, day, presentEpisodes, cancellationToken).ConfigureAwait(false);
                 Cache[cacheKey] = new CacheEntry(items, DateTime.UtcNow + (items.Count > 0 ? SuccessTtl : FailureTtl));
                 return items;
             }
@@ -88,12 +97,51 @@ internal static class TmdbUpcomingService
         }
     }
 
+    /// <summary>
+    /// Builds a cache key that isolates results computed for a particular local
+    /// library state, so a missing-episode scan is not reused for a different set
+    /// of locally present episodes (and requests without a local map do not
+    /// accidentally poison missing-episode discovery).
+    /// </summary>
+    /// <param name="tmdbId">TMDb series id.</param>
+    /// <param name="language">Preferred metadata language.</param>
+    /// <param name="presentEpisodes">Locally present episode numbers per season.</param>
+    /// <returns>The cache key.</returns>
+    internal static string BuildCacheKey(
+        string tmdbId,
+        string language,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes)
+    {
+        if (presentEpisodes is null)
+        {
+            return tmdbId + "|" + language + "|none";
+        }
+
+        var builder = new StringBuilder();
+        foreach (var pair in presentEpisodes.OrderBy(p => p.Key))
+        {
+            builder.Append(pair.Key.ToString(CultureInfo.InvariantCulture)).Append(':');
+            if (pair.Value is not null)
+            {
+                builder.Append(string.Join(
+                    ",",
+                    pair.Value.OrderBy(n => n).Select(n => n.ToString(CultureInfo.InvariantCulture))));
+            }
+
+            builder.Append(';');
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())).AsSpan(0, 8));
+        return tmdbId + "|" + language + "|" + hash;
+    }
+
     private static async Task<IReadOnlyList<UpcomingEpisodeDto>> FetchAsync(
         HttpClient client,
         string apiKey,
         string tmdbId,
         string language,
         DateTime today,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes,
         CancellationToken cancellationToken)
     {
         var lang = Uri.EscapeDataString(language);
@@ -133,13 +181,21 @@ internal static class TmdbUpcomingService
         }
 
         var candidates = CandidateSeasons(root, today);
-        if (candidates.Count == 0)
+        var gapSeasons = GapSeasons(root, today, presentEpisodes);
+        var seasonsToFetch = candidates
+            .Concat(gapSeasons)
+            .Distinct()
+            .OrderBy(n => n)
+            .ToList();
+        if (seasonsToFetch.Count == 0)
         {
             return Array.Empty<UpcomingEpisodeDto>();
         }
 
+        var candidateSet = new HashSet<int>(candidates);
+        var gapSet = new HashSet<int>(gapSeasons);
         var episodes = new Dictionary<string, UpcomingEpisodeDto>(StringComparer.Ordinal);
-        foreach (var seasonNumber in candidates)
+        foreach (var seasonNumber in seasonsToFetch)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var seasonUrl = $"https://api.themoviedb.org/3/tv/{id}/season/{seasonNumber.ToString(CultureInfo.InvariantCulture)}?api_key={key}&language={lang}";
@@ -164,6 +220,12 @@ internal static class TmdbUpcomingService
                 continue;
             }
 
+            IReadOnlyCollection<int>? presentSet = null;
+            if (presentEpisodes is not null && presentEpisodes.TryGetValue(seasonNumber, out var localSet))
+            {
+                presentSet = localSet;
+            }
+
             foreach (var ep in episodesEl.EnumerateArray())
             {
                 if (ep.ValueKind != JsonValueKind.Object
@@ -171,7 +233,13 @@ internal static class TmdbUpcomingService
                     || episodeNumber <= 0
                     || !TryGetString(ep, "air_date", out var airDateText)
                     || !DateTime.TryParseExact(airDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var airDate)
-                    || airDate.Date < today)
+                    || (presentSet is not null && presentSet.Contains(episodeNumber)))
+                {
+                    continue;
+                }
+
+                var isFuture = airDate.Date >= today;
+                if (isFuture ? !candidateSet.Contains(seasonNumber) : !gapSet.Contains(seasonNumber))
                 {
                     continue;
                 }
@@ -192,7 +260,8 @@ internal static class TmdbUpcomingService
                     PremiereDate = DateTime.SpecifyKind(airDate, DateTimeKind.Unspecified),
                     AirDate = airDateIso,
                     Overview = overview ?? string.Empty,
-                    IsUpcoming = true
+                    IsUpcoming = isFuture,
+                    SeriesTmdbId = tmdbId
                 };
                 episodes[seasonNumber.ToString(CultureInfo.InvariantCulture) + ":" + episodeNumber.ToString(CultureInfo.InvariantCulture)] = dto;
             }
@@ -250,6 +319,59 @@ internal static class TmdbUpcomingService
         }
 
         return set.OrderBy(n => n).Take(4).ToList();
+    }
+
+    /// <summary>
+    /// Finds past or locally present seasons whose TMDb episode count exceeds
+    /// the number of episodes in the local library. The three latest such
+    /// seasons are returned so missing-episode requests stay bounded.
+    /// </summary>
+    /// <param name="root">TMDb TV details JSON root.</param>
+    /// <param name="today">Today's date.</param>
+    /// <param name="presentEpisodes">Local episode numbers per season, or <see langword="null"/> to disable discovery.</param>
+    /// <returns>At most three season numbers in ascending order.</returns>
+    internal static List<int> GapSeasons(
+        JsonElement root,
+        DateTime today,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes)
+    {
+        var gapSeasons = new List<int>();
+        if (presentEpisodes is null
+            || root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("seasons", out var seasonsEl)
+            || seasonsEl.ValueKind != JsonValueKind.Array)
+        {
+            return gapSeasons;
+        }
+
+        foreach (var s in seasonsEl.EnumerateArray())
+        {
+            if (s.ValueKind != JsonValueKind.Object
+                || !TryGetInt(s, "season_number", out var number)
+                || number <= 0
+                || !TryGetInt(s, "episode_count", out var episodeCount)
+                || episodeCount <= 0)
+            {
+                continue;
+            }
+
+            presentEpisodes.TryGetValue(number, out var localSet);
+            var localCount = localSet?.Count ?? 0;
+            var existsLocally = localCount > 0;
+            var isPast = TryGetString(s, "air_date", out var airText)
+                && DateTime.TryParseExact(airText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var airDate)
+                && airDate.Date < today.Date;
+            if ((existsLocally || isPast) && episodeCount > localCount)
+            {
+                gapSeasons.Add(number);
+            }
+        }
+
+        return gapSeasons
+            .OrderByDescending(n => n)
+            .Take(MaxGapSeasons)
+            .OrderBy(n => n)
+            .ToList();
     }
 
     private static bool TryGetInt(JsonElement obj, string name, out int value)

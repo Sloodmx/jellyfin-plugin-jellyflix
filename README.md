@@ -39,11 +39,13 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 
 ### Home
 - Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones). The billboard honours reduced motion: with `prefers-reduced-motion` it does not auto-advance or autoplay trailers, and playback is under manual pause/play control.
-- Full-width poster rows: Continue Watching, New Movies / New TV Shows, Top 10, seasonal row, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Every row - including Continue Watching, New Movies / New TV Shows and the hand-picked row - can be ticked on or off and reordered in the settings.
+- Full-width poster rows: Continue Watching, New Movies / New TV Shows, Top 10, seasonal row, Coming Soon, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Every built-in row - including Continue Watching, New Movies / New TV Shows, Coming Soon and the hand-picked row - can be ticked on or off and reordered in the settings. Optional **recipe rows** (4K & HDR, Dolby Vision, Hidden Gems, Short & Sweet, Returning Shows, New This Month, Critically Acclaimed, Trending This Week) can be enabled in the Rows tab.
 - **Row arrows like Netflix**: the last poster shown becomes the first one after a click, with an eased glide. Shift+wheel and trackpad scrolling on desktop, free momentum swiping on phones.
 - **Top 10**: this week's TMDb trends that are in your library (fetched server-side and refreshed every 6 hours), topped up with the most played titles. One line on desktop, giant outlined numerals. The **Trending** source requires a TMDb API v3 key set by the administrator (`TmdbApiKey`); without a key (or when TMDb is unreachable) the row falls back to the most played titles on the server. Choose **Local** to never call TMDb.
 - **Seasonal row**: Christmas in December, Halloween in October, Valentine's Day, Easter and summer, picked from metadata tags/keywords (two matching keywords or the holiday in the title, so a film with a single Christmas scene stays out).
 - **Hand-picked row**: tag movies or series (Edit metadata > Tags) to give them their own row.
+- **Coming Soon**: upcoming episodes of followed series in the next 7 days, with an air-date pill, episode code and a **See all** button that opens the full week calendar.
+- **Next episode badges**: series cards show the date of their next upcoming episode ("Today", "Tomorrow" or the short date), with season, episode and title in the tooltip.
 - Badges: "Recently added" ribbon, a watched check mark, time left on Continue Watching.
 
 ### Hover preview (desktop)
@@ -62,13 +64,16 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 ### Details page
 - Title logo over the backdrop (localized and original titles hidden when a logo exists), quality chips (4K, HDR, Dolby Vision, Atmos, DTS:X, 5.1, CC), "Ends at" time.
 - When a title has several versions, a **version/source selector** lets you pick one (for example 4K, 1080p or Director's Cut).
-- "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles.
+- "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles. Multi-episode files are labelled with their range (`S01E01-E02`); date-based daily shows are labelled by air date when they have no episode number.
 - If the episode list fails to load, an error state with a **Retry** button appears instead of an empty page.
 - Upcoming episodes: Jellyflix's series episode list shows unaired episodes as dashed placeholders with the air date, an **UPCOMING** badge and the days remaining; they are never playable and do not count in watched totals. Episodes come from Jellyfin's virtual unaired episodes when present; otherwise, if an administrator set `TmdbApiKey`, the plugin fetches them directly from TMDb. The library must carry a TMDb series id (from metadata).
+- Missing episodes: already-aired episodes absent from the library appear as amber placeholders with an **AIRED** date, are never playable or counted in watched totals, and can be grouped when more than 3 consecutive episodes are missing (expand/fold the stack). When Jellyfin Enhanced/Seerr is installed, a **Request** button asks for that season using the series' TMDb id.
 
 ### Player
 - Restyled controls, skip button, chapters and next-episode card.
 - Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution, with audio tracks labelled correctly (no mismatched audio labels).
+- Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time.
+- Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Cancel.
 - French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
 - Pause screen with the title logo, summary and end time.
 
@@ -87,6 +92,8 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - **Audio version:** Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too. A server-side default can be set for users who have not chosen a version.
 - **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
 - **Watch history** by day, with a check to take a title out or put it back.
+- **Calendar**: a full-screen week view (Monday to Sunday) of upcoming episodes grouped by day, with previous/next week, Today, Following / Trending / All filters and a library selector. **See all** from the Coming Soon home row opens it.
+- **Taste Seed**: "Refine my recommendations" in the profile menu lets you pick at least 3 titles you like; they are saved as Jellyfin thumbs up to seed your recommendations.
 - **Chapters** in the player and **Are you still watching?** after 3 episodes without input, adjustable or off.
 - **Per-user isolation:** preferences are saved in `DataPath/jellyflix/users.json` (moved there automatically from the old location) and cached data is isolated per signed-in user, so one user's choices never appear for another.
 
@@ -168,7 +175,8 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | NEW badge duration (days) | `7` | Titles added in the last N days get a ribbon. 0 turns it off. |
 | Dot on unwatched titles | off | Small accent dot on movies and episodes not watched yet. |
 | **Rows** | | |
-| Row list | all on | Tick each row on/off and set its order with the arrows: Continue Watching (`RowContinue`), New Movies / New TV Shows (`RowLatest`), Top 10, Seasonal row, My List, Because You Watched, Because You Liked, New Episodes, Hand-picked row (`RowFeatured`), Genre rows. Turning Continue Watching off hides the row without touching Jellyfin's resume data. |
+| Row list | all on | Tick each row on/off and set its order with the arrows: Continue Watching (`RowContinue`), New Movies / New TV Shows (`RowLatest`), Top 10, Seasonal row, My List, Because You Watched, Because You Liked, New Episodes, Hand-picked row (`RowFeatured`), Coming Soon (`RowComing`), Genre rows. Turning Continue Watching off hides the row without touching Jellyfin's resume data. |
+| Extra home rows (recipes) (`RowRecipes`) | none | Optional rows built from your library, in display order: 4K & HDR (`4k`), Dolby Vision (`dv`), Hidden Gems (`hidden`), Short & Sweet (`short`), Returning Shows (`returning`), New This Month (`newmonth`), Critically Acclaimed (`acclaimed`), Trending This Week (`trending`, needs a TMDb API key). |
 | Top 10 source | Trending | **Trending**: this week's TMDb trends found in the library, topped up with the most played titles (requires a TMDb API key, see below; falls back to local plays if TMDb is unreachable or no key is set). **Local**: most played titles on this server. |
 | Number of genre rows | `3` | How many genre rows to show. |
 | Hand-picked row tag | `jellyflix-featured` | Tag movies or series with this (Edit metadata > Tags) to show them in a row. Empty hides the row. |
@@ -192,7 +200,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
 
-**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source and for fetching upcoming episodes of a series when Jellyfin has no virtual unaired episodes. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and for the direct upcoming-episodes lookup; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list simply shows the episodes Jellyfin already knows.
+**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source, the Trending This Week recipe, the calendar and next-episode lookups, and for fetching upcoming or missing episodes of a series when Jellyfin lacks virtual placeholders. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and the direct TMDb lookups; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list/calendar/next-episode badges simply show what Jellyfin already knows.
 
 ## Privacy
 
@@ -249,11 +257,8 @@ endpoint it adds.
   `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`,
   `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`
   (empty unless the poster wall is enabled).
-- **Signed-in endpoints:** `GET /Jellyflix/Top10` and
-  `GET /Jellyflix/Upcoming/{seriesId}` require a signed-in user; the browser
-  then loads the matched library items with that user's Jellyfin token, so
-  Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a
-  signed-in user and only reads/updates that user's own audio-version choice.
+- **Signed-in endpoints:** `GET /Jellyflix/Top10`, `GET /Jellyflix/Upcoming/{seriesId}`, `GET /Jellyflix/Calendar` and `GET /Jellyflix/NextEpisodes` require a signed-in user; the browser then loads the matched library items with that user's Jellyfin token, so Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a signed-in user and only reads/updates that user's own audio-version choice.
+- **Buffering quality limit:** stored only in the browser's `localStorage` (`jellyflix-buffer-limit-v1`) with the user id, target bitrate and a 2-hour expiry; no personal data or tokens.
 - **Per-user data:** the audio-version choice is stored in
   `DataPath/jellyflix/users.json` on the server (not in the browser, not in a
   shared file) and caches are isolated per user. No passwords or tokens are
@@ -278,7 +283,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - `GET /Jellyflix/jellyflix.css` and `GET /Jellyflix/jellyflix.js` serve the embedded assets; URLs carry a content hash, so upgrades bust the browser cache.
 - The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
 - `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
-- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns unaired episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users.
+- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
 - Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.
 

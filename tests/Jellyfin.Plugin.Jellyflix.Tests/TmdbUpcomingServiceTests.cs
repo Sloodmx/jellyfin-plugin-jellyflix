@@ -154,4 +154,97 @@ public class TmdbUpcomingServiceTests
         Assert.Empty(none);
         Assert.Single(handler.Requests);
     }
+
+    [Fact]
+    public void GapSeasons_SelectsAtMostThreeLatestPastOrLocalGaps()
+    {
+        var today = new DateTime(2026, 12, 26);
+        using var doc = JsonDocument.Parse(
+            "{\"seasons\":["
+            + "{\"season_number\":1,\"air_date\":\"2020-01-01\",\"episode_count\":10},"
+            + "{\"season_number\":2,\"air_date\":\"2021-01-01\",\"episode_count\":10},"
+            + "{\"season_number\":3,\"air_date\":\"2022-01-01\",\"episode_count\":8},"
+            + "{\"season_number\":4,\"air_date\":\"2023-01-01\",\"episode_count\":8},"
+            + "{\"season_number\":5,\"air_date\":\"2024-01-01\",\"episode_count\":8},"
+            + "{\"season_number\":6,\"air_date\":\"2027-01-01\",\"episode_count\":5},"
+            + "{\"season_number\":7,\"air_date\":\"2027-06-01\",\"episode_count\":5},"
+            + "{\"season_number\":8,\"air_date\":\"2025-01-01\",\"episode_count\":2}"
+            + "]}");
+        var present = new Dictionary<int, HashSet<int>>
+        {
+            [2] = Enumerable.Range(1, 10).ToHashSet(),
+            [5] = Enumerable.Range(1, 8).ToHashSet(),
+            [6] = new HashSet<int> { 1 },
+            [8] = new HashSet<int> { 1, 2 }
+        };
+
+        Assert.Equal(new[] { 3, 4, 6 }, TmdbUpcomingService.GapSeasons(doc.RootElement, today, present));
+        Assert.Empty(TmdbUpcomingService.GapSeasons(doc.RootElement, today, null));
+    }
+
+    [Fact]
+    public async Task GetAsync_DiscoversMissingAiredEpisodesAndKeepsFutureOnes()
+    {
+        var today = new DateTime(2026, 12, 26);
+        var tmdbId = "900003";
+        var handler = new FakeHandler(req =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal))
+            {
+                return Json("{\"id\":900003,\"status\":\"Returning Series\",\"number_of_seasons\":1,"
+                    + "\"next_episode_to_air\":{\"season_number\":1},"
+                    + "\"seasons\":[{\"season_number\":1,\"name\":\"Season 1\",\"air_date\":\"2025-01-01\",\"episode_count\":5}]}");
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/1", StringComparison.Ordinal))
+            {
+                return Json("{\"name\":\"Season 1\",\"episodes\":["
+                    + "{\"episode_number\":1,\"air_date\":\"2025-01-01\",\"name\":\"One\",\"overview\":\"o1\"},"
+                    + "{\"episode_number\":2,\"air_date\":\"2025-01-08\",\"name\":\"Two\",\"overview\":\"o2\"},"
+                    + "{\"episode_number\":3,\"air_date\":\"2025-01-15\",\"name\":\"Three\",\"overview\":\"o3\"},"
+                    + "{\"episode_number\":4,\"air_date\":\"2025-01-22\",\"name\":\"Four\",\"overview\":\"o4\"},"
+                    + "{\"episode_number\":5,\"air_date\":\"2027-01-05\",\"name\":\"Five\",\"overview\":\"o5\"}"
+                    + "]}");
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var factory = new FakeFactory(handler);
+        var present = new Dictionary<int, HashSet<int>> { [1] = new HashSet<int> { 1, 2 } };
+
+        var first = await TmdbUpcomingService.GetAsync(
+            factory, Key, tmdbId, "en-US", CancellationToken.None, today, present);
+
+        Assert.Equal(3, first.Count);
+        Assert.Equal(new[] { 3, 4, 5 }, first.Select(e => e.IndexNumber!.Value).ToArray());
+        Assert.Equal(new[] { false, false, true }, first.Select(e => e.IsUpcoming).ToArray());
+        Assert.All(first, e => Assert.Equal(1, e.ParentIndexNumber!.Value));
+        Assert.All(first, e => Assert.Equal("Season 1", e.SeasonName));
+        Assert.All(first, e => Assert.Equal(tmdbId, e.SeriesTmdbId));
+        Assert.All(first, e => Assert.Null(e.SeasonId));
+
+        var missing = first[0];
+        Assert.Equal("2025-01-15", missing.AirDate);
+        Assert.Equal(new DateTime(2025, 1, 15), missing.PremiereDate!.Value);
+        Assert.Equal(DateTimeKind.Unspecified, missing.PremiereDate!.Value.Kind);
+        Assert.Equal("Three", missing.Name);
+        Assert.Equal("o3", missing.Overview);
+        Assert.Equal("tmdb-" + tmdbId + "-1-3", missing.Id);
+
+        var future = first[2];
+        Assert.Equal("2027-01-05", future.AirDate);
+        Assert.Equal(DateTimeKind.Unspecified, future.PremiereDate!.Value.Kind);
+        Assert.Equal("Five", future.Name);
+        Assert.Equal(2, handler.Requests.Count);
+
+        var fullerPresent = new Dictionary<int, HashSet<int>> { [1] = new HashSet<int> { 1, 2, 3, 4 } };
+        var second = await TmdbUpcomingService.GetAsync(
+            factory, Key, tmdbId, "en-US", CancellationToken.None, today, fullerPresent);
+
+        Assert.Single(second);
+        Assert.Equal(5, second[0].IndexNumber!.Value);
+        Assert.True(second[0].IsUpcoming);
+        Assert.Equal(4, handler.Requests.Count);
+    }
 }

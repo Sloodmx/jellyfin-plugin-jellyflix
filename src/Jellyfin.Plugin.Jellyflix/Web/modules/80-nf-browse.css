@@ -1435,3 +1435,23 @@ html.jellyflix body .dialog .imageEditor-buttons + * {
 html.jellyflix .nf-disliked-hidden {
   display: none !important;
 }
+
+/* Next episode badge on native library/search cards. */
+html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
+  top: 7px;
+  left: 7px;
+  max-width: calc(100% - 14px);
+  font-size: 11px;
+}
+@media (max-width: 799px) {
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
+    top: 5px;
+    left: 5px;
+    max-width: calc(100% - 10px);
+    font-size: 10px;
+    padding: 1px 6px 1px 4px;
+  }
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge .material-icons {
+    font-size: 11px !important;
+  }
+}

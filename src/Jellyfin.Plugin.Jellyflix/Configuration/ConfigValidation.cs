@@ -13,12 +13,13 @@ namespace Jellyfin.Plugin.Jellyflix.Configuration;
 internal static class ConfigValidation
 {
     /// <summary>Default row order.</summary>
-    public const string DefaultRowOrder = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres";
+    public const string DefaultRowOrder = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
 
     /// <summary>Default accent color.</summary>
     public const string DefaultAccent = "#e50914";
 
-    private static readonly string[] KnownRowKeys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "genres"];
+    private static readonly string[] KnownRowKeys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
+    private static readonly string[] KnownRecipeKeys = ["4k", "dv", "hidden", "short", "returning", "newmonth", "acclaimed", "trending"];
     private static readonly Regex AccentColorRegex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
@@ -83,6 +84,7 @@ internal static class ConfigValidation
 
         c.PosterWallLibraryIds = NormalizeLibraryIds(c.PosterWallLibraryIds);
         c.RowOrder = NormalizeRowOrder(c.RowOrder);
+        c.RowRecipes = NormalizeRowRecipes(c.RowRecipes);
     }
 
     /// <summary>
@@ -269,6 +271,22 @@ internal static class ConfigValidation
         }
 
         return result.Count == 0 ? DefaultRowOrder : string.Join(',', result);
+    }
+
+    private static string NormalizeRowRecipes(string? value)
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var part in (value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var key = part.ToLowerInvariant();
+            if (Array.IndexOf(KnownRecipeKeys, key) >= 0 && seen.Add(key))
+            {
+                result.Add(key);
+            }
+        }
+
+        return string.Join(',', result);
     }
 
     private static string CleanText(string? value, int maxLength)

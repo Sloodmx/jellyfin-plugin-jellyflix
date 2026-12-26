@@ -164,6 +164,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool RowSeasonal { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the home page shows a "Coming soon"
+    /// row with upcoming episodes from followed series this week.
+    /// </summary>
+    public bool RowComing { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets what ranks the Top 10: "Trending" (this week's TMDb trends
     /// found in the library, topped up with local plays) or "Local" (most played).
     /// </summary>
@@ -171,10 +177,16 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets the order of the home rows, as comma-separated keys:
-    /// continue, latest, top10, seasonal, mylist, because, liked, neweps, featured, genres.
+    /// continue, latest, top10, seasonal, mylist, because, liked, neweps, featured, coming, genres.
     /// Missing keys follow in the default order.
     /// </summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres";
+    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+
+    /// <summary>
+    /// Gets or sets optional extra home rows ("recipes"), as comma-separated keys in
+    /// display order: 4k, dv, hidden, short, returning, newmonth, acclaimed, trending. Empty shows none.
+    /// </summary>
+    public string RowRecipes { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows genre rows.

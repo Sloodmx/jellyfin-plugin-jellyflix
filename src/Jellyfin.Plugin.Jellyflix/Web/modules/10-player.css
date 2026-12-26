@@ -811,3 +811,369 @@ html.jellyflix.amb-player-skin .videoOsdBottom .osdControls > .flex .sliderConta
   height: 7px;
   margin-top: -3.5px;
 }
+
+/* =========================================================================
+   Full-screen "Playing Next" overlay (idea 8)
+   Mirrors the native #videoOsdPage .upNextDialog countdown/autoplay; the
+   native card stays in the DOM for its logic and is hidden visually.
+   ========================================================================= */
+html.jellyflix.amb-next-open #videoOsdPage .upNextDialog {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.jellyflix .amb-next-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  overflow: hidden;
+  isolation: isolate;
+  padding:
+    max(clamp(20px, 4vw, 64px), env(safe-area-inset-top))
+    max(clamp(20px, 4vw, 64px), env(safe-area-inset-right))
+    max(clamp(24px, 5vh, 72px), env(safe-area-inset-bottom))
+    max(clamp(20px, 4vw, 64px), env(safe-area-inset-left));
+  background: #050506;
+  color: #fff;
+  font-family: var(--amb-font);
+}
+html.jellyflix .amb-next-screen *,
+html.jellyflix .amb-next-screen *::before,
+html.jellyflix .amb-next-screen *::after {
+  box-sizing: border-box;
+}
+html.jellyflix .amb-next-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #141416 center / cover no-repeat;
+  filter: blur(1px) saturate(1.05);
+  transform: scale(1.03);
+  pointer-events: none;
+}
+html.jellyflix .amb-next-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 18% 55%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.72) 78%);
+}
+html.jellyflix .amb-next-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(6, 6, 8, 0.96) 0%, rgba(6, 6, 8, 0.78) 36%, rgba(6, 6, 8, 0.28) 68%, rgba(6, 6, 8, 0.5) 100%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0.35) 100%);
+}
+html.jellyflix .amb-next-content {
+  position: relative;
+  z-index: 2;
+  width: min(720px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding-right: clamp(0px, 4vw, 48px);
+  scrollbar-width: thin;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+}
+html.jellyflix .amb-next-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  margin-bottom: clamp(8px, 1.4vh, 16px);
+  font-size: clamp(13px, 1.1vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+html.jellyflix .amb-next-kicker::before {
+  content: '';
+  width: 1.9em;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--amb-brand);
+}
+html.jellyflix .amb-next-series {
+  margin: 0 0 0.18em;
+  font-size: clamp(28px, 4.4vw, 62px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+html.jellyflix .amb-next-ep {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 28px);
+  font-weight: 600;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.92);
+}
+html.jellyflix .amb-next-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em 0.65em;
+  margin-top: 0.65em;
+  font-size: clamp(14px, 1.2vw, 18px);
+  color: rgba(255, 255, 255, 0.72);
+}
+html.jellyflix .amb-next-sep { opacity: 0.6; }
+html.jellyflix .amb-next-ov {
+  margin: clamp(10px, 1.8vh, 18px) 0 0;
+  max-width: 62ch;
+  font-size: clamp(15px, 1.25vw, 19px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html.jellyflix .amb-next-ov:empty { display: none; }
+html.jellyflix .amb-next-count {
+  margin-top: clamp(14px, 2.4vh, 24px);
+  max-width: min(360px, 100%);
+}
+html.jellyflix .amb-next-count-text {
+  margin-bottom: 0.5em;
+  font-size: clamp(14px, 1.25vw, 18px);
+  font-weight: 700;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+html.jellyflix .amb-next-count-bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  overflow: hidden;
+}
+html.jellyflix .amb-next-count-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 2px;
+  background: var(--amb-brand);
+  transition: width 0.25s linear;
+}
+html.jellyflix .amb-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.2vw, 16px);
+  margin-top: clamp(16px, 2.6vh, 28px);
+}
+html.jellyflix .amb-next-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: clamp(46px, 5.4vh, 56px);
+  padding: 0.65em 1.6em;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: clamp(15px, 1.25vw, 18px);
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  text-shadow: none;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+html.jellyflix .amb-next-play {
+  background: var(--amb-brand);
+  color: var(--amb-on-brand);
+  border-color: transparent;
+}
+html.jellyflix .amb-next-play .material-icons {
+  font-size: 1.5em;
+  margin-left: -0.15em;
+}
+html.jellyflix .amb-next-play:hover {
+  filter: brightness(1.08);
+}
+html.jellyflix .amb-next-cancel {
+  background: rgba(20, 20, 22, 0.55);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+html.jellyflix .amb-next-cancel:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #fff;
+}
+html.jellyflix .amb-next-btn:active {
+  transform: scale(0.97);
+}
+html.jellyflix .amb-next-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  html.jellyflix .amb-next-screen {
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(18px, env(safe-area-inset-right))
+      max(22px, env(safe-area-inset-bottom))
+      max(18px, env(safe-area-inset-left));
+  }
+  html.jellyflix .amb-next-shade {
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.72) 46%, rgba(0, 0, 0, 0.2) 100%);
+  }
+  html.jellyflix .amb-next-content {
+    padding-right: 0;
+  }
+  html.jellyflix .amb-next-series {
+    font-size: clamp(26px, 7vw, 38px);
+  }
+  html.jellyflix .amb-next-ep {
+    font-size: clamp(16px, 4.6vw, 21px);
+  }
+  html.jellyflix .amb-next-meta {
+    font-size: 14px;
+  }
+  html.jellyflix .amb-next-ov {
+    font-size: 15px;
+    -webkit-line-clamp: 3;
+  }
+  html.jellyflix .amb-next-actions {
+    gap: 10px;
+  }
+  html.jellyflix .amb-next-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0.65em 1.2em;
+  }
+  html.jellyflix .amb-next-play {
+    flex-grow: 2;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  html.jellyflix .amb-next-screen {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  html.jellyflix .amb-next-kicker {
+    margin-bottom: 6px;
+  }
+  html.jellyflix .amb-next-series {
+    font-size: clamp(22px, 3.6vw, 38px);
+  }
+  html.jellyflix .amb-next-ep {
+    font-size: clamp(15px, 2vw, 20px);
+  }
+  html.jellyflix .amb-next-ov {
+    margin-top: 8px;
+    font-size: 14px;
+    -webkit-line-clamp: 2;
+  }
+  html.jellyflix .amb-next-count {
+    margin-top: 10px;
+  }
+  html.jellyflix .amb-next-actions {
+    margin-top: 12px;
+  }
+  html.jellyflix .amb-next-btn {
+    min-height: 42px;
+    padding: 0.5em 1.2em;
+  }
+}
+html.jellyflix.amb-player-skin.layout-tv .amb-next-content {
+  width: min(820px, 100%);
+}
+html.jellyflix.amb-player-skin.layout-tv .amb-next-btn {
+  min-height: 60px;
+  padding: 0.7em 1.8em;
+  font-size: clamp(18px, 1.5vw, 24px);
+}
+html.jellyflix.amb-player-skin.layout-tv .amb-next-btn:focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.jellyflix .amb-next-bg {
+    filter: none;
+    transform: none;
+  }
+  html.jellyflix .amb-next-btn,
+  html.jellyflix .amb-next-count-bar > span {
+    transition: none !important;
+  }
+  html.jellyflix .amb-next-btn:active {
+    transform: none !important;
+  }
+}
+
+/* Local player toast fallback (used only when A.nfToast / A.toast are absent) */
+html.jellyflix .amb-ptoasts {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 1600;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(520px, calc(100vw - 32px));
+  pointer-events: none;
+  font-family: var(--amb-font);
+}
+html.jellyflix .amb-ptoast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(20, 20, 22, 0.96);
+  color: #fff;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  font-size: 15px;
+}
+html.jellyflix .amb-ptoast-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+}
+html.jellyflix .amb-ptoast-action {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--amb-brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+html.jellyflix .amb-ptoast-action:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+html.jellyflix .amb-ptoast-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+}
+html.jellyflix .amb-ptoast-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+html.jellyflix .amb-ptoast-action:focus-visible,
+html.jellyflix .amb-ptoast-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

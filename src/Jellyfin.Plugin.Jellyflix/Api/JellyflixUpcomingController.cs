@@ -55,14 +55,17 @@ public class JellyflixUpcomingController : ControllerBase
     }
 
     /// <summary>
-    /// Gets the unaired episodes of a series that Jellyfin's metadata providers
+    /// Gets upcoming episodes for a series that Jellyfin's metadata providers
     /// created as virtual placeholders (for example TMDb's import of upcoming
-    /// episodes). Returned even when the user has not enabled "show missing
-    /// episodes" in Jellyfin, so they can be shown with their air date.
+    /// episodes), plus aired virtual episodes that are missing from the
+    /// library. Returned even when the user has not enabled "show missing
+    /// episodes" in Jellyfin. When a TMDb API key is configured and the series
+    /// has a TMDb id, TMDb is also queried to fill gaps and merged with the
+    /// local list (local data wins on conflicts).
     /// </summary>
     /// <param name="seriesId">Series id.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Upcoming episodes, soonest first.</returns>
+    /// <returns>Upcoming and missing episodes, sorted by season and episode.</returns>
     [HttpGet("{seriesId:guid}")]
     [Produces(MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -102,18 +105,19 @@ public class JellyflixUpcomingController : ControllerBase
             }
         };
 
-        cancellationToken.ThrowIfCancellationRequested();
-        var episodes = _libraryManager.GetItemList(query).OfType<Episode>();
-        var local = SelectUpcoming(episodes);
-        if (local.Count > 0)
+        string? tmdbId = null;
+        if (series.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var rawTmdbId)
+            && !string.IsNullOrWhiteSpace(rawTmdbId))
         {
-            return Ok(local);
+            tmdbId = rawTmdbId!.Trim();
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        var episodes = _libraryManager.GetItemList(query).OfType<Episode>();
+        var local = SelectUpcoming(episodes, tmdbId, DateTime.Today);
+
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
-        if (apiKey.Length > 0
-            && series.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var tmdbId)
-            && !string.IsNullOrWhiteSpace(tmdbId))
+        if (apiKey.Length > 0 && tmdbId is not null)
         {
             try
             {
@@ -123,13 +127,11 @@ public class JellyflixUpcomingController : ControllerBase
                     language = "en-US";
                 }
 
+                var presentEpisodes = CollectPresentEpisodes(episodes);
                 var remote = await TmdbUpcomingService
-                    .GetAsync(_httpClientFactory, apiKey, tmdbId!, language, cancellationToken)
+                    .GetAsync(_httpClientFactory, apiKey, tmdbId, language, cancellationToken, presentEpisodes: presentEpisodes)
                     .ConfigureAwait(false);
-                if (remote.Count > 0)
-                {
-                    return Ok(remote);
-                }
+                return Ok(MergeUpcoming(local, remote, tmdbId));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -145,16 +147,24 @@ public class JellyflixUpcomingController : ControllerBase
     }
 
     /// <summary>
-    /// Keeps virtual unaired episodes and converts them into the small DTO
-    /// consumed by the web client.
+    /// Keeps virtual episodes with a premiere date and converts them into the
+    /// small DTO consumed by the web client. Both unaired episodes and aired
+    /// missing episodes are included; <see cref="UpcomingEpisodeDto.IsUpcoming"/>
+    /// distinguishes them.
     /// </summary>
     /// <param name="episodes">Candidate episodes.</param>
-    /// <returns>Upcoming episodes, sorted by season and episode number.</returns>
-    internal static IReadOnlyList<UpcomingEpisodeDto> SelectUpcoming(IEnumerable<Episode> episodes)
+    /// <param name="seriesTmdbId">TMDb series id to attach to every DTO, when known.</param>
+    /// <param name="today">Optional local date override (tests).</param>
+    /// <returns>Episodes sorted by season and episode number.</returns>
+    internal static IReadOnlyList<UpcomingEpisodeDto> SelectUpcoming(
+        IEnumerable<Episode> episodes,
+        string? seriesTmdbId = null,
+        DateTime? today = null)
     {
         ArgumentNullException.ThrowIfNull(episodes);
+        var todayDate = (today ?? DateTime.Today).Date;
         return episodes
-            .Where(e => string.IsNullOrEmpty(e.Path) && e.IsUnaired && e.PremiereDate.HasValue)
+            .Where(e => string.IsNullOrEmpty(e.Path) && e.PremiereDate.HasValue)
             .OrderBy(e => e.ParentIndexNumber ?? int.MaxValue)
             .ThenBy(e => e.IndexNumber ?? int.MaxValue)
             .ThenBy(e => e.PremiereDate)
@@ -167,19 +177,105 @@ public class JellyflixUpcomingController : ControllerBase
                 }
 
                 var seasonName = string.IsNullOrWhiteSpace(e.SeasonName) ? e.FindSeasonName() : e.SeasonName;
+                var premiere = e.PremiereDate!.Value;
+                var localPremiere = premiere.ToLocalTime();
                 return new UpcomingEpisodeDto
                 {
                     Id = e.Id.ToString("N", CultureInfo.InvariantCulture),
                     Name = e.Name ?? string.Empty,
                     IndexNumber = e.IndexNumber,
+                    IndexNumberEnd = e.IndexNumberEnd,
                     ParentIndexNumber = e.ParentIndexNumber,
                     SeasonId = seasonId == Guid.Empty ? null : seasonId.ToString("N", CultureInfo.InvariantCulture),
                     SeasonName = seasonName,
-                    PremiereDate = e.PremiereDate,
-                    AirDate = e.PremiereDate.GetValueOrDefault().ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    Overview = e.Overview ?? string.Empty
+                    PremiereDate = premiere,
+                    AirDate = localPremiere.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Overview = e.Overview ?? string.Empty,
+                    IsUpcoming = e.IsUnaired || localPremiere.Date >= todayDate,
+                    SeriesTmdbId = seriesTmdbId
                 };
             })
+            .ToList();
+    }
+
+    /// <summary>
+    /// Collects the episode numbers physically present in the library, per
+    /// season, expanding multi-episode ranges.
+    /// </summary>
+    /// <param name="episodes">Local episodes.</param>
+    /// <returns>Present episode numbers keyed by season number.</returns>
+    internal static IReadOnlyDictionary<int, HashSet<int>> CollectPresentEpisodes(IEnumerable<Episode> episodes)
+    {
+        ArgumentNullException.ThrowIfNull(episodes);
+        var map = new Dictionary<int, HashSet<int>>();
+        foreach (var episode in episodes)
+        {
+            if (string.IsNullOrEmpty(episode.Path)
+                || !episode.ParentIndexNumber.HasValue
+                || !episode.IndexNumber.HasValue)
+            {
+                continue;
+            }
+
+            var season = episode.ParentIndexNumber.Value;
+            if (!map.TryGetValue(season, out var numbers))
+            {
+                numbers = new HashSet<int>();
+                map[season] = numbers;
+            }
+
+            var start = episode.IndexNumber.Value;
+            var end = episode.IndexNumberEnd.HasValue && episode.IndexNumberEnd.Value >= start
+                ? episode.IndexNumberEnd.Value
+                : start;
+            for (var number = start; number <= end; number++)
+            {
+                numbers.Add(number);
+            }
+        }
+
+        return map;
+    }
+
+    /// <summary>
+    /// Merges local and TMDb episode lists, deduplicating by season/episode
+    /// number and preferring local entries, then sorts by season and episode.
+    /// </summary>
+    /// <param name="local">Local virtual episodes.</param>
+    /// <param name="remote">TMDb episodes.</param>
+    /// <param name="seriesTmdbId">TMDb series id to attach to every DTO, when known.</param>
+    /// <returns>The merged list.</returns>
+    internal static IReadOnlyList<UpcomingEpisodeDto> MergeUpcoming(
+        IEnumerable<UpcomingEpisodeDto> local,
+        IEnumerable<UpcomingEpisodeDto> remote,
+        string? seriesTmdbId = null)
+    {
+        ArgumentNullException.ThrowIfNull(local);
+        ArgumentNullException.ThrowIfNull(remote);
+        var merged = new List<UpcomingEpisodeDto>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in local.Concat(remote))
+        {
+            if (!string.IsNullOrWhiteSpace(seriesTmdbId))
+            {
+                item.SeriesTmdbId = seriesTmdbId;
+            }
+
+            var key = item.ParentIndexNumber.HasValue && item.IndexNumber.HasValue
+                ? item.ParentIndexNumber.Value.ToString(CultureInfo.InvariantCulture)
+                    + ":"
+                    + item.IndexNumber.Value.ToString(CultureInfo.InvariantCulture)
+                : "id:" + item.Id;
+            if (seen.Add(key))
+            {
+                merged.Add(item);
+            }
+        }
+
+        return merged
+            .OrderBy(e => e.ParentIndexNumber ?? int.MaxValue)
+            .ThenBy(e => e.IndexNumber ?? int.MaxValue)
+            .ThenBy(e => e.PremiereDate)
             .ToList();
     }
 }
@@ -197,6 +293,9 @@ public class UpcomingEpisodeDto
 
     /// <summary>Gets or sets the episode number in its season.</summary>
     public int? IndexNumber { get; set; }
+
+    /// <summary>Gets or sets the last episode number for multi-episode entries.</summary>
+    public int? IndexNumberEnd { get; set; }
 
     /// <summary>Gets or sets the season number.</summary>
     public int? ParentIndexNumber { get; set; }
@@ -216,6 +315,9 @@ public class UpcomingEpisodeDto
     /// <summary>Gets or sets the synopsis, when metadata has one.</summary>
     public string Overview { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets a value indicating that this is a future placeholder, never playable.</summary>
+    /// <summary>Gets or sets a value indicating that this is an unaired or today's episode, not an aired missing one.</summary>
     public bool IsUpcoming { get; set; } = true;
+
+    /// <summary>Gets or sets the TMDb series id, when known.</summary>
+    public string? SeriesTmdbId { get; set; }
 }
