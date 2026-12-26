@@ -523,10 +523,10 @@ html.jellyflix .nf-card-wrap.is-leaving {
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-html.jellyflix .nf-card-wrap > .nf-card-remove,
-html.jellyflix .nf-card-wrap > .nf-card-thumb {
+html.jellyflix .nf-card-wrap > .nf-card-remove {
   position: absolute;
   top: 0;
+  right: 0;
   z-index: 4;
   width: 44px;
   height: 44px;
@@ -543,12 +543,6 @@ html.jellyflix .nf-card-wrap > .nf-card-thumb {
   opacity: 0;
   transition: opacity 0.15s ease;
 }
-html.jellyflix .nf-card-wrap > .nf-card-remove {
-  right: 0;
-}
-html.jellyflix .nf-card-wrap > .nf-card-thumb {
-  left: 0;
-}
 html.jellyflix .nf-card-wrap > .nf-card-remove .material-icons {
   width: 26px;
   height: 26px;
@@ -560,23 +554,9 @@ html.jellyflix .nf-card-wrap > .nf-card-remove .material-icons {
   justify-content: center;
   font-size: 16px;
 }
-html.jellyflix .nf-card-wrap > .nf-card-thumb .material-icons {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: rgba(20, 20, 20, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
 html.jellyflix .nf-card-wrap:hover > .nf-card-remove,
-html.jellyflix .nf-card-wrap:hover > .nf-card-thumb,
 html.jellyflix .nf-card-wrap:focus-within > .nf-card-remove,
-html.jellyflix .nf-card-wrap:focus-within > .nf-card-thumb,
-html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-remove,
-html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-thumb {
+html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-remove {
   opacity: 1;
 }
 html.jellyflix .nf-card-wrap > .nf-card-remove:hover .material-icons,
@@ -584,14 +564,7 @@ html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible .material-icons {
   background: #141414;
   border-color: #fff;
 }
-html.jellyflix .nf-card-wrap > .nf-card-thumb:hover .material-icons,
-html.jellyflix .nf-card-wrap > .nf-card-thumb:focus-visible .material-icons {
-  background: #fff;
-  border-color: #fff;
-  color: #141414;
-}
-html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible,
-html.jellyflix .nf-card-wrap > .nf-card-thumb:focus-visible {
+html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -599,8 +572,7 @@ html.jellyflix .nf-card-wrap > .nf-card-remove:disabled {
   opacity: 0.5;
   cursor: default;
 }
-html.jellyflix.layout-tv .nf-card-wrap > .nf-card-remove,
-html.jellyflix.layout-tv .nf-card-wrap > .nf-card-thumb {
+html.jellyflix.layout-tv .nf-card-wrap > .nf-card-remove {
   display: none !important;
 }
 

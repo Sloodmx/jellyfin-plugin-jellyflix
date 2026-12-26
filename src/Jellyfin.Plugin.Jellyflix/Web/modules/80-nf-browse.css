@@ -1431,64 +1431,7 @@ html.jellyflix body .dialog .imageEditor-buttons + * {
 }
 
 
-/* ---------- native cards: Not interested control ---------- */
+/* ---------- disliked cards (hidden after a thumbs-down) ---------- */
 html.jellyflix .nf-disliked-hidden {
   display: none !important;
-}
-html.jellyflix .nf-has-thumb {
-  position: relative;
-}
-html.jellyflix .nf-native-card-thumb {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 6;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-html.jellyflix .nf-native-card-thumb .material-icons {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: rgba(20, 20, 20, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-}
-html.jellyflix .card:hover .nf-native-card-thumb,
-html.jellyflix .card:focus-within .nf-native-card-thumb,
-html.jellyflix:not(.amb-mouse) .nf-native-card-thumb {
-  opacity: 1;
-}
-html.jellyflix .nf-native-card-thumb:hover .material-icons,
-html.jellyflix .nf-native-card-thumb:focus-visible .material-icons {
-  background: #fff;
-  border-color: #fff;
-  color: #141414;
-}
-html.jellyflix .nf-native-card-thumb:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-html.jellyflix.layout-tv .nf-native-card-thumb {
-  display: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  html.jellyflix .nf-native-card-thumb {
-    transition: none;
-  }
 }
