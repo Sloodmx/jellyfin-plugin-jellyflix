@@ -64,6 +64,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - Quand un titre a plusieurs versions, un **sélecteur de version/source** permet de choisir (par exemple 4K, 1080p ou Director's Cut).
 - « Lire S1:E4 » sur les séries, liste d'épisodes repensée avec flou anti-spoiler en option (appliqué à la liste repensée) et cases « vu ».
 - Si la liste d'épisodes ne se charge pas, un état d'erreur avec un bouton **Réessayer** s'affiche au lieu d'une page vide.
+- Épisodes à venir : quand les métadonnées TMDb de Jellyfin créent des épisodes non diffusés (réglages du plugin TMDb → Importer les épisodes non diffusés, avec la bibliothèque sélectionnée), la liste des épisodes de la série les affiche en cartes pointillées avec la date de diffusion, un badge **À VENIR** et le nombre de jours restants ; ils ne sont pas lisibles et ne comptent pas dans les totaux vus.
 
 ### Lecteur
 - Commandes repensées, bouton Passer, chapitres et carte du prochain épisode.

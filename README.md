@@ -64,6 +64,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - When a title has several versions, a **version/source selector** lets you pick one (for example 4K, 1080p or Director's Cut).
 - "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles.
 - If the episode list fails to load, an error state with a **Retry** button appears instead of an empty page.
+- Upcoming episodes: when Jellyfin's TMDb metadata creates unaired episodes (TMDb plugin settings → Import unaired episodes, with the library selected), the series episode list shows them as dashed placeholders with the air date, an **UPCOMING** badge and the days remaining; they are never playable and do not count in watched totals.
 
 ### Player
 - Restyled controls, skip button, chapters and next-episode card.

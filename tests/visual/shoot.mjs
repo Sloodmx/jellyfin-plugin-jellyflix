@@ -1014,6 +1014,73 @@ async function captureSeriesDetails(page, tracker, size, ids) {
       check(mediaInfo === 4, `season episode rows should each have native media info, got ${mediaInfo}`);
       await targetShot(page, page.locator('.itemDetailPage:not(.hide) .listItem.amb-ep').first(), 'desktop-season-episode-row');
     });
+
+    await runStep(page, tracker, 'desktop-upcoming-episodes', async () => {
+      const season = await page.evaluate(async (id) => {
+        const c = window.ApiClient;
+        const uid = c.getCurrentUserId();
+        const seasons = (await c.getSeasons(id, { userId: uid })).Items || [];
+        const s = seasons.filter((x) => x.IndexNumber !== 0)[0] || seasons[0];
+        const eps = (await c.getEpisodes(id, { seasonId: s.Id, userId: uid, fields: 'IndexNumber' })).Items || [];
+        return {
+          id: s.Id,
+          number: s.IndexNumber || 1,
+          name: s.Name,
+          max: eps.reduce((m, e) => Math.max(m, e.IndexNumber || 0), 0)
+        };
+      }, ids.series[0].id);
+      const day = 86400000;
+      const now = await page.evaluate(() => Date.now());
+      const mock = [8, 15, 22].map((days, i) => ({
+        Id: (i + 1).toString(16).padStart(32, 'a'),
+        Name: i === 1 ? 'The Next Chapter' : '',
+        IndexNumber: season.max + 1 + i,
+        ParentIndexNumber: season.number,
+        SeasonId: season.id,
+        SeasonName: season.name,
+        PremiereDate: new Date(now + days * day).toISOString(),
+        Overview: '',
+        IsUpcoming: true
+      }));
+      const matcher = '**/Jellyflix/Upcoming/**';
+      const handler = (route) => route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(mock)
+      });
+      await page.route(matcher, handler);
+      try {
+        await goto(page, `#/details?id=${ids.series[0].id}&serverId=${ids.serverId}`);
+        await waitApp(page, size);
+        await page.waitForFunction(() => document.querySelectorAll('.amb-eps-row.is-upcoming').length === 3, null, { timeout: 20000 })
+          .catch(async () => {
+            const n = await page.locator('.amb-eps-row.is-upcoming').count();
+            throw new Error(`expected 3 upcoming episode rows, got ${n}`);
+          });
+        const info = await page.evaluate(() => ({
+          rows: document.querySelectorAll('.amb-eps-row').length,
+          playable: document.querySelectorAll('.amb-eps-row:not(.is-upcoming)').length,
+          pills: document.querySelectorAll('.amb-eps-row.is-upcoming .amb-eps-air-pill').length,
+          badges: [...document.querySelectorAll('.amb-eps-row.is-upcoming .amb-eps-up-badge')].map((n) => n.textContent.trim()),
+          relative: [...document.querySelectorAll('.amb-eps-row.is-upcoming .amb-eps-up-in')].map((n) => n.textContent.trim()),
+          texts: [...document.querySelectorAll('.amb-eps-row.is-upcoming')].map((n) => n.innerText.replace(/\s+/g, ' ').trim()),
+          interactive: document.querySelectorAll('.amb-eps-row.is-upcoming[role="button"], .amb-eps-row.is-upcoming[tabindex], .amb-eps-row.is-upcoming .amb-eps-play, .amb-eps-row.is-upcoming .amb-eps-seen').length,
+          total: (document.querySelector('.amb-eps-total') || {}).textContent || ''
+        }));
+        check(info.rows === info.playable + 3, `upcoming rows should be added to the 4 physical rows, got ${info.playable} + 3 != ${info.rows}`);
+        check(info.playable === 4, `expected 4 playable rows, got ${info.playable}`);
+        check(info.pills === 3, `expected 3 air-date pills, got ${info.pills}`);
+        check(info.badges.every((b) => /UPCOMING/i.test(b)), `upcoming badges wrong: ${info.badges.join(', ')}`);
+        check(info.relative[0] === 'in 8 days' && info.relative[1] === 'in 15 days' && info.relative[2] === 'in 22 days',
+          `relative air dates wrong: ${info.relative.join(', ')}`);
+        check(/TBA/.test(info.texts[0]) && /The Next Chapter/.test(info.texts[1]), 'upcoming titles missing TBA / metadata name');
+        check(/Airs - /.test(info.texts[0]), 'upcoming row has no air date');
+        check(info.interactive === 0, 'upcoming rows must not be playable, focusable or have watched controls');
+        check(!/\b11\b/.test(info.total), `upcoming episodes must not be counted in watched totals: ${info.total}`);
+      } finally {
+        await page.unroute(matcher, handler);
+      }
+    });
   }
 }
 
