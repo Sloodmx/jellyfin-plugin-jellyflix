@@ -10,10 +10,10 @@
   if (!A || !A.panel) { return; }
 
   A.addStrings({
-    en: { hiTitle: 'Watch history', hiAll: 'All', hiMovies: 'Movies', hiShows: 'TV Shows', hiToday: 'Today', hiYesterday: 'Yesterday', hiUnknown: 'Date unknown', hiEpisodes: '{0} episodes', hiEmpty: 'Nothing watched yet.', hiFail: 'The history could not be read.', hiUnmark: 'Mark as unwatched', hiMark: 'Mark as watched again' },
-    fr: { hiTitle: 'D\u00e9j\u00e0 vus', hiAll: 'Tout', hiMovies: 'Films', hiShows: 'S\u00e9ries', hiToday: 'Aujourd\u2019hui', hiYesterday: 'Hier', hiUnknown: 'Date inconnue', hiEpisodes: '{0} \u00e9pisodes', hiEmpty: 'Rien de vu pour l\u2019instant.', hiFail: 'L\u2019historique n\u2019a pas pu \u00eatre lu.', hiUnmark: 'Marquer comme non vu', hiMark: 'Remettre comme vu' },
-    de: { hiTitle: 'Verlauf', hiAll: 'Alle', hiMovies: 'Filme', hiShows: 'Serien', hiToday: 'Heute', hiYesterday: 'Gestern', hiUnknown: 'Datum unbekannt', hiEpisodes: '{0} Folgen', hiEmpty: 'Noch nichts angesehen.', hiFail: 'Der Verlauf konnte nicht gelesen werden.', hiUnmark: 'Als ungesehen markieren', hiMark: 'Wieder als gesehen markieren' },
-    es: { hiTitle: 'Historial', hiAll: 'Todo', hiMovies: 'Pel\u00edculas', hiShows: 'Series', hiToday: 'Hoy', hiYesterday: 'Ayer', hiUnknown: 'Fecha desconocida', hiEpisodes: '{0} episodios', hiEmpty: 'Todav\u00eda no has visto nada.', hiFail: 'No se pudo leer el historial.', hiUnmark: 'Marcar como no visto', hiMark: 'Volver a marcar como visto' }
+    en: { hiTitle: 'Watch history', hiAll: 'All', hiMovies: 'Movies', hiShows: 'TV Shows', hiToday: 'Today', hiYesterday: 'Yesterday', hiUnknown: 'Date unknown', hiEpisodes: '{0} episodes', hiEmpty: 'Nothing watched yet.', hiFail: 'The history could not be read.', hiUnmark: 'Mark as unwatched', hiMark: 'Mark as watched again', hiActionFail: 'Could not update your watch history. Try again.' },
+    fr: { hiTitle: 'D\u00e9j\u00e0 vus', hiAll: 'Tout', hiMovies: 'Films', hiShows: 'S\u00e9ries', hiToday: 'Aujourd\u2019hui', hiYesterday: 'Hier', hiUnknown: 'Date inconnue', hiEpisodes: '{0} \u00e9pisodes', hiEmpty: 'Rien de vu pour l\u2019instant.', hiFail: 'L\u2019historique n\u2019a pas pu \u00eatre lu.', hiUnmark: 'Marquer comme non vu', hiMark: 'Remettre comme vu', hiActionFail: 'Impossible de mettre \u00e0 jour l\u2019historique. R\u00e9essayez.' },
+    de: { hiTitle: 'Verlauf', hiAll: 'Alle', hiMovies: 'Filme', hiShows: 'Serien', hiToday: 'Heute', hiYesterday: 'Gestern', hiUnknown: 'Datum unbekannt', hiEpisodes: '{0} Folgen', hiEmpty: 'Noch nichts angesehen.', hiFail: 'Der Verlauf konnte nicht gelesen werden.', hiUnmark: 'Als ungesehen markieren', hiMark: 'Wieder als gesehen markieren', hiActionFail: 'Der Verlauf konnte nicht aktualisiert werden. Bitte erneut versuchen.' },
+    es: { hiTitle: 'Historial', hiAll: 'Todo', hiMovies: 'Pel\u00edculas', hiShows: 'Series', hiToday: 'Hoy', hiYesterday: 'Ayer', hiUnknown: 'Fecha desconocida', hiEpisodes: '{0} episodios', hiEmpty: 'Todav\u00eda no has visto nada.', hiFail: 'No se pudo leer el historial.', hiUnmark: 'Marcar como no visto', hiMark: 'Volver a marcar como visto', hiActionFail: 'No se pudo actualizar el historial. Int\u00e9ntalo de nuevo.' }
   });
 
   var PAGE = 100;
@@ -64,6 +64,9 @@
     b.type = 'button';
     b.appendChild(A.icon('check'));
     var on = true;
+    // Keep the original date even after an unmark, so marking it watched
+    // again puts the entry back where it was in the history.
+    var originalWhen = it.UserData && it.UserData.LastPlayedDate ? new Date(it.UserData.LastPlayedDate) : new Date();
     function paint() {
       li.classList.toggle('is-off', !on);
       b.classList.toggle('is-on', on);
@@ -71,19 +74,50 @@
       b.setAttribute('aria-label', b.title);
     }
     paint();
+    function markWatchedAgain(c, uid) {
+      return c.markPlayed(uid, it.Id, originalWhen).then(function () {
+        // Some clients stamp "now" on markPlayed; restore the original
+        // LastPlayedDate explicitly with the native UserData endpoint.
+        var iso = originalWhen.toISOString();
+        if (typeof c.updateUserItemData === 'function') {
+          try {
+            return Promise.resolve(c.updateUserItemData(uid, it.Id, {
+              Played: true,
+              LastPlayedDate: iso
+            })).catch(function () { return null; });
+          } catch (e) { /* fall back to ajax below */ }
+        }
+        return c.ajax({
+          type: 'POST',
+          url: c.getUrl('UserItems/' + it.Id + '/UserData', { userId: uid }),
+          data: JSON.stringify({ Played: true, LastPlayedDate: iso }),
+          contentType: 'application/json'
+        }).catch(function () { return null; });
+      });
+    }
     b.addEventListener('click', function () {
       if (b._busy) { return; }
       b._busy = true;
+      var prev = on;
       on = !on;
       paint();
       var c = A.api();
       var uid = c.getCurrentUserId();
-      var when = it.UserData && it.UserData.LastPlayedDate ? new Date(it.UserData.LastPlayedDate) : new Date();
-      (on ? c.markPlayed(uid, it.Id, when) : c.markUnplayed(uid, it.Id)).then(function () {
+      var job = on ? markWatchedAgain(c, uid) : c.markUnplayed(uid, it.Id);
+      job.then(function () {
+        if (!it.UserData) { it.UserData = {}; }
+        it.UserData.Played = on;
+        if (on) {
+          it.UserData.LastPlayedDate = originalWhen.toISOString();
+        }
+        A.forgetItem(it.Id);
         A.changed('watched');
       }, function () {
-        on = !on;
+        on = prev;
         paint();
+        if (typeof A.nfToast === 'function') {
+          A.nfToast(A.t('hiActionFail'), { error: true });
+        }
       }).then(function () { b._busy = false; });
     });
     li.appendChild(b);
@@ -205,6 +239,18 @@
       }
     });
   }
+
+  document.addEventListener('jellyflix:user', function () {
+    // The history panel is per user: close it rather than show the previous
+    // account's entries after a user switch.
+    var node = document.querySelector('.nf-panel-history');
+    if (node && A.panelOpen && A.panelOpen() && A.closePanel) {
+      A.closePanel();
+    }
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
 
   A.menuItems.push({ icon: 'history', label: 'hiTitle', run: open });
   A.openHistory = open;

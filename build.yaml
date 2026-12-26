@@ -2,7 +2,7 @@
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
 version: "1.3.2.4"
-targetAbi: "12.4.0.0"
+targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
 description: >
@@ -11,7 +11,8 @@ description: >
   top navigation bar, billboard, 16:9 rows with hover previews, Top 10,
   redesigned details and episode pages, sign-in page and player skin.
   Server-side only: nothing to install in the browser.
-category: "General"
+category: "MoviesAndShows"
+imageUrl: "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/icon.png"
 owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"

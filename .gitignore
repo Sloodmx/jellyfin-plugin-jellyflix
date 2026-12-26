@@ -5,3 +5,15 @@ out/
 .vs/
 .idea/
 *.zip
+
+# Node dependencies and local tool outputs
+node_modules/
+tests/visual/node_modules/
+tests/visual/out/
+TestResults/
+*.trx
+.eslintcache
+
+# Python bytecode
+__pycache__/
+*.pyc

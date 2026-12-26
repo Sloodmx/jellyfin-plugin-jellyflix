@@ -1,0 +1,23 @@
+<Project>
+
+  <!-- Repository-wide build settings: reproducible binaries and locked NuGet
+       restores. The plugin version itself lives in the csproj as a single
+       <Version> property (overridable with -p:Version=... on release tags). -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <!-- We supply an explicit, checkout-independent PathMap below. Disable the
+         SDK's git-derived SourceRoot path map so a build from an exported tree
+         (no .git) produces the same binary as a build from a clone. -->
+    <DeterministicSourcePaths>false</DeterministicSourcePaths>
+    <!-- The release archive contains no PDB; do not let .git presence or commit
+         metadata leak into the binary (SourceLink) so source exports and clones
+         hash identically. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/src/</PathMap>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+</Project>

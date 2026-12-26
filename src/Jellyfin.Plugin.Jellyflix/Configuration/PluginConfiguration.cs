@@ -87,8 +87,9 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets a value indicating whether the spotlight plays muted YouTube trailers (desktop only).
+    /// Off by default: no external YouTube connection unless the administrator opts in.
     /// </summary>
-    public bool HeroTrailers { get; set; } = true;
+    public bool HeroTrailers { get; set; } = false;
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows a Top 10 row.
@@ -191,6 +192,22 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool RowMyList { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the home page shows the Continue Watching row.
+    /// </summary>
+    public bool RowContinue { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the home page shows the "New Movies" and
+    /// "New TV Shows" rows.
+    /// </summary>
+    public bool RowLatest { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the home page shows the hand-picked Featured row.
+    /// </summary>
+    public bool RowFeatured { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the tag that marks hand-picked items for the "Featured" row. Empty disables the row.
     /// </summary>
     public string FeaturedTag { get; set; } = "jellyflix-featured";
@@ -243,4 +260,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.
     /// </summary>
     public bool HideMyMediaRow { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the administrator's TMDb API key (32 hexadecimal characters) used by the
+    /// Trending Top 10 source. Empty disables the Trending source: the Top 10 then falls back
+    /// to the most played titles on this server (the Local source), which needs no key.
+    /// This value is never returned by the public config endpoint.
+    /// </summary>
+    public string TmdbApiKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the comma-separated GUIDs of the top-level libraries that may appear as
+    /// posters on the sign-in wall. Empty means no posters are shown (safe default).
+    /// </summary>
+    public string PosterWallLibraryIds { get; set; } = string.Empty;
 }

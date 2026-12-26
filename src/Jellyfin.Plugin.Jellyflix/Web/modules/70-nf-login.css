@@ -1,7 +1,7 @@
 /* =========================================================================
    Sign-in page - StreamFlix Netflix style
    Adapted from StreamFlix (GPLv3). Dark backdrop, floating-label inputs,
-   red sign-in button, profiles gate. No blur, no glass, no glow.
+   brand-coloured sign-in button, profiles gate. No blur, no glass, no glow.
    ========================================================================= */
 html.jellyflix body.amb-login {
   background: #000 !important;
@@ -115,7 +115,7 @@ html.jellyflix .amb-login-card .emby-input:hover:not(:disabled) {
 html.jellyflix .amb-login-card .emby-input:focus {
   border-color: #fff;
   background: rgba(32, 32, 38, 0.98);
-  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.28);
+  box-shadow: 0 0 0 3px rgba(var(--amb-brand-rgb) / 0.28);
 }
 html.jellyflix .amb-login-card .emby-input:disabled {
   opacity: 0.6;
@@ -138,41 +138,48 @@ html.jellyflix .amb-login-card .amb-caps {
   padding: 6px 0 0;
   font-size: 13px;
 }
-/* Red Sign In button */
+/* Brand-coloured Sign In button */
 html.jellyflix .amb-login-card .button-submit {
   height: 40px;
   width: 100%;
   margin: 8px 0 0;
-  background: #e50914 !important;
-  color: #fff !important;
+  background: var(--amb-brand) !important;
+  color: var(--amb-on-brand, #fff) !important;
   font-size: 16px;
   font-weight: 500;
   border-radius: 4px;
   box-shadow: none !important;
 }
-html.jellyflix .amb-login-card .button-submit:hover,
-html.jellyflix .amb-login-card .button-submit:focus {
-  background: #c11119 !important;
+html.jellyflix .amb-login-card .button-submit:hover {
+  filter: brightness(0.85);
 }
-/* Remember me */
+html.jellyflix .amb-login-card .button-submit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* Remember me: keep the DOM/tab order (title, fields, remember me, sign in)
+   and let flexbox show it in that same order; no `order` swap. */
 html.jellyflix .amb-login-card .manualLoginForm:not(.hide) {
   display: flex !important;
   flex-direction: column;
 }
 html.jellyflix .amb-login-card .manualLoginForm .checkboxContainer {
-  order: 5;
-  margin: 16px 0 0;
-}
-html.jellyflix .amb-login-card .manualLoginForm > div:last-child {
-  order: 6;
+  margin: 0 0 16px;
 }
 html.jellyflix .amb-login-card .manualLoginForm .button-submit {
-  order: 4;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 !important;
   line-height: 1;
+}
+html.jellyflix .amb-login-card .manualLoginForm .checkboxContainer:focus-within .checkboxOutline {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+html.jellyflix .amb-login-card .amb-pw-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 html.jellyflix .amb-login-card .manualLoginForm .emby-checkbox-label {
   display: flex;
@@ -323,6 +330,10 @@ html.jellyflix.layout-tv .amb-login-card:not(.amb-login-profiles) {
   }
   html.jellyflix .amb-login-name {
     font-size: 24px;
+  }
+  html.jellyflix .amb-login-default {
+    width: 110px;
+    height: 32px;
   }
   html.jellyflix .amb-login-profiles .amb-who {
     font-size: 24px !important;

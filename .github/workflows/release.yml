@@ -1,66 +1,331 @@
 name: Release
 
-# Push a tag like v0.1.0.0 to publish a release and update the plugin
-# repository manifest (branch "manifest", file manifest.json).
+# Push a tag like v1.3.2.4 to verify, visually test, publish the release and
+# update the plugin repository manifest (branch "manifest", file manifest.json).
 on:
   push:
     tags: ["v*"]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  verify:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      zip: ${{ steps.pkg.outputs.zip }}
+      md5: ${{ steps.pkg.outputs.md5 }}
+      sha256: ${{ steps.pkg.outputs.sha256 }}
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: "10.0.x"
-      - name: Version from tag
-        id: v
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-      - name: Build
-        run: |
-          dotnet build src/Jellyfin.Plugin.Jellyflix -c Release -o out \
-            -p:AssemblyVersion=${{ steps.v.outputs.version }} -p:FileVersion=${{ steps.v.outputs.version }}
-          dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
-      - name: Package
-        id: pkg
-        run: |
-          ZIP="jellyflix_${{ steps.v.outputs.version }}.zip"
-          mkdir pkg && cp out/Jellyfin.Plugin.Jellyflix.dll pkg/
-          (cd pkg && zip -q "../$ZIP" *)
-          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
-          echo "md5=$(md5sum "$ZIP" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - name: Publish release
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate tag and version metadata
+        id: version
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION_RAW: ${{ github.ref_name }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.zip }}" \
-            --title "Jellyflix $GITHUB_REF_NAME" --generate-notes
-      - name: Update manifest
-        env:
-          VERSION: ${{ steps.v.outputs.version }}
-          ZIP: ${{ steps.pkg.outputs.zip }}
-          MD5: ${{ steps.pkg.outputs.md5 }}
-        run: |
-          if git ls-remote --exit-code --heads origin manifest >/dev/null; then
-            git fetch --depth 1 origin manifest
-            git worktree add -B manifest ../manifest FETCH_HEAD
-          else
-            git worktree add --orphan -b manifest ../manifest
+          set -euo pipefail
+          if ! [[ "$VERSION_RAW" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tag must look like vX.Y.Z.W, got: $VERSION_RAW"
+            exit 1
           fi
-          TARGET_ABI=$(grep -E '^targetAbi:' build.yaml | sed -E 's/.*"(.*)".*/\1/')
-          python3 .github/scripts/update_manifest.py ../manifest/manifest.json \
-            "$VERSION" "$TARGET_ABI" \
-            "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${ZIP}" \
-            "$MD5"
-          cd ../manifest
+          VERSION="${VERSION_RAW#v}"
+          python3 scripts/verify_versions.py --tag "$VERSION_RAW"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build, test and package
+        run: bash scripts/build.sh
+
+      - name: Package metadata and checksums
+        id: pkg
+        env:
+          VERSION_RAW: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cp src/Jellyfin.Plugin.Jellyflix/bin/Release/net10.0/Jellyfin.Plugin.Jellyflix.dll out/Jellyfin.Plugin.Jellyflix.dll
+          VERSION="${VERSION_RAW#v}"
+          ZIP="out/jellyflix_${VERSION}.zip"
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::release zip was not created: $ZIP"
+            exit 1
+          fi
+          ZIP_NAME=$(basename "$ZIP")
+          MD5=$(md5sum "$ZIP" | awk '{print $1}')
+          SHA256=$(sha256sum "$ZIP" | awk '{print $1}')
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          echo "md5=$MD5" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          printf '%s  %s\n' "$SHA256" "$ZIP_NAME" > out/SHA256SUMS
+          {
+            echo "## Release package"
+            echo "- tag: ${VERSION_RAW}"
+            echo "- zip: ${ZIP_NAME}"
+            echo "- md5: ${MD5}"
+            echo "- sha256: ${SHA256}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jellyflix-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/jellyflix_*.zip
+            out/Jellyfin.Plugin.Jellyflix.dll
+            out/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  visual:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/visual/package-lock.json
+
+      - name: Download release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jellyflix-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: downloaded
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install visual test dependencies
+        working-directory: tests/visual
+        run: |
+          npm ci --no-audit --no-fund
+          npm run test:unit
+          npx playwright install --with-deps chromium
+
+      - name: Locate built plugin
+        id: dll
+        run: |
+          set -euo pipefail
+          DLL=$(find downloaded -type f -name 'Jellyfin.Plugin.Jellyflix.dll' | head -n1)
+          if [ -z "$DLL" ]; then
+            echo "::error::built plugin DLL missing from release artifact"
+            exit 1
+          fi
+          echo "path=$DLL" >> "$GITHUB_OUTPUT"
+
+      - name: Start Jellyfin with test library
+        env:
+          DLL_PATH: ${{ steps.dll.outputs.path }}
+        run: bash tests/visual/setup.sh "$DLL_PATH"
+
+      - name: Screenshots and compare
+        working-directory: tests/visual
+        run: node shoot.mjs
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f tests/visual/out/summary.md ]; then
+            cat tests/visual/out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Server log on failure
+        if: failure()
+        run: docker logs jf-vt 2>&1 | tail -80 || true
+
+      - name: Upload visual results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-visual-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/visual/out
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Clean up throwaway Jellyfin
+        if: always()
+        run: bash tests/visual/cleanup.sh || true
+
+  publish:
+    needs: [verify, visual]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    concurrency:
+      group: jellyflix-manifest
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION_RAW: ${{ github.ref_name }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      ZIP_NAME: ${{ needs.verify.outputs.zip }}
+      EXPECTED_MD5: ${{ needs.verify.outputs.md5 }}
+      EXPECTED_SHA256: ${{ needs.verify.outputs.sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jellyflix-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: downloaded
+
+      - name: Validate tag and locate release files
+        id: files
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION_RAW" =~ ^v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::invalid release tag: $VERSION_RAW"
+            exit 1
+          fi
+          if [ "${VERSION_RAW#v}" != "$VERSION" ]; then
+            echo "::error::tag and verified version differ"
+            exit 1
+          fi
+          ZIP=$(find downloaded -type f -name "$ZIP_NAME" | head -n1)
+          if [ -z "$ZIP" ] || [ ! -f "$ZIP" ]; then
+            echo "::error::release zip missing from artifact"
+            exit 1
+          fi
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.zip }}
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/changelog_section.py --version "$VERSION" --file CHANGELOG.md --output release-notes.md
+
+      - name: Create or update GitHub release
+        env:
+          ZIP_PATH: ${{ steps.files.outputs.zip }}
+        run: |
+          set -euo pipefail
+          ACTUAL_MD5=$(md5sum "$ZIP_PATH" | awk '{print $1}')
+          if [ "$ACTUAL_MD5" != "$EXPECTED_MD5" ]; then
+            echo "::error::release zip MD5 does not match verified checksum"
+            exit 1
+          fi
+          ACTUAL_SHA256=$(sha256sum "$ZIP_PATH" | awk '{print $1}')
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::release zip SHA-256 does not match verified checksum"
+            exit 1
+          fi
+          if gh release view "$VERSION_RAW" >/dev/null 2>&1; then
+            gh release upload "$VERSION_RAW" "$ZIP_PATH" --clobber
+            gh release edit "$VERSION_RAW" --title "Jellyflix $VERSION_RAW" --notes-file release-notes.md
+          else
+            gh release create "$VERSION_RAW" "$ZIP_PATH" --title "Jellyflix $VERSION_RAW" --notes-file release-notes.md
+          fi
+
+      - name: Verify public release asset URL and checksum
+        run: |
+          set -euo pipefail
+          ASSET_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${VERSION_RAW}/${ZIP_NAME}"
+          GOT_MD5=""
+          for _ in $(seq 1 30); do
+            CODE=$(curl -sS -L -o /tmp/published-release.zip -w '%{http_code}' "$ASSET_URL" || true)
+            if [ "$CODE" = "200" ]; then
+              GOT_MD5=$(md5sum /tmp/published-release.zip | awk '{print $1}')
+              if [ "$GOT_MD5" = "$EXPECTED_MD5" ]; then
+                break
+              fi
+            fi
+            sleep 5
+          done
+          if [ "$GOT_MD5" != "$EXPECTED_MD5" ]; then
+            echo "::error::published asset URL failed verification (got ${GOT_MD5:-no response}, expected $EXPECTED_MD5)"
+            exit 1
+          fi
+          echo "asset_url=$ASSET_URL" >> "$GITHUB_ENV"
+
+      - name: Update manifest branch
+        run: |
+          set -euo pipefail
+          TARGET_ABI=$(python3 -c 'import sys; sys.path.insert(0, ".github/scripts"); from update_manifest import parse_build_yaml; print(parse_build_yaml(open("build.yaml", encoding="utf-8").read())["targetAbi"])')
+          if ! [[ "$TARGET_ABI" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::invalid targetAbi from build.yaml: $TARGET_ABI"
+            exit 1
+          fi
+          WORK=$(mktemp -d)
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          CRED_HELPER='!gh auth git-credential'
+          EXISTS=$(git -c credential.helper= -c credential.helper="$CRED_HELPER" ls-remote --heads "$REPO_URL" refs/heads/manifest)
+          if [ -n "$EXISTS" ]; then
+            git -c credential.helper= -c credential.helper="$CRED_HELPER" clone --depth 1 --branch manifest "$REPO_URL" "$WORK"
+          else
+            git -C "$WORK" init -q -b manifest
+            git -C "$WORK" remote add origin "$REPO_URL"
+          fi
+          cd "$WORK"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/update_manifest.py" \
+            --manifest "$WORK/manifest.json" \
+            --init \
+            --build-yaml "$GITHUB_WORKSPACE/build.yaml" \
+            --version "$VERSION" \
+            --target-abi "$TARGET_ABI" \
+            --url "$ASSET_URL" \
+            --md5 "$EXPECTED_MD5" \
+            --changelog-file "$GITHUB_WORKSPACE/CHANGELOG.md" \
+            --changelog-version "$VERSION"
           git add manifest.json
+          if git diff --cached --quiet; then
+            echo "Manifest already up to date."
+            exit 0
+          fi
           git commit -m "Publish ${VERSION}"
-          git push origin manifest
+          git -c credential.helper= -c credential.helper="$CRED_HELPER" push origin manifest

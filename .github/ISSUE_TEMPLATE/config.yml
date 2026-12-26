@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation and README
+    url: https://github.com/Sloodmx/jellyfin-plugin-jellyflix/blob/main/README.md
+    about: Installation, settings, TV CSS import, privacy and troubleshooting.
+  - name: Questions and discussions
+    url: https://github.com/Sloodmx/jellyfin-plugin-jellyflix/discussions
+    about: Ask for help, share your setup or discuss ideas with other users.
+  - name: Report a security vulnerability (private)
+    url: https://github.com/Sloodmx/jellyfin-plugin-jellyflix/security/advisories/new
+    about: Please report vulnerabilities privately through GitHub Security Advisories, never as a public issue.

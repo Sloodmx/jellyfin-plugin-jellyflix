@@ -110,8 +110,8 @@ html.jellyflix .jf-search-clear:hover {
     align-items: center;
     justify-content: center;
     border-radius: 12px;
-    background: var(--amb-brand, #e50914) center / cover no-repeat;
-    color: #fff;
+    background: var(--amb-brand) center / cover no-repeat;
+    color: var(--amb-on-brand, #fff);
     font-size: 40px;
     font-weight: 800;
   }

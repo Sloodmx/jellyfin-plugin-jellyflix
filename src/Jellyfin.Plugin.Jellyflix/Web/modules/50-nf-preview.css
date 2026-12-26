@@ -14,6 +14,7 @@ html.jellyflix .amb-nfp {
   color: #fff;
   box-shadow: 0 28px 72px rgba(0, 0, 0, 0.9), 0 8px 24px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.14);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transform: scale(var(--nfp-from, 0.7));
   transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s ease, visibility 0s linear 0.32s;
@@ -216,7 +217,7 @@ html.jellyflix .amb-nfp-bar span {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 
 /* ---- Genres ---- */

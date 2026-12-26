@@ -7,42 +7,115 @@
   if (!A) { return; }
 
   A.addStrings({
-    en: { epTitle: 'Episodes', epLabel: 'Episode {0}', epSpecial: 'Special', epCount: '{0} episodes', epCount1: '1 episode', epLeft: '{0} left', epSeen: 'Watched', epSeasonSeen: 'Mark season as watched', epSeasonDone: 'Season watched', epOf: '{0} watched' },
-    fr: { epTitle: '\u00c9pisodes', epLabel: 'Épisode {0}', epSpecial: 'Spécial', epCount: '{0} épisodes', epCount1: '1 épisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue', epSeasonDone: 'Saison vue', epOf: '{0} vus' },
-    de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren', epSeasonDone: 'Staffel gesehen', epOf: '{0} gesehen' },
-    es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista', epSeasonDone: 'Temporada vista', epOf: '{0} vistos' }
+    en: { epTitle: 'Episodes', epLabel: 'Episode {0}', epSpecial: 'Special', epCount: '{0} episodes', epCount1: '1 episode', epLeft: '{0} left', epSeen: 'Watched', epSeasonSeen: 'Mark season as watched', epSeasonDone: 'Season watched', epOf: '{0} watched',
+      epRetry: 'Retry', epEmpty: 'No episodes.', epLoadFail: 'The episodes could not be loaded.', epSeasonError: 'The watched state could not be updated.', epWatchError: 'The episode could not be updated.',
+      epSeasonConfirmOn: 'Mark all episodes of this season as watched?', epSeasonConfirmOff: 'Mark all episodes of this season as unwatched?' },
+    fr: { epTitle: '\u00c9pisodes', epLabel: 'Épisode {0}', epSpecial: 'Spécial', epCount: '{0} épisodes', epCount1: '1 épisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue', epSeasonDone: 'Saison vue', epOf: '{0} vus',
+      epRetry: 'Réessayer', epEmpty: 'Aucun épisode.', epLoadFail: 'Impossible de charger les épisodes.', epSeasonError: 'Impossible de mettre à jour l\u2019état de visionnage.', epWatchError: 'Impossible de mettre à jour l\u2019épisode.',
+      epSeasonConfirmOn: 'Marquer tous les épisodes de cette saison comme vus ?', epSeasonConfirmOff: 'Marquer tous les épisodes de cette saison comme non vus ?' },
+    de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren', epSeasonDone: 'Staffel gesehen', epOf: '{0} gesehen',
+      epRetry: 'Erneut versuchen', epEmpty: 'Keine Folgen.', epLoadFail: 'Die Folgen konnten nicht geladen werden.', epSeasonError: 'Der Wiedergabestatus konnte nicht aktualisiert werden.', epWatchError: 'Die Folge konnte nicht aktualisiert werden.',
+      epSeasonConfirmOn: 'Alle Folgen dieser Staffel als gesehen markieren?', epSeasonConfirmOff: 'Alle Folgen dieser Staffel als ungesehen markieren?' },
+    es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista', epSeasonDone: 'Temporada vista', epOf: '{0} vistos',
+      epRetry: 'Reintentar', epEmpty: 'No hay episodios.', epLoadFail: 'No se pudieron cargar los episodios.', epSeasonError: 'No se pudo actualizar el estado de visualizaci\u00f3n.', epWatchError: 'No se pudo actualizar el episodio.',
+      epSeasonConfirmOn: '\u00bfMarcar todos los episodios de esta temporada como vistos?', epSeasonConfirmOff: '\u00bfMarcar todos los episodios de esta temporada como no vistos?' }
   });
 
   var root = document.documentElement;
-  var cache = {}; /* parentId -> { at: ms, map: {id: item}, pending: bool } */
   var TTL = 15000;
+  var PREFETCH_TTL = 60000;
+  var CACHE_MAX = 20;
+  var RETRY_BASE = 2000;
+  var RETRY_CAP = 30000;
+
+  function now() { return Date.now(); }
+  function api() { return A.api ? A.api() : null; }
+  function schedule() {
+    if (typeof A.schedule === 'function') {
+      try { A.schedule(); } catch (e) { /* silent */ }
+    }
+  }
+  function userKey() {
+    if (typeof A.userKey === 'function') {
+      try {
+        var k = A.userKey();
+        if (k) { return String(k); }
+      } catch (e) { /* fall through */ }
+    }
+    var c = api();
+    if (!c) { return 'anon'; }
+    var uid = '', sid = '';
+    try { uid = c.getCurrentUserId ? (c.getCurrentUserId() || '') : ''; } catch (e) { uid = ''; }
+    try { sid = typeof c.serverId === 'function' ? (c.serverId() || '') : (c.serverId || ''); } catch (e) { sid = ''; }
+    return (sid || '') + '|' + (uid || '');
+  }
+  function retryDelay(fails) {
+    var n = Math.max(1, fails | 0);
+    return Math.min(RETRY_CAP, RETRY_BASE * Math.pow(2, Math.min(n - 1, 5)));
+  }
+
+  /* ---------- bounded LRU caches ---------- */
+  function lruGet(map, key) {
+    var v = map.get(key);
+    if (v === undefined) { return null; }
+    map.delete(key);
+    map.set(key, v);
+    return v;
+  }
+  function lruSet(map, key, val, max) {
+    if (map.has(key)) { map.delete(key); }
+    map.set(key, val);
+    while (map.size > max) {
+      var first = map.keys().next();
+      if (first.done) { break; }
+      map.delete(first.value);
+    }
+    return val;
+  }
+
+  var childrenCache = new Map(); /* key -> { at, map, gen, pending } */
 
   function page() {
     return document.querySelector('.itemDetailPage:not(.hide)');
   }
+  function pageOf(box) {
+    return box && box.closest ? box.closest('.itemDetailPage') : null;
+  }
+
+  function childrenKey(parentId, types) {
+    return userKey() + '|' + types + '|' + parentId;
+  }
 
   function fetchChildren(parentId, types) {
-    var c = cache[parentId];
-    if (c && (c.pending || Date.now() - c.at < TTL)) { return c; }
-    var api = A.api();
-    if (!api) { return null; }
-    c = cache[parentId] = { at: Date.now(), map: c ? c.map : null, gen: c ? c.gen : 0, pending: true };
+    var key = childrenKey(parentId, types);
+    var c = lruGet(childrenCache, key);
+    if (c && (c.pending || now() - c.at < TTL)) { return c; }
+    var cApi = api();
+    if (!cApi || !cApi.getCurrentUserId()) { return null; }
+    c = { at: now(), map: c ? c.map : null, gen: c ? c.gen : 0, pending: true };
+    lruSet(childrenCache, key, c, CACHE_MAX);
     try {
-      api.getItems(api.getCurrentUserId(), {
+      cApi.getItems(cApi.getCurrentUserId(), {
         ParentId: parentId,
         IncludeItemTypes: types,
         Fields: 'UserData,PremiereDate,ChildCount,RecursiveItemCount,RunTimeTicks',
         EnableImages: false
       }).then(function (res) {
+        if (childrenCache.get(key) !== c) { return; }
         var map = {};
         ((res && res.Items) || []).forEach(function (it) { map[it.Id] = it; });
         c.map = map;
         c.pending = false;
-        c.at = Date.now();
+        c.at = now();
         c.gen = (c.gen || 0) + 1;
         try { decorateAll(); } catch (e) { /* silent */ }
-        if (A.schedule) { A.schedule(); }
-      }, function () { c.pending = false; });
+        schedule();
+      }, function () {
+        if (childrenCache.get(key) === c) {
+          c.pending = false;
+          c.at = now();
+        }
+      });
     } catch (e) { c.pending = false; }
     return c;
   }
@@ -198,7 +271,22 @@
      breaks. The default season is the one holding the Next Up episode, and
      that row is highlighted like Netflix's "current episode". */
   var EP_FIELDS = 'Overview,PrimaryImageAspectRatio,UserData,RunTimeTicks';
-  var series = { id: null, node: null, seasons: null, cur: null, nextId: null, reqs: {} };
+
+  function freshSeries() {
+    return {
+      id: null, node: null, show: null, seasons: null, cur: null, nextId: null,
+      reqs: {}, controlsBuilt: false, failures: 0, seasonFails: {},
+      listTimer: null, reloadTimer: null, msgTimer: null, seq: 0, stale: false
+    };
+  }
+  var series = freshSeries();
+
+  function clearSeriesTimers(st) {
+    if (!st) { return; }
+    if (st.listTimer) { clearTimeout(st.listTimer); st.listTimer = null; }
+    if (st.reloadTimer) { clearTimeout(st.reloadTimer); st.reloadTimer = null; }
+    if (st.msgTimer) { clearTimeout(st.msgTimer); st.msgTimer = null; }
+  }
 
   function epThumb(ep, show) {
     if (ep.ImageTags && ep.ImageTags.Primary) {
@@ -261,16 +349,16 @@
      new rows only when the season on screen no longer matches. */
   function reloadSeasons(box, show) {
     var st = series;
-    var api = A.api();
-    if (!api) { return; }
-    api.getSeasons(show.Id, { userId: api.getCurrentUserId(), fields: 'ChildCount,RecursiveItemCount' }).then(function (r) {
+    var c = api();
+    if (!c || !st || st.node !== box || !c.getCurrentUserId()) { return; }
+    Promise.resolve(c.getSeasons(show.Id, { userId: c.getCurrentUserId(), fields: 'ChildCount,RecursiveItemCount' })).then(function (r) {
       if (series !== st || !box.isConnected || !r || !r.Items || !r.Items.length) { return; }
       st.seasons = r.Items;
       var cur = r.Items.filter(function (s) { return s.Id === st.cur; })[0];
       var rows = box.querySelectorAll('.amb-eps-row').length;
       if (cur && rows - box.querySelectorAll('.amb-eps-row.is-played').length !== ((cur.UserData || {}).UnplayedItemCount || 0)) {
         st.reqs = {};
-        showSeason(box, show, st.cur);
+        showSeason(box, show, st.cur, { page: pageOf(box) });
         afterChange(show);
       } else {
         paintCounts(box);
@@ -279,12 +367,25 @@
   }
 
   document.addEventListener('jellyflix:stale', function (e) {
-    if (!e.detail || e.detail.reason !== 'watched' || !series.node || !series.seasons || !series.show) { return; }
+    var reason = e.detail && e.detail.reason;
+    if (reason === 'watched' || reason === 'playback' || reason === 'list') {
+      childrenCache.clear();
+    }
+    if (reason === 'watched' || reason === 'playback') {
+      invalidatePrefetch(null);
+    }
+    if (reason !== 'watched' || !series.node || !series.seasons || !series.show) { return; }
     var box = series.node;
     var show = series.show;
+    var st = series;
+    if (!box.isConnected) { return; }
     reloadSeasons(box, show);
     /* A long series takes the server a few seconds. */
-    setTimeout(function () { if (series.node === box) { reloadSeasons(box, show); } }, 3000);
+    if (st.reloadTimer) { clearTimeout(st.reloadTimer); }
+    st.reloadTimer = setTimeout(function () {
+      st.reloadTimer = null;
+      if (series === st && box.isConnected) { reloadSeasons(box, show); }
+    }, 3000);
   });
 
   function buildSelect(box, show) {
@@ -320,7 +421,7 @@
         e.preventDefault();
         e.stopPropagation();
         closeMenu(box);
-        showSeason(box, show, s.Id);
+        showSeason(box, show, s.Id, { page: pageOf(box) });
         btn.focus();
       });
       menu.appendChild(o);
@@ -337,9 +438,9 @@
       if (series.seasons.length < 2) { return; }
       /* TV remotes can deliver Enter as two clicks (inputManager + native
          button activation): ignore the echo so the menu does not reclose. */
-      var now = Date.now();
-      if (now - (btn._amb || 0) < 300) { return; }
-      btn._amb = now;
+      var t = Date.now();
+      if (t - (btn._amb || 0) < 300) { return; }
+      btn._amb = t;
       var open = menu.hidden;
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
@@ -400,17 +501,38 @@
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      var api = A.api();
-      if (!api || b._busy) { return; }
+      var c = api();
+      if (!c || b._busy) { return; }
+      var uid = c.getCurrentUserId();
+      if (!uid) { return; }
       var want = !ud.Played;
       b._busy = true;
-      var p = want ? api.markPlayed(api.getCurrentUserId(), ep.Id, new Date()) : api.markUnplayed(api.getCurrentUserId(), ep.Id);
+      b.disabled = true;
+      var p;
+      try {
+        p = want ? c.markPlayed(uid, ep.Id, new Date()) : c.markUnplayed(uid, ep.Id);
+      } catch (err) {
+        b._busy = false;
+        b.disabled = false;
+        var bx = row.closest('.amb-eps');
+        if (bx) { flashSeriesMsg(bx, A.t('epWatchError'), series); }
+        return;
+      }
       Promise.resolve(p).then(function () {
         ud.Played = want;
         ud.PlayedPercentage = 0;
+        if (!want) { ud.PlaybackPositionTicks = 0; }
         setPlayedUi(row, th, b, want);
+        if (typeof A.forgetItem === 'function') {
+          A.forgetItem(ep.Id);
+          A.forgetItem(show.Id);
+        }
+        document.dispatchEvent(new CustomEvent('jellyflix:played', { detail: { id: ep.Id, played: want, seriesId: show.Id } }));
         afterChange(show);
-      }).catch(function () { /* silent */ }).then(function () { b._busy = false; });
+      }, function () {
+        var bx = row.closest('.amb-eps');
+        if (bx) { flashSeriesMsg(bx, A.t('epWatchError'), series); }
+      }).then(function () { b._busy = false; b.disabled = false; });
     });
     return b;
   }
@@ -421,17 +543,17 @@
     var st = series;
     var box = st.node;
     if (box) { syncSeasonBtn(box); }
-    nextUp(show).then(function (nu) {
+    Promise.resolve(nextUp(show)).then(function (nu) {
       if (series !== st) { return; }
       st.nextId = nu ? nu.Id : null;
-      if (box) {
+      if (box && box.isConnected) {
         box.querySelectorAll('.amb-eps-row').forEach(function (r) {
           r.classList.toggle('is-next', r.getAttribute('data-id') === st.nextId);
         });
       }
       var p = page();
       if (p && A.smartPlayLabel) { A.smartPlayLabel(p, show); }
-    });
+    }, function () { /* keep the current highlight */ });
   }
 
   /* Season toggle: marks every episode of the shown season. ON when all are watched. */
@@ -446,8 +568,36 @@
     var lbl = A.t(all ? 'epSeasonDone' : 'epSeasonSeen');
     b.title = lbl;
     b.setAttribute('aria-label', lbl);
-    b.querySelector('.amb-eps-season-lbl').textContent = lbl;
+    var span = b.querySelector('.amb-eps-season-lbl');
+    if (span) { span.textContent = lbl; }
     countRows(box);
+  }
+
+  function setSeriesMsg(box, text) {
+    var head = box.querySelector('.amb-eps-head');
+    if (!head) { return; }
+    var m = head.querySelector('.amb-eps-msg');
+    if (!text) {
+      if (m) { m.remove(); }
+      return;
+    }
+    if (!m) {
+      m = A.el('span', 'amb-eps-msg');
+      m.setAttribute('role', 'alert');
+      m.setAttribute('aria-live', 'polite');
+      head.appendChild(m);
+    }
+    m.textContent = text;
+  }
+
+  function flashSeriesMsg(box, text, st) {
+    setSeriesMsg(box, text);
+    if (!st) { return; }
+    if (st.msgTimer) { clearTimeout(st.msgTimer); }
+    st.msgTimer = setTimeout(function () {
+      st.msgTimer = null;
+      if (series === st && box.isConnected) { setSeriesMsg(box, ''); }
+    }, 6000);
   }
 
   function seasonBtn(box, show) {
@@ -460,18 +610,48 @@
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      var api = A.api();
+      var c = api();
       var sid = series.cur;
-      if (!api || !sid || b._busy) { return; }
+      if (!c || !sid || b._busy || b.disabled || series.node !== box) { return; }
+      var uid = c.getCurrentUserId();
+      if (!uid) { return; }
       var want = !b.classList.contains('is-on');
-      var uid = api.getCurrentUserId();
+      if (typeof window.confirm === 'function' && !window.confirm(A.t(want ? 'epSeasonConfirmOn' : 'epSeasonConfirmOff'))) { return; }
       b._busy = true;
-      var p = want ? api.markPlayed(uid, sid, new Date()) : api.markUnplayed(uid, sid);
+      b.disabled = true;
+      b.setAttribute('aria-busy', 'true');
+      setSeriesMsg(box, '');
+      function done() {
+        b._busy = false;
+        b.disabled = false;
+        b.removeAttribute('aria-busy');
+      }
+      var p;
+      try {
+        p = want ? c.markPlayed(uid, sid, new Date()) : c.markUnplayed(uid, sid);
+      } catch (err) {
+        done();
+        flashSeriesMsg(box, A.t('epSeasonError'), series);
+        return;
+      }
       Promise.resolve(p).then(function () {
-        delete series.reqs[sid];
-        showSeason(box, show, sid);
+        var st = series;
+        if (series !== st || st.node !== box) { done(); return; }
+        delete st.reqs[sid];
+        st.seasonFails[sid] = 0;
+        st.failures = 0;
+        if (typeof A.forgetItem === 'function') {
+          A.forgetItem(show.Id);
+          A.forgetItem(sid);
+        }
+        document.dispatchEvent(new CustomEvent('jellyflix:played', { detail: { id: sid, played: want, seriesId: show.Id, wholeSeason: true } }));
+        showSeason(box, show, sid, { page: pageOf(box) });
         afterChange(show);
-      }).catch(function () { /* silent */ }).then(function () { b._busy = false; });
+        done();
+      }, function () {
+        if (series.node === box) { flashSeriesMsg(box, A.t('epSeasonError'), series); }
+        done();
+      });
     });
     return b;
   }
@@ -481,6 +661,8 @@
     row.tabIndex = 0;
     row.setAttribute('role', 'button');
     row.setAttribute('data-id', ep.Id);
+    var epLabelText = ep.IndexNumber != null ? A.t('epLabel', ep.IndexNumber) : A.t('epSpecial');
+    row.setAttribute('aria-label', epLabelText + (ep.Name ? ': ' + ep.Name : ''));
     var ud = ep.UserData || {};
     if (ep.Id === series.nextId) { row.classList.add('is-next'); }
     row.appendChild(A.el('div', 'amb-eps-idx', ep.IndexNumber != null ? String(ep.IndexNumber) : ''));
@@ -535,6 +717,7 @@
     }
     row.addEventListener('click', open);
     row.addEventListener('keydown', function (e) {
+      if (e.target !== row) { return; }
       if (e.key !== 'Enter' && e.key !== ' ') { return; }
       /* A remote cannot aim at the still: on a TV, OK plays the episode. */
       if (A.isTv()) {
@@ -547,130 +730,336 @@
     return row;
   }
 
-  function showSeason(box, show, seasonId) {
-    series.cur = seasonId;
-    var s = series.seasons.filter(function (x) { return x.Id === seasonId; })[0];
+  function removeEpsOn(box) {
+    var p = pageOf(box);
+    if (p) { p.classList.remove('amb-eps-on'); }
+    document.querySelectorAll('.itemDetailPage.amb-eps-on').forEach(function (x) {
+      var b = x.querySelector('.amb-eps');
+      if (!b || b === box || !b.querySelector('.amb-eps-row')) { x.classList.remove('amb-eps-on'); }
+    });
+  }
+
+  function renderListError(box, show, st, seasonId, message) {
+    var list = box.querySelector('.amb-eps-list');
+    if (!list) { return; }
+    list.removeAttribute('aria-busy');
+    list.textContent = '';
+    var err = A.el('div', 'amb-eps-err');
+    err.setAttribute('role', 'alert');
+    err.appendChild(A.el('span', 'amb-eps-err-txt', message || A.t('epLoadFail')));
+    var retry = A.el('button', 'amb-eps-retry focusable');
+    retry.type = 'button';
+    retry.textContent = A.t('epRetry');
+    retry.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (series !== st || st.node !== box) { return; }
+      showSeason(box, show, seasonId, { page: pageOf(box), manual: true });
+    });
+    err.appendChild(retry);
+    list.appendChild(err);
+    removeEpsOn(box);
+  }
+
+  function scheduleSeasonRetry(box, show, st, seasonId) {
+    if (st.listTimer) { clearTimeout(st.listTimer); st.listTimer = null; }
+    var fails = (st.seasonFails[seasonId] || 0) + 1;
+    st.seasonFails[seasonId] = fails;
+    var delay = retryDelay(fails);
+    st.listTimer = setTimeout(function () {
+      st.listTimer = null;
+      if (series !== st || !box.isConnected || st.node !== box || st.cur !== seasonId) { return; }
+      showSeason(box, show, seasonId, { page: pageOf(box) });
+    }, delay);
+  }
+
+  function showSeason(box, show, seasonId, opts) {
+    if (!box || !show || !seasonId) { return; }
+    var st = series;
+    if (st.node !== box) { return; }
+    if (st.listTimer) { clearTimeout(st.listTimer); st.listTimer = null; }
+    st.cur = seasonId;
+    st.seq = (st.seq || 0) + 1;
+    var token = st.seq;
+    var s = (st.seasons || []).filter(function (x) { return x.Id === seasonId; })[0];
     var txt = box.querySelector('.amb-eps-select-txt');
-    if (txt && s) { txt.textContent = s.Name; }
+    if (txt && s) { txt.textContent = s.Name || ''; }
     box.querySelectorAll('.amb-eps-opt').forEach(function (o) {
       var on = o.getAttribute('data-id') === seasonId;
       o.classList.toggle('is-on', on);
       o.setAttribute('aria-selected', String(on));
     });
     var list = box.querySelector('.amb-eps-list');
-    var api = A.api();
-    if (!list || !api) { return; }
+    var c = api();
+    if (!list || !c || !c.getCurrentUserId()) {
+      renderListError(box, show, st, seasonId, A.t('epLoadFail'));
+      scheduleSeasonRetry(box, show, st, seasonId);
+      return;
+    }
+    removeEpsOn(box);
+    list.textContent = '';
     list.setAttribute('aria-busy', 'true');
-    var req = series.reqs[seasonId] || (series.reqs[seasonId] = api.getEpisodes(show.Id, { seasonId: seasonId, userId: api.getCurrentUserId(), fields: EP_FIELDS }));
-    req.then(function (r) {
-      if (series.cur !== seasonId || !list.isConnected) { return; }
-      list.textContent = '';
-      ((r && r.Items) || []).forEach(function (ep) { list.appendChild(epRow(ep, show)); });
+    var uid = c.getCurrentUserId();
+    var req = st.reqs[seasonId];
+    if (!req) {
+      try {
+        req = st.reqs[seasonId] = c.getEpisodes(show.Id, { seasonId: seasonId, userId: uid, fields: EP_FIELDS });
+      } catch (err) {
+        delete st.reqs[seasonId];
+        renderListError(box, show, st, seasonId, A.t('epLoadFail'));
+        scheduleSeasonRetry(box, show, st, seasonId);
+        return;
+      }
+    }
+    Promise.resolve(req).then(function (r) {
+      if (series !== st || st.node !== box || !box.isConnected || st.cur !== seasonId || token !== st.seq) { return; }
+      var items = (r && r.Items) || [];
       list.removeAttribute('aria-busy');
+      list.textContent = '';
+      if (!items.length) {
+        delete st.reqs[seasonId];
+        st.seasonFails[seasonId] = 0;
+        removeEpsOn(box);
+        var empty = A.el('div', 'amb-eps-empty');
+        empty.setAttribute('role', 'status');
+        empty.textContent = A.t('epEmpty');
+        list.appendChild(empty);
+        syncSeasonBtn(box);
+        return;
+      }
+      var frag = document.createDocumentFragment();
+      items.forEach(function (ep) { frag.appendChild(epRow(ep, show)); });
+      list.appendChild(frag);
+      var p = pageOf(box) || page();
+      if (p && box.isConnected) { p.classList.add('amb-eps-on'); }
+      st.seasonFails[seasonId] = 0;
+      st.failures = 0;
       syncSeasonBtn(box);
     }, function () {
-      delete series.reqs[seasonId];
-      list.removeAttribute('aria-busy');
+      if (series !== st || st.node !== box || st.cur !== seasonId || token !== st.seq) { return; }
+      delete st.reqs[seasonId];
+      renderListError(box, show, st, seasonId, A.t('epLoadFail'));
+      syncSeasonBtn(box);
+      scheduleSeasonRetry(box, show, st, seasonId);
     });
   }
 
-  /* Warm-up from the hover preview: seasons, Next Up and the start season's
-     episodes are fetched while the user still looks at the preview, then
-     reused by seriesBlock (kept 60 s, so watched state stays fresh). */
-  var pre = {};
-  function prefetchSeries(show) {
-    var api = A.api();
-    if (!api || !show || show.Type !== 'Series') { return null; }
-    var hit = pre[show.Id];
-    if (hit && Date.now() - hit.at < 60000) { return hit; }
-    var uid = api.getCurrentUserId();
-    hit = pre[show.Id] = { at: Date.now() };
-    hit.seasons = api.getSeasons(show.Id, { userId: uid, fields: 'ChildCount,RecursiveItemCount' });
-    hit.next = nextUp(show);
-    hit.eps = Promise.all([hit.seasons, hit.next]).then(function (res) {
-      var ss = (res[0] && res[0].Items) || [];
-      if (!ss.length) { return null; }
-      var nu = res[1];
-      var first = ss.filter(function (s) { return s.IndexNumber !== 0; })[0] || ss[0];
-      var sid = nu && ss.some(function (s) { return s.Id === nu.SeasonId; }) ? nu.SeasonId : first.Id;
-      return { seasonId: sid, req: api.getEpisodes(show.Id, { seasonId: sid, userId: uid, fields: EP_FIELDS }) };
+  /* Warm-up from the hover preview: only the season list and Next Up.
+     Episodes are resolved when the series page is actually opened. Kept
+     in a bounded LRU, user-scoped, 60 s (watched state stays fresh). */
+  var pre = new Map();
+  function preKey(id) { return userKey() + '|' + id; }
+  function preGet(id) {
+    var key = preKey(id);
+    var hit = pre.get(key);
+    if (!hit) { return null; }
+    if (now() - hit.at >= PREFETCH_TTL) {
+      pre.delete(key);
+      return null;
+    }
+    pre.delete(key);
+    pre.set(key, hit);
+    return hit;
+  }
+  function preSet(id, hit) {
+    var t = now();
+    pre.forEach(function (v, k) {
+      if (!v || t - v.at >= PREFETCH_TTL) { pre.delete(k); }
     });
-    hit.eps.catch(function () { delete pre[show.Id]; });
+    return lruSet(pre, preKey(id), hit, CACHE_MAX);
+  }
+  function invalidatePrefetch(seriesId) {
+    if (!seriesId) { pre.clear(); return; }
+    var prefix = userKey() + '|';
+    pre.delete(prefix + seriesId);
+    pre.forEach(function (hit, key) {
+      if (hit && (hit.seriesId === seriesId || key === prefix + seriesId)) { pre.delete(key); }
+    });
+  }
+  function prefetchSeries(show) {
+    var c = api();
+    if (!c || !show || show.Type !== 'Series' || !show.Id) { return null; }
+    var uid = '';
+    try { uid = c.getCurrentUserId(); } catch (e) { uid = ''; }
+    if (!uid) { return null; }
+    var hit = preGet(show.Id);
+    if (hit) { return hit; }
+    hit = { at: now(), seriesId: show.Id, user: userKey() };
+    preSet(show.Id, hit);
+    function drop() {
+      var cur = pre.get(preKey(show.Id));
+      if (cur === hit) { pre.delete(preKey(show.Id)); }
+    }
+    try {
+      hit.seasons = Promise.resolve(c.getSeasons(show.Id, { userId: uid, fields: 'ChildCount,RecursiveItemCount' }));
+      hit.seasons.catch(drop);
+    } catch (e) {
+      drop();
+      return null;
+    }
+    try {
+      hit.next = Promise.resolve(nextUp(show));
+      hit.next.catch(drop);
+    } catch (e) {
+      hit.next = Promise.resolve(null);
+    }
     return hit;
   }
   A.prefetchSeries = prefetchSeries;
+  function takePrefetch(id) { return preGet(id); }
+
   document.addEventListener('jellyflix:played', function (e) {
-    if (e.detail && e.detail.id) { delete pre[e.detail.id]; }
+    var d = e.detail || {};
+    childrenCache.clear();
+    var id = d.seriesId || null;
+    if (!id && d.id && pre.has(preKey(d.id))) { id = d.id; }
+    if (id) { invalidatePrefetch(id); } else { invalidatePrefetch(null); }
   });
 
-  function takePrefetch(id) {
-    var hit = pre[id];
-    delete pre[id];
-    return hit && Date.now() - hit.at < 60000 ? hit : null;
+  function renderSeriesError(box, show, st, p) {
+    removeEpsOn(box);
+    var list = box.querySelector('.amb-eps-list');
+    if (list) {
+      list.removeAttribute('aria-busy');
+      list.textContent = '';
+      var err = A.el('div', 'amb-eps-err');
+      err.setAttribute('role', 'alert');
+      err.appendChild(A.el('span', 'amb-eps-err-txt', A.t('epLoadFail')));
+      var retry = A.el('button', 'amb-eps-retry focusable');
+      retry.type = 'button';
+      retry.textContent = A.t('epRetry');
+      retry.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (series !== st || st.node !== box) { return; }
+        if (st.listTimer) { clearTimeout(st.listTimer); st.listTimer = null; }
+        loadSeries(box, show, st, pageOf(box) || p, true);
+      });
+      err.appendChild(retry);
+      list.appendChild(err);
+    }
+    st.failures = (st.failures || 0) + 1;
+    var delay = retryDelay(st.failures);
+    if (st.listTimer) { clearTimeout(st.listTimer); }
+    st.listTimer = setTimeout(function () {
+      st.listTimer = null;
+      if (series !== st || st.node !== box || !box.isConnected) { return; }
+      loadSeries(box, show, st, pageOf(box) || p, false);
+    }, delay);
+  }
+
+  function renderSeriesEmpty(box, st) {
+    removeEpsOn(box);
+    var list = box.querySelector('.amb-eps-list');
+    if (!list) { return; }
+    list.removeAttribute('aria-busy');
+    list.textContent = '';
+    var empty = A.el('div', 'amb-eps-empty');
+    empty.setAttribute('role', 'status');
+    empty.textContent = A.t('epEmpty');
+    list.appendChild(empty);
+  }
+
+  function loadSeries(box, show, st, p, manual) {
+    if (series !== st || st.node !== box) { return; }
+    if (st.listTimer) { clearTimeout(st.listTimer); st.listTimer = null; }
+    var c = api();
+    var list = box.querySelector('.amb-eps-list');
+    if (list) {
+      list.setAttribute('aria-busy', 'true');
+      if (manual) { list.textContent = ''; }
+    }
+    if (!c || !c.getCurrentUserId()) {
+      renderSeriesError(box, show, st, p);
+      return;
+    }
+    var uid = c.getCurrentUserId();
+    var warm = takePrefetch(show.Id);
+    function freshSeasons() {
+      try { return Promise.resolve(c.getSeasons(show.Id, { userId: uid, fields: 'ChildCount,RecursiveItemCount' })); }
+      catch (e) { return Promise.reject(e); }
+    }
+    function freshNext() {
+      try { return Promise.resolve(nextUp(show)); }
+      catch (e) { return Promise.resolve(null); }
+    }
+    var seasonsReq = warm && warm.seasons ? Promise.resolve(warm.seasons).catch(freshSeasons) : freshSeasons();
+    var nextReq = warm && warm.next ? Promise.resolve(warm.next).catch(freshNext) : freshNext();
+    Promise.all([seasonsReq, nextReq]).then(function (res) {
+      if (series !== st || st.node !== box || !box.isConnected || st.id !== show.Id) { return; }
+      var seasons = (res[0] && res[0].Items) || [];
+      st.seasons = seasons;
+      if (!seasons.length) {
+        if (list) { list.removeAttribute('aria-busy'); }
+        renderSeriesEmpty(box, st);
+        return;
+      }
+      st.failures = 0;
+      var nu = res[1];
+      st.nextId = nu ? nu.Id : null;
+      if (!st.controlsBuilt) {
+        var head = box.querySelector('.amb-eps-head');
+        if (head) {
+          head.appendChild(buildSelect(box, show));
+          head.appendChild(seasonBtn(box, show));
+        }
+        st.controlsBuilt = true;
+      }
+      var first = seasons.filter(function (s) { return s.IndexNumber !== 0; })[0] || seasons[0];
+      var start = nu && seasons.some(function (s) { return s.Id === nu.SeasonId; }) ? nu.SeasonId : first.Id;
+      showSeason(box, show, start, { page: p });
+    }).catch(function () {
+      if (series !== st || st.node !== box || !box.isConnected) { return; }
+      renderSeriesError(box, show, st, p);
+    });
   }
 
   function seriesBlock(p, show) {
-    var api = A.api();
+    clearSeriesTimers(series);
     var id = show.Id;
     var box = A.el('div', 'verticalSection detailVerticalSection amb-eps');
     box.setAttribute('data-series', id);
-    series = { id: id, node: box, seasons: null, cur: null, nextId: null, reqs: {} };
-    var st = series;
+    var st = freshSeries();
+    st.id = id;
+    st.node = box;
+    st.show = show;
+    series = st;
     var head = A.el('div', 'amb-eps-head');
-    series.show = show;
     head.appendChild(A.el('h2', 'sectionTitle amb-eps-h', A.t('epTitle')));
     head.appendChild(A.el('span', 'amb-eps-total'));
     box.appendChild(head);
     box.appendChild(A.el('div', 'amb-eps-list'));
-    var uid = api.getCurrentUserId();
-    var warm = takePrefetch(id);
-    if (warm) {
-      warm.eps.then(function (e) { if (e && series === st) { st.reqs[e.seasonId] = e.req; } }, function () { /* refetch */ });
-    }
-    Promise.all([
-      warm ? warm.seasons : api.getSeasons(id, { userId: uid, fields: 'ChildCount,RecursiveItemCount' }),
-      warm ? warm.next : nextUp(show),
-      warm ? warm.eps.catch(function () { return null; }) : null
-    ]).then(function (res) {
-      if (series !== st) { return; }
-      st.seasons = (res[0] && res[0].Items) || [];
-      if (!st.seasons.length) { box.remove(); return; }
-      var nu = res[1];
-      st.nextId = nu ? nu.Id : null;
-      head.appendChild(buildSelect(box, show));
-      head.appendChild(seasonBtn(box, show));
-      var first = st.seasons.filter(function (s) { return s.IndexNumber !== 0; })[0] || st.seasons[0];
-      var start = nu && st.seasons.some(function (s) { return s.Id === nu.SeasonId; }) ? nu.SeasonId : first.Id;
-      showSeason(box, show, start);
-      p.classList.add('amb-eps-on');
-    }).catch(function () {
-      box.remove();
-    });
+    loadSeries(box, show, st, p, false);
     return box;
   }
 
   /* The episode the Play button will start: an unfinished one first (as
      "Resume S1:E2" does), else the server's Next Up. */
   function nextUp(show) {
-    var api = A.api();
-    if (!api) { return Promise.resolve(null); }
-    var uid = api.getCurrentUserId();
+    var c = api();
+    if (!c || !show || !show.Id) { return Promise.resolve(null); }
+    var uid = c.getCurrentUserId();
+    if (!uid) { return Promise.resolve(null); }
     var first = function (r) { return (r && r.Items && r.Items[0]) || null; };
-    var resume = api.getResumableItems ? api.getResumableItems(uid, { ParentId: show.Id, IncludeItemTypes: 'Episode', Recursive: true, Limit: 1, Fields: 'SeasonId', EnableImages: false }).then(first, function () { return null; }) : Promise.resolve(null);
+    var resume = c.getResumableItems ? Promise.resolve(c.getResumableItems(uid, { ParentId: show.Id, IncludeItemTypes: 'Episode', Recursive: true, Limit: 1, Fields: 'SeasonId', EnableImages: false })).then(first, function () { return null; }) : Promise.resolve(null);
     return resume.then(function (ep) {
-      if (ep || !api.getNextUpEpisodes) { return ep; }
-      return api.getNextUpEpisodes({ SeriesId: show.Id, UserId: uid, Limit: 1, Fields: 'SeasonId' }).then(first, function () { return null; });
+      if (ep || !c.getNextUpEpisodes) { return ep; }
+      return Promise.resolve(c.getNextUpEpisodes({ SeriesId: show.Id, UserId: uid, Limit: 1, Fields: 'SeasonId' })).then(first, function () { return null; });
     });
   }
 
   /* Back from the player: new Next Up row and fresh progress bars. */
   function refreshSeries(box, show) {
     var st = series;
-    nextUp(show).then(function (nu) {
+    if (!st || st.node !== box) { return; }
+    Promise.resolve(nextUp(show)).then(function (nu) {
       if (series !== st || !box.isConnected) { return; }
       st.nextId = nu ? nu.Id : null;
-      showSeason(box, show, st.cur);
+      showSeason(box, show, st.cur, { page: pageOf(box) });
       reloadSeasons(box, show);
+    }, function () {
+      if (series !== st || !box.isConnected) { return; }
+      showSeason(box, show, st.cur, { page: pageOf(box) });
     });
   }
 
@@ -678,18 +1067,26 @@
     var host = p.querySelector('#childrenCollapsible') || p.querySelector('#childrenContent');
     var sec = host && (host.closest('.verticalSection') || host);
     var box = p.querySelector('.amb-eps');
-    if (box && box.getAttribute('data-series') !== show.Id) { box.remove(); box = null; }
+    if (box && box.getAttribute('data-series') !== show.Id) {
+      if (series.node === box) { clearSeriesTimers(series); }
+      removeEpsOn(box);
+      box.remove();
+      box = null;
+    }
     if (!box) {
       if (!sec || !sec.parentNode) { return; }
-      box = (series.id === show.Id && series.node && series.seasons) ? series.node : seriesBlock(p, show);
+      box = (series.id === show.Id && series.node && series.node.isConnected && p.contains(series.node) && series.seasons)
+        ? series.node
+        : seriesBlock(p, show);
       sec.parentNode.insertBefore(box, sec);
     } else if (series.stale && box === series.node && series.seasons && p.classList.contains('amb-eps-on')) {
       series.stale = false;
       refreshSeries(box, show);
     }
-    /* The block may have moved here from a cached page: hide this page's
-       native sections too, but only once we know there is something to show. */
-    if (box === series.node && series.seasons && series.seasons.length) { p.classList.add('amb-eps-on'); }
+    /* Hide the native sections only once real rows are on screen. */
+    if (box === series.node && box.isConnected && box.querySelector('.amb-eps-list .amb-eps-row')) {
+      p.classList.add('amb-eps-on');
+    }
     if (sec) { sec.classList.add('amb-eps-native'); }
     var nu = p.querySelector('.nextUpSection');
     if (nu) { nu.classList.add('amb-eps-native'); }
@@ -700,15 +1097,57 @@
     if (box && !e.target.closest('.amb-eps-pick')) { closeMenu(box); }
   });
 
+  function freshItemBackoff() {
+    return { key: null, fails: 0, nextAt: 0, timer: null, pending: false };
+  }
+  var itemBackoff = freshItemBackoff();
+  function resetItemBackoff() {
+    if (itemBackoff.timer) { clearTimeout(itemBackoff.timer); }
+    itemBackoff = freshItemBackoff();
+  }
+
   function decorateSeriesPage(p, id) {
-    A.getItem(id).then(function (show) {
+    var key = userKey() + '|' + id;
+    if (itemBackoff.key !== key) {
+      resetItemBackoff();
+      itemBackoff.key = key;
+    }
+    if (itemBackoff.pending || now() < itemBackoff.nextAt) { return; }
+    itemBackoff.pending = true;
+    var b = itemBackoff;
+    var req;
+    try {
+      req = A.getItem(id);
+    } catch (e) {
+      req = Promise.reject(e);
+    }
+    Promise.resolve(req).then(function (show) {
+      if (itemBackoff === b) {
+        b.pending = false;
+        b.fails = 0;
+        b.nextAt = 0;
+      }
       if (!show || show.Type !== 'Series' || A.hashParams().get('id') !== id) { return; }
       placeSeries(p, show);
-    }).catch(function () { /* keep stock */ });
+    }, function () {
+      if (itemBackoff !== b) { return; }
+      b.pending = false;
+      b.fails = (b.fails || 0) + 1;
+      var delay = retryDelay(b.fails);
+      b.nextAt = now() + delay;
+      if (b.timer) { clearTimeout(b.timer); }
+      b.timer = setTimeout(function () {
+        b.timer = null;
+        if (itemBackoff !== b) { return; }
+        if (typeof A.schedule === 'function') { schedule(); } else {
+          try { decorateAll(); } catch (e) { /* silent */ }
+        }
+      }, delay);
+    });
   }
 
   function decorateAll() {
-    if (!A.cfg.EpisodeList && !A.cfg.SpoilerBlur) { return; }
+    if (!A.cfg || (!A.cfg.EpisodeList && !A.cfg.SpoilerBlur)) { return; }
     if (A.route() !== '/details') { return; }
     var p = page();
     if (!p) { return; }
@@ -722,21 +1161,53 @@
     }
   }
 
-  function applyClasses() {
-    root.classList.toggle('amb-episodes', !!A.cfg.EpisodeList);
-    root.classList.toggle('amb-spoiler', !!A.cfg.SpoilerBlur);
-    root.classList.toggle('amb-spoiler-text', !!(A.cfg.SpoilerBlur && A.cfg.SpoilerBlurText));
+  function removeBlocks() {
+    clearSeriesTimers(series);
+    document.querySelectorAll('.itemDetailPage.amb-eps-on').forEach(function (p) { p.classList.remove('amb-eps-on'); });
+    document.querySelectorAll('.amb-eps').forEach(function (n) { n.remove(); });
+    series = freshSeries();
   }
+
+  function applyClasses() {
+    var cfg = A.cfg || {};
+    root.classList.toggle('amb-episodes', !!cfg.EpisodeList);
+    root.classList.toggle('amb-spoiler', !!cfg.SpoilerBlur);
+    root.classList.toggle('amb-spoiler-text', !!(cfg.SpoilerBlur && cfg.SpoilerBlurText));
+  }
+
+  document.addEventListener('jellyflix:user', function () {
+    childrenCache.clear();
+    pre.clear();
+    resetItemBackoff();
+    if (typeof A.forgetItem === 'function') {
+      if (series.id) { A.forgetItem(series.id); }
+      if (series.show && series.show.Id) { A.forgetItem(series.show.Id); }
+    }
+    removeBlocks();
+    applyClasses();
+    schedule();
+  });
+
+  document.addEventListener('jellyflix:config', function () {
+    applyClasses();
+    childrenCache.clear();
+    if (A.cfg && !A.cfg.EpisodeList) {
+      removeBlocks();
+    }
+    schedule();
+  });
 
   A.module('episodes', {
     route: function () {
       applyClasses();
-      /* Force a refresh of watched state after navigation (e.g. back from player). */
-      /* Keep the block (no flash of the native sections while the page
+      /* Force a refresh of watched state after navigation (e.g. back from player).
+         Keep the block (no flash of the native sections while the page
          animates out); mark it stale so it refreshes progress on return. */
+      clearSeriesTimers(series);
+      resetItemBackoff();
       series.reqs = {};
       series.stale = true;
-      Object.keys(cache).forEach(function (k) { if (!cache[k].pending) { cache[k].at = 0; } });
+      childrenCache.clear();
     },
     run: function () {
       applyClasses();

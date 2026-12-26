@@ -19,20 +19,26 @@
             #JellyflixConfigPage .amb-row-item { display: flex; align-items: center; gap: .8em; padding: .5em .7em; margin: 0 0 .4em; border-radius: 6px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
             #JellyflixConfigPage .amb-row-toggle { width: 2.2em; flex: none; display: flex; justify-content: center; }
             #JellyflixConfigPage .amb-row-toggle .emby-checkbox-label { margin: 0; padding-left: 1.8em; min-height: 1.8em; }
-            #JellyflixConfigPage .amb-row-always { opacity: .5; }
-            #JellyflixConfigPage .amb-row-text { flex: 1; display: flex; flex-direction: column; }
+            #JellyflixConfigPage .amb-row-text { flex: 1; display: flex; flex-direction: column; cursor: pointer; }
             #JellyflixConfigPage .amb-row-text small { opacity: .65; }
             #JellyflixConfigPage .amb-row-item button { background: none; border: 0; color: inherit; cursor: pointer; padding: .2em; border-radius: 50%; }
             #JellyflixConfigPage .amb-row-item button:hover { background: rgba(255,255,255,.12); }
             #JellyflixConfigPage .amb-row-item:first-child .amb-row-up, #JellyflixConfigPage .amb-row-item:last-child .amb-row-down { visibility: hidden; }
-            #JellyflixConfigPage .amb-cfg-save { position: sticky; bottom: 0; padding: .8em 0; background: inherit; z-index: 2; }
+            #JellyflixConfigPage .amb-cfg-save { position: sticky; bottom: 0; padding: .8em 0; background: var(--theme-body-background, #101010); border-top: 1px solid rgba(255,255,255,.1); box-shadow: 0 -4px 14px rgba(0,0,0,.35); z-index: 2; }
+            #JellyflixConfigPage .amb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+            #JellyflixConfigPage .amb-cfg-error { color: #ff8a8a; background: rgba(255,60,60,.12); border: 1px solid rgba(255,60,60,.45); border-radius: 6px; padding: .6em .9em; margin: .6em 0; }
+            #JellyflixConfigPage .amb-cfg-field-error { color: #ff8a8a; margin-top: .25em; }
+            #JellyflixConfigPage .amb-cfg-tmdb { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin: 1.2em 0 .4em; padding: .8em 1em; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+            #JellyflixConfigPage .amb-cfg-tmdb svg { height: 1.8em; width: auto; display: block; flex: none; }
+            #JellyflixConfigPage .amb-cfg-tmdb a { color: inherit; text-decoration: underline; }
         </style>
         <div data-role="content">
             <div class="content-primary">
-                <form id="JellyflixConfigForm">
+                <form id="JellyflixConfigForm" novalidate>
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Jellyflix</h2>
-                        <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung and LG TV apps: add <code>@import url("https://your-server/Jellyflix/tv.css");</code> to Dashboard &gt; General &gt; Custom CSS.</p>
+                        <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung Tizen and TV apps that cannot inject the script: add <code>@import url("https://your-server/Jellyflix/tv.css");</code> to Dashboard &gt; General &gt; Custom CSS. LG webOS loads the script through Jellyfin web injection and needs nothing extra.</p>
+                        <div id="JellyflixConfigError" class="amb-cfg-error" role="alert" hidden></div>
                     </div>
 
                     <div class="amb-cfg-tabs" role="tablist">
@@ -52,8 +58,9 @@
                             <div class="fieldDescription">Text shown top left and on the sign-in page. Empty uses the server name.</div>
                         </div>
                         <div class="inputContainer">
-                            <input id="BrandLogoUrl" name="BrandLogoUrl" type="url" is="emby-input" maxlength="300" label="Brand logo URL" />
+                            <input id="BrandLogoUrl" name="BrandLogoUrl" type="text" is="emby-input" maxlength="300" label="Brand logo URL" />
                             <div class="fieldDescription">Optional image (https://... or /path) shown instead of the brand name. Empty keeps the text.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="BrandLogoUrlError" role="alert" hidden></div>
                         </div>
                         <div class="inputContainer">
                             <input id="BrandLogoSize" name="BrandLogoSize" type="number" is="emby-input" min="20" max="100" label="Logo height (px)" />
@@ -103,7 +110,7 @@
                                 <input id="HeroTrailers" name="HeroTrailers" type="checkbox" is="emby-checkbox" />
                                 <span>Play trailers in the billboard</span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">Muted YouTube trailer (youtube-nocookie.com), desktop only, never with reduced motion.</div>
+                            <div class="fieldDescription checkboxFieldDescription">Muted YouTube trailer (youtube-nocookie.com), desktop only, never with reduced motion. Off by default: enabling it connects visitors' browsers to YouTube.</div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -151,69 +158,81 @@
                         <div class="fieldDescription" style="margin-bottom:.8em">Tick the rows to show and use the arrows to set their order on the home page.</div>
                         <ul id="RowOrder" class="amb-row-list">
                             <li class="amb-row-item" data-key="continue">
-                                <span class="amb-row-toggle"><span class="amb-row-always">&#10003;</span></span>
-                                <span class="amb-row-text"><b>Continue Watching</b><small>Titles in progress.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowContinue" name="RowContinue" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Continue Watching row</span></label></span>
+                                <label class="amb-row-text" for="RowContinue"><b>Continue Watching</b><small>Titles in progress.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="latest">
-                                <span class="amb-row-toggle"><span class="amb-row-always">&#10003;</span></span>
-                                <span class="amb-row-text"><b>New Movies / New TV Shows</b><small>Recently added, one row per library.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowLatest" name="RowLatest" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show New Movies and New TV Shows rows</span></label></span>
+                                <label class="amb-row-text" for="RowLatest"><b>New Movies / New TV Shows</b><small>Recently added, one row per library.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="top10">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="ShowTop10" name="ShowTop10" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>Top 10</b><small>Source below.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="ShowTop10" name="ShowTop10" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Top 10 row</span></label></span>
+                                <label class="amb-row-text" for="ShowTop10"><b>Top 10</b><small>Source below.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="seasonal">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowSeasonal" name="RowSeasonal" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>Seasonal row</b><small>Halloween, Christmas, Valentine's Day, Easter, summer (from tags).</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowSeasonal" name="RowSeasonal" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show seasonal row</span></label></span>
+                                <label class="amb-row-text" for="RowSeasonal"><b>Seasonal row</b><small>Halloween, Christmas, Valentine's Day, Easter, summer (from tags).</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="mylist">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowMyList" name="RowMyList" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>My List</b><small>Favorites.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowMyList" name="RowMyList" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show My List row</span></label></span>
+                                <label class="amb-row-text" for="RowMyList"><b>My List</b><small>Favorites.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="because">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouWatched" name="RowBecauseYouWatched" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>Because You Watched</b><small>Similar to the last title played.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouWatched" name="RowBecauseYouWatched" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Because You Watched row</span></label></span>
+                                <label class="amb-row-text" for="RowBecauseYouWatched"><b>Because You Watched</b><small>Similar to the last title played.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="liked">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouLiked" name="RowBecauseYouLiked" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>Because You Liked</b><small>Similar to a title with a thumbs up.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouLiked" name="RowBecauseYouLiked" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Because You Liked row</span></label></span>
+                                <label class="amb-row-text" for="RowBecauseYouLiked"><b>Because You Liked</b><small>Similar to a title with a thumbs up.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="neweps">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowNewEpisodes" name="RowNewEpisodes" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>New Episodes</b><small>Unwatched recent episodes.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowNewEpisodes" name="RowNewEpisodes" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show New Episodes row</span></label></span>
+                                <label class="amb-row-text" for="RowNewEpisodes"><b>New Episodes</b><small>Unwatched recent episodes.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="featured">
-                                <span class="amb-row-toggle"><span class="amb-row-always">&#10003;</span></span>
-                                <span class="amb-row-text"><b>Hand-picked row</b><small>Shown when the tag below is set.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowFeatured" name="RowFeatured" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Hand-picked row</span></label></span>
+                                <label class="amb-row-text" for="RowFeatured"><b>Hand-picked row</b><small>Shown when the tag below is set.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="genres">
-                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowGenres" name="RowGenres" type="checkbox" is="emby-checkbox" /><span></span></label></span>
-                                <span class="amb-row-text"><b>Genre rows</b><small>One row per popular genre.</small></span>
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowGenres" name="RowGenres" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show genre rows</span></label></span>
+                                <label class="amb-row-text" for="RowGenres"><b>Genre rows</b><small>One row per popular genre.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                         </ul>
                         <div class="selectContainer">
                             <select is="emby-select" id="Top10Source" name="Top10Source" label="Top 10 source"><option value="Trending">Trending this week (TMDb)</option><option value="Local">Most played on this server</option></select>
-                            <div class="fieldDescription">Trending: this week's most popular movies and shows on TMDb that are in your library, refreshed every 6 hours, topped up with the most played titles. Uses Jellyfin's built-in TMDb access, nothing to configure.</div>
+                            <div class="fieldDescription">Trending: this week's most popular movies and shows on TMDb that are in your library, refreshed every 6 hours, topped up with the most played titles. Needs a TMDb API key below; without one it falls back to Local. Local: most played titles on this server; works without a key.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input id="TmdbApiKey" name="TmdbApiKey" type="password" is="emby-input" maxlength="32" label="TMDb API key" autocomplete="off" spellcheck="false" />
+                            <div class="fieldDescription">Optional. A free TMDb API key (32 hex characters) enables the Trending Top 10 source. Get one at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>. Empty turns Trending off: the Top 10 falls back to the most played titles on this server (Local), which needs no key.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="TmdbApiKeyError" role="alert" hidden></div>
+                        </div>
+                        <div class="amb-cfg-tmdb">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273.42 35.52" role="img" aria-label="TMDb logo"><defs><linearGradient id="jf-tmdb-gradient" y1="17.76" x2="273.42" y2="17.76" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#90cea1"/><stop offset="0.56" stop-color="#3cbec9"/><stop offset="1" stop-color="#00b3e5"/></linearGradient></defs><g><path fill="url(#jf-tmdb-gradient)" d="M191.85,35.37h63.9A17.67,17.67,0,0,0,273.42,17.7h0A17.67,17.67,0,0,0,255.75,0h-63.9A17.67,17.67,0,0,0,174.18,17.7h0A17.67,17.67,0,0,0,191.85,35.37ZM10.1,35.42h7.8V6.92H28V0H0v6.9H10.1Zm28.1,0H46V8.25h.1L55.05,35.4h6L70.3,8.25h.1V35.4h7.8V0H66.45l-8.2,23.1h-.1L50,0H38.2ZM89.14.12h11.7a33.56,33.56,0,0,1,8.08,1,18.52,18.52,0,0,1,6.67,3.08,15.09,15.09,0,0,1,4.53,5.52,18.5,18.5,0,0,1,1.67,8.25,16.91,16.91,0,0,1-1.62,7.58,16.3,16.3,0,0,1-4.38,5.5,19.24,19.24,0,0,1-6.35,3.37,24.53,24.53,0,0,1-7.55,1.15H89.14Zm7.8,28.2h4a21.66,21.66,0,0,0,5-.55A10.58,10.58,0,0,0,110,26a8.73,8.73,0,0,0,2.68-3.35,11.9,11.9,0,0,0,1-5.08,9.87,9.87,0,0,0-1-4.52,9.17,9.17,0,0,0-2.63-3.18A11.61,11.61,0,0,0,106.22,8a17.06,17.06,0,0,0-4.68-.63h-4.6ZM133.09.12h13.2a32.87,32.87,0,0,1,4.63.33,12.66,12.66,0,0,1,4.17,1.3,7.94,7.94,0,0,1,3,2.72,8.34,8.34,0,0,1,1.15,4.65,7.48,7.48,0,0,1-1.67,5,9.13,9.13,0,0,1-4.43,2.82V17a10.28,10.28,0,0,1,3.18,1,8.51,8.51,0,0,1,2.45,1.85,7.79,7.79,0,0,1,1.57,2.62,9.16,9.16,0,0,1,.55,3.2,8.52,8.52,0,0,1-1.2,4.68,9.32,9.32,0,0,1-3.1,3A13.38,13.38,0,0,1,152.32,35a22.5,22.5,0,0,1-4.73.5h-14.5Zm7.8,14.15h5.65a7.65,7.65,0,0,0,1.78-.2,4.78,4.78,0,0,0,1.57-.65,3.43,3.43,0,0,0,1.13-1.2,3.63,3.63,0,0,0,.42-1.8A3.3,3.3,0,0,0,151,8.6a3.42,3.42,0,0,0-1.23-1.13A6.07,6.07,0,0,0,148,6.9a9.9,9.9,0,0,0-1.85-.18h-5.3Zm0,14.65h7a8.27,8.27,0,0,0,1.83-.2,4.67,4.67,0,0,0,1.67-.7,3.93,3.93,0,0,0,1.23-1.3,3.8,3.8,0,0,0,.47-1.95,3.16,3.16,0,0,0-.62-2,4,4,0,0,0-1.58-1.18,8.23,8.23,0,0,0-2-.55,15.12,15.12,0,0,0-2.05-.15h-5.9Z"/></g></svg>
+                            <div>
+                                <div>This product uses the TMDb API but is not endorsed or certified by TMDb.</div>
+                                <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">themoviedb.org</a>
+                            </div>
                         </div>
                         <div class="inputContainer">
                             <input id="GenreRowCount" name="GenreRowCount" type="number" is="emby-input" min="1" max="8" label="Number of genre rows" />
@@ -283,12 +302,17 @@
                     <div class="verticalSection amb-cfg-section" data-tab="signin">
                         <h3 class="sectionTitle">Sign-in</h3>
                         <div class="selectContainer">
-                            <select is="emby-select" id="LoginBackground" name="LoginBackground" label="Background"><option value="Jellyfin">Jellyfin default (Dashboard, Branding, splash screen)</option><option value="PosterWall">Poster wall from the libraries</option><option value="Plain">Plain</option></select>
-                            <div class="fieldDescription">The poster wall shows random posters to visitors who are not signed in (ratings above 13 are skipped). Off by default.</div>
+                            <select is="emby-select" id="LoginBackground" name="LoginBackground" label="Background"><option value="Jellyfin">Jellyfin default (Dashboard, Branding, splash screen)</option><option value="PosterWall">Poster wall from selected libraries</option><option value="Plain">Plain</option></select>
+                            <div class="fieldDescription">The poster wall shows random posters to visitors who are not signed in. Only movies and series from the libraries listed below, rated 13 or under, with a poster are used; unrated titles are skipped. Never list private or admin-only libraries. Off by default.</div>
                         </div>
                         <div class="inputContainer">
-                            <input id="ForgotPasswordUrl" name="ForgotPasswordUrl" type="url" is="emby-input" maxlength="300" label="Forgot password link" />
-                            <div class="fieldDescription">Optional https:// page (for example an LDAP self-service portal). Empty keeps Jellyfin&#x27;s own reset flow.</div>
+                            <input id="PosterWallLibraryIds" name="PosterWallLibraryIds" type="text" is="emby-input" maxlength="2000" label="Poster wall libraries" />
+                            <div class="fieldDescription">Comma-separated IDs of the top-level libraries whose posters may appear on the sign-in wall (find a library ID in Dashboard &gt; Libraries). Empty shows no posters (safe default). Unrated titles are skipped; ratings above 13 are filtered out.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <input id="ForgotPasswordUrl" name="ForgotPasswordUrl" type="text" is="emby-input" maxlength="300" label="Forgot password link" />
+                            <div class="fieldDescription">Optional http(s):// page (for example an LDAP self-service portal). Empty keeps Jellyfin&#x27;s own reset flow.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="ForgotPasswordUrlError" role="alert" hidden></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -335,26 +359,138 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowGenres", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
-                texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl"],
+                texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio"]
             };
 
             (function () {
+                'use strict';
+
                 var page = document.querySelector('#JellyflixConfigPage');
-                function show(key) {
-                    page.querySelectorAll('.amb-cfg-tab').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-tab') === key); b.setAttribute('aria-selected', b.getAttribute('data-tab') === key); });
-                    page.querySelectorAll('.amb-cfg-section[data-tab]').forEach(function (sec) { sec.classList.toggle('is-active', sec.getAttribute('data-tab') === key); });
-                    try { sessionStorage.setItem('jellyflix-cfg-tab', key); } catch (e) { /* private mode */ }
+                var form = document.querySelector('#JellyflixConfigForm');
+                var formError = page.querySelector('#JellyflixConfigError');
+
+                function byId(root, id) {
+                    return root.querySelector('#' + id);
                 }
-                page.querySelector('.amb-cfg-tabs').addEventListener('click', function (e) {
-                    var b = e.target.closest('.amb-cfg-tab');
-                    if (b) { show(b.getAttribute('data-tab')); }
-                });
-                page.querySelector('#RowOrder').addEventListener('click', function (e) {
+
+                function escapeSelector(value) {
+                    if (window.CSS && typeof window.CSS.escape === 'function') {
+                        return window.CSS.escape(String(value));
+                    }
+                    return String(value).replace(/["\\]/g, '\\$&');
+                }
+
+                function setLoading(show) {
+                    try {
+                        if (show) {
+                            Dashboard.showLoadingMsg();
+                        } else {
+                            Dashboard.hideLoadingMsg();
+                        }
+                    } catch (e) {
+                        /* dashboard not available */
+                    }
+                }
+
+                function showFormError(message) {
+                    if (!formError) {
+                        return;
+                    }
+                    formError.textContent = message;
+                    formError.hidden = false;
+                }
+
+                function clearFormError() {
+                    if (!formError) {
+                        return;
+                    }
+                    formError.textContent = '';
+                    formError.hidden = true;
+                }
+
+                function setFieldError(key, message) {
+                    var el = page.querySelector('#' + key + 'Error');
+                    if (!el) {
+                        return;
+                    }
+                    el.textContent = message || '';
+                    el.hidden = !message;
+                }
+
+                function clearFieldErrors() {
+                    ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].forEach(function (k) {
+                        setFieldError(k, '');
+                    });
+                }
+
+                function isHttpUrl(value) {
+                    if (!/^https?:\/\/[^\s]+$/i.test(value)) {
+                        return false;
+                    }
+                    try {
+                        var u = new URL(value);
+                        return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname;
+                    } catch (e) {
+                        return false;
+                    }
+                }
+
+                function isBrandLogoUrl(value) {
+                    if (value === '') {
+                        return true;
+                    }
+                    if (value.length > 300) {
+                        return false;
+                    }
+                    if (/^\/[^\/\s]/.test(value) && !/[\\\s\u0000-\u001f]/.test(value)) {
+                        return true;
+                    }
+                    return isHttpUrl(value);
+                }
+
+                function isForgotPasswordUrl(value) {
+                    return value === '' || (value.length <= 300 && isHttpUrl(value));
+                }
+
+                function isTmdbKey(value) {
+                    return value === '' || /^[0-9a-fA-F]{32}$/.test(value);
+                }
+
+                function showTab(key) {
+                    page.querySelectorAll('.amb-cfg-tab').forEach(function (b) {
+                        var active = b.getAttribute('data-tab') === key;
+                        b.classList.toggle('is-active', active);
+                        b.setAttribute('aria-selected', active ? 'true' : 'false');
+                    });
+                    page.querySelectorAll('.amb-cfg-section[data-tab]').forEach(function (sec) {
+                        sec.classList.toggle('is-active', sec.getAttribute('data-tab') === key);
+                    });
+                    try {
+                        sessionStorage.setItem('jellyflix-cfg-tab', key);
+                    } catch (e) {
+                        /* private mode */
+                    }
+                }
+
+                var tabs = page.querySelector('.amb-cfg-tabs');
+                if (tabs) {
+                    tabs.addEventListener('click', function (e) {
+                        var b = e.target.closest('.amb-cfg-tab');
+                        if (b) {
+                            showTab(b.getAttribute('data-tab'));
+                        }
+                    });
+                }
+
+                var rowList = page.querySelector('#RowOrder');
+                rowList.addEventListener('click', function (e) {
                     var b = e.target.closest('.amb-row-up, .amb-row-down');
-                    if (!b) { return; }
+                    if (!b) {
+                        return;
+                    }
                     e.preventDefault();
                     var li = b.closest('.amb-row-item');
                     if (b.classList.contains('amb-row-up') && li.previousElementSibling) {
@@ -363,61 +499,165 @@
                         li.parentNode.insertBefore(li.nextElementSibling, li);
                     }
                 });
+
+                ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].forEach(function (key) {
+                    var input = byId(form, key);
+                    if (input) {
+                        input.addEventListener('input', function () {
+                            setFieldError(key, '');
+                        });
+                    }
+                });
+
                 var first = 'brand';
-                try { first = sessionStorage.getItem('jellyflix-cfg-tab') || 'brand'; } catch (e) { /* private mode */ }
-                show(page.querySelector('.amb-cfg-tab[data-tab="' + first + '"]') ? first : 'brand');
-            })();
+                try {
+                    first = sessionStorage.getItem('jellyflix-cfg-tab') || 'brand';
+                } catch (e) {
+                    /* private mode */
+                }
+                if (!page.querySelector('.amb-cfg-tab[data-tab="' + escapeSelector(first) + '"]')) {
+                    first = 'brand';
+                }
+                showTab(first);
 
-            document.querySelector('#JellyflixConfigPage').addEventListener('pageshow', function () {
-                var page = this;
-                Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
-                    JellyflixConfig.bools.forEach(function (k) {
-                        page.querySelector('#' + k).checked = !!config[k];
-                    });
-                    JellyflixConfig.ints.concat(JellyflixConfig.texts, JellyflixConfig.selects).forEach(function (k) {
-                        page.querySelector('#' + k).value = config[k] == null ? '' : config[k];
-                    });
-                    page.querySelector('#AccentColor').value = /^#[0-9a-f]{6}$/i.test(config.AccentColor) ? config.AccentColor : '#e50914';
-                    var list = page.querySelector('#RowOrder');
-                    var saved = String(config.RowOrder || '');
-                    if (saved && saved.indexOf('liked') < 0) { saved = saved.replace('because', 'because,liked'); }
-                    saved.split(',').reverse().forEach(function (k) {
-                        var li = list.querySelector('[data-key="' + k.trim() + '"]');
-                        if (li) { list.insertBefore(li, list.firstChild); }
-                    });
-                    Dashboard.hideLoadingMsg();
-                });
-            });
-
-            document.querySelector('#JellyflixConfigForm').addEventListener('submit', function (e) {
-                e.preventDefault();
-                var form = this;
-                Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
-                    JellyflixConfig.bools.forEach(function (k) {
-                        config[k] = form.querySelector('#' + k).checked;
-                    });
-                    JellyflixConfig.ints.forEach(function (k) {
-                        var input = form.querySelector('#' + k);
-                        var v = parseInt(input.value, 10);
-                        if (!isNaN(v)) {
-                            config[k] = Math.max(+input.min, Math.min(+input.max, v));
+                page.addEventListener('pageshow', function () {
+                    clearFormError();
+                    clearFieldErrors();
+                    setLoading(true);
+                    var finish = function () {
+                        setLoading(false);
+                    };
+                    ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
+                        JellyflixConfig.bools.forEach(function (k) {
+                            var input = byId(form, k);
+                            if (input) {
+                                input.checked = !!config[k];
+                            }
+                        });
+                        JellyflixConfig.ints.concat(JellyflixConfig.texts, JellyflixConfig.selects).forEach(function (k) {
+                            var input = byId(form, k);
+                            if (input) {
+                                input.value = config[k] == null ? '' : config[k];
+                            }
+                        });
+                        var accent = byId(form, 'AccentColor');
+                        if (accent) {
+                            accent.value = /^#[0-9a-f]{6}$/i.test(config.AccentColor) ? config.AccentColor : '#e50914';
                         }
-                    });
-                    JellyflixConfig.texts.concat(JellyflixConfig.selects).forEach(function (k) {
-                        config[k] = form.querySelector('#' + k).value.trim();
-                    });
-                    config.AccentColor = form.querySelector('#AccentColor').value;
-                    config.RowOrder = Array.prototype.map.call(form.querySelectorAll('#RowOrder > [data-key]'), function (li) {
-                        return li.getAttribute('data-key');
-                    }).join(',');
-                    ApiClient.updatePluginConfiguration(JellyflixConfig.pluginUniqueId, config).then(function (result) {
-                        Dashboard.processPluginConfigurationUpdateResult(result);
-                    });
+                        var list = byId(form, 'RowOrder');
+                        var saved = String(config.RowOrder || '');
+                        if (saved && saved.indexOf('liked') < 0) {
+                            saved = saved.replace('because', 'because,liked');
+                        }
+                        saved.split(',').reverse().forEach(function (k) {
+                            var key = k.trim();
+                            if (!key) {
+                                return;
+                            }
+                            var li = list.querySelector('[data-key="' + escapeSelector(key) + '"]');
+                            if (li) {
+                                list.insertBefore(li, list.firstChild);
+                            }
+                        });
+                    }, function () {
+                        showFormError('Could not load the Jellyflix settings. Check your connection and reload the page.');
+                    }).then(finish, finish);
                 });
-                return false;
-            });
+
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    clearFormError();
+                    clearFieldErrors();
+
+                    var brandLogo = byId(form, 'BrandLogoUrl').value.trim();
+                    var forgotPassword = byId(form, 'ForgotPasswordUrl').value.trim();
+                    var tmdbKey = byId(form, 'TmdbApiKey').value.trim();
+                    var invalid = false;
+                    if (!isBrandLogoUrl(brandLogo)) {
+                        setFieldError('BrandLogoUrl', 'Enter an http(s):// URL or a server-relative /path, or leave empty.');
+                        invalid = true;
+                    }
+                    if (!isForgotPasswordUrl(forgotPassword)) {
+                        setFieldError('ForgotPasswordUrl', 'Enter an http(s):// URL, or leave empty.');
+                        invalid = true;
+                    }
+                    if (!isTmdbKey(tmdbKey)) {
+                        setFieldError('TmdbApiKey', 'A TMDb API key is exactly 32 hexadecimal characters, or leave empty.');
+                        invalid = true;
+                    }
+                    if (invalid) {
+                        showFormError('Please fix the highlighted fields before saving.');
+                        var firstError = page.querySelector('.amb-cfg-field-error:not([hidden])');
+                        if (firstError && firstError.id) {
+                            var input = byId(form, firstError.id.replace(/Error$/, ''));
+                            if (input && input.focus) {
+                                input.focus();
+                            }
+                        }
+                        return false;
+                    }
+
+                    setLoading(true);
+                    var finish = function () {
+                        setLoading(false);
+                    };
+                    ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
+                        JellyflixConfig.bools.forEach(function (k) {
+                            var input = byId(form, k);
+                            if (input) {
+                                config[k] = input.checked;
+                            }
+                        });
+                        JellyflixConfig.ints.forEach(function (k) {
+                            var input = byId(form, k);
+                            if (!input) {
+                                return;
+                            }
+                            var v = parseInt(input.value, 10);
+                            if (!isNaN(v)) {
+                                config[k] = Math.max(+input.min, Math.min(+input.max, v));
+                            }
+                        });
+                        JellyflixConfig.texts.forEach(function (k) {
+                            var input = byId(form, k);
+                            if (input) {
+                                config[k] = input.value.trim();
+                            }
+                        });
+                        JellyflixConfig.selects.forEach(function (k) {
+                            var input = byId(form, k);
+                            if (input) {
+                                config[k] = input.value;
+                            }
+                        });
+                        var accent = byId(form, 'AccentColor');
+                        if (accent) {
+                            config.AccentColor = accent.value;
+                        }
+                        config.RowOrder = Array.prototype.map.call(form.querySelectorAll('#RowOrder > [data-key]'), function (li) {
+                            return li.getAttribute('data-key');
+                        }).join(',');
+                        return ApiClient.updatePluginConfiguration(JellyflixConfig.pluginUniqueId, config);
+                    }).then(function (result) {
+                        if (window.Dashboard && Dashboard.processPluginConfigurationUpdateResult) {
+                            try {
+                                Dashboard.processPluginConfigurationUpdateResult(result);
+                            } catch (err) {
+                                if (window.console && console.error) {
+                                    console.error(err);
+                                }
+                            }
+                        }
+                    }).then(finish, function (err) {
+                        showFormError('Could not save the Jellyflix settings. Check your connection and try again.');
+                        if (window.console && console.error) {
+                            console.error(err);
+                        }
+                        finish();
+                    });
+                    return false;
+                });
+            })();
         </script>
     </div>
 </body>

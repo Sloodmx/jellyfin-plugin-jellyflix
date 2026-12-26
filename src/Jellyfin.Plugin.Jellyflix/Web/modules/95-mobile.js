@@ -52,10 +52,11 @@
     var quick = Date.now() - start.at < 700;
     start = null;
     if (dx >= MIN_DX && dy < dx * 0.6 && quick) {
-      if (history.length > 1) {
-        history.back();
+      if (typeof A.back === 'function') {
+        A.back();
       } else {
-        location.hash = '#/home';
+        // Never step out of Jellyfin to an external referrer.
+        window.location.replace('#/home');
       }
     }
   }, { passive: true });

@@ -1,20 +1,17 @@
 using System;
 using System.IO;
-using System.Linq;
-using System.Text;
 
 namespace Jellyfin.Plugin.Jellyflix;
 
 /// <summary>
-/// Access to the embedded web assets. jellyflix.js and jellyflix.css are served
-/// as the core file followed by every feature module under Web/modules, in
-/// name order, so a module can never load before the core it depends on.
+/// Access to the embedded web assets. <c>jellyflix.js</c>, <c>jellyflix.css</c>
+/// and <c>tv.css</c> are produced at build time by <c>scripts/build-web.mjs</c>
+/// from the explicit manifest in <c>scripts/web-assets.json</c> and embedded
+/// under Web/ together with the Inter font.
 /// </summary>
 internal static class WebAssets
 {
     private const string Prefix = "Jellyfin.Plugin.Jellyflix.Web.";
-    private static readonly Lazy<byte[]> _js = new(() => Bundle("jellyflix.js", ".js"));
-    private static readonly Lazy<byte[]> _css = new(() => Bundle("jellyflix.css", ".css"));
 
     /// <summary>
     /// Opens an embedded web asset.
@@ -23,42 +20,20 @@ internal static class WebAssets
     /// <returns>The stream, or null when missing.</returns>
     public static Stream? Open(string fileName)
     {
-        if (string.Equals(fileName, "jellyflix.js", StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(fileName))
         {
-            return new MemoryStream(_js.Value, false);
+            return null;
         }
 
-        if (string.Equals(fileName, "jellyflix.css", StringComparison.Ordinal))
+        // Callers address assets by flat name (for example fonts.InterVariable.woff2).
+        // Reject path traversal, but dots inside names are expected.
+        if (fileName.IndexOf('/') >= 0
+            || fileName.IndexOf('\\') >= 0
+            || fileName.Contains("..", StringComparison.Ordinal))
         {
-            return new MemoryStream(_css.Value, false);
+            return null;
         }
 
         return typeof(WebAssets).Assembly.GetManifestResourceStream(Prefix + fileName);
-    }
-
-    private static byte[] Bundle(string core, string extension)
-    {
-        var asm = typeof(WebAssets).Assembly;
-        var names = asm.GetManifestResourceNames()
-            .Where(n => n.StartsWith(Prefix + "modules.", StringComparison.Ordinal)
-                && n.EndsWith(extension, StringComparison.Ordinal))
-            .OrderBy(n => n, StringComparer.Ordinal)
-            .Prepend(Prefix + core);
-
-        var sb = new StringBuilder();
-        foreach (var name in names)
-        {
-            using var s = asm.GetManifestResourceStream(name);
-            if (s is null)
-            {
-                continue;
-            }
-
-            using var reader = new StreamReader(s, Encoding.UTF8);
-            sb.Append("\n/* ").Append(name.AsSpan(Prefix.Length)).Append(" */\n");
-            sb.Append(reader.ReadToEnd());
-        }
-
-        return Encoding.UTF8.GetBytes(sb.ToString());
     }
 }

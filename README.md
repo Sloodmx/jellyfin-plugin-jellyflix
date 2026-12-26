@@ -1,98 +1,113 @@
 # Jellyflix
 
-**A Netflix-style skin for the Jellyfin web client, shipped as a server plugin.** Install it once on the server and every browser, plus the official apps that load the web client from the server, gets the new look. Nothing to install on the clients, nothing written to disk: disable the plugin and the stock interface is back at the next page load.
+**English** | [Français](README.fr.md)
 
-![Home](assets/home.png)
+**A Netflix-style skin for the Jellyfin web client, shipped as a server plugin.** Install it once on the server and every browser, plus the official apps that load the web client from the server, gets the new look. Nothing to install on the clients; disable the plugin and the stock interface is back at the next page load. The only file the plugin writes is a small per-user preferences file in its own data folder.
+
+Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin project.
+
+![Home](assets/screens/home.webp)
 
 | Hover preview | Top 10 |
 |---|---|
-| ![Hover preview](assets/preview.png) | ![Top 10](assets/top10.png) |
+| ![Hover preview](assets/screens/preview.webp) | ![Top 10](assets/screens/top10.webp) |
 
 | Details | My List |
 |---|---|
-| ![Details](assets/details.png) | ![My List](assets/mylist.png) |
+| ![Details](assets/screens/details.webp) | ![My List](assets/screens/mylist.webp) |
 
 | Library | Sign-in |
 |---|---|
-| ![Library](assets/library.png) | ![Sign-in](assets/login.png) |
+| ![Library](assets/screens/library.webp) | ![Sign-in](assets/screens/login.webp) |
 
 | Player (paused) | Phone |
 |---|---|
-| ![Player paused](assets/player.png) | ![Phone](assets/phone.png) |
+| ![Player paused](assets/screens/player.webp) | ![Phone](assets/screens/phone.webp) |
 
 | Settings |
 |---|
-| ![Settings](assets/settings.png) |
+| ![Settings](assets/screens/settings.webp) |
 
 ## Features
 
 ### Look and navigation
-- Netflix layout: top navigation bar (bottom tab bar on phones), dark palette, one accent color (Netflix red by default), bundled Inter font.
+- Netflix layout: top navigation bar (bottom tab bar on phones), dark palette, one accent colour (Netflix red `#e50914` by default) applied across the whole skin, bundled Inter font.
 - Navigation order: Movies, TV Shows, My List, then any tab added by the Custom Tabs plugin. Collections are left out.
 - Branding: your own name or logo in the top-left corner and on the sign-in page.
 - Back button in the top bar, edge swipe to go back on phones, logo as the home button.
 - Header search that keeps the focus while you type.
 
 ### Home
-- Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones).
-- Full-width poster rows: Continue Watching, New Movies, New TV Shows, Top 10, seasonal row, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Tick and order them in the settings.
+- Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones). The billboard honours reduced motion: with `prefers-reduced-motion` it does not auto-advance or autoplay trailers, and playback is under manual pause/play control.
+- Full-width poster rows: Continue Watching, New Movies / New TV Shows, Top 10, seasonal row, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Every row - including Continue Watching, New Movies / New TV Shows and the hand-picked row - can be ticked on or off and reordered in the settings.
 - **Row arrows like Netflix**: the last poster shown becomes the first one after a click, with an eased glide. Shift+wheel and trackpad scrolling on desktop, free momentum swiping on phones.
-- **Top 10**: this week's TMDb trends that are in your library (refreshed every 6 hours), topped up with the most played titles. One line on desktop, giant outlined numerals.
-- **Seasonal row**: Christmas in December, Halloween in October, Valentine's Day, Easter and summer, picked from TMDb keywords (two matching keywords or the holiday in the title, so a film with a single Christmas scene stays out).
+- **Top 10**: this week's TMDb trends that are in your library (fetched server-side and refreshed every 6 hours), topped up with the most played titles. One line on desktop, giant outlined numerals. The **Trending** source requires a TMDb API v3 key set by the administrator (`TmdbApiKey`); without a key (or when TMDb is unreachable) the row falls back to the most played titles on the server. Choose **Local** to never call TMDb.
+- **Seasonal row**: Christmas in December, Halloween in October, Valentine's Day, Easter and summer, picked from metadata tags/keywords (two matching keywords or the holiday in the title, so a film with a single Christmas scene stays out).
 - **Hand-picked row**: tag movies or series (Edit metadata > Tags) to give them their own row.
 - Badges: "Recently added" ribbon, a watched check mark, time left on Continue Watching.
 
 ### Hover preview (desktop)
 - Hovering a poster opens a card with the backdrop, title logo, year, rating, runtime, "Ends at" time and quality.
-- Quick actions: Play / Resume, My List (+, white when in the list), watched (check, white when watched), Remove from Continue Watching, Jellyfin's item menu and More info.
+- Quick actions: Play / Resume, My List (+, fills to ✓ when in the list), watched (check, white when watched), Remove from Continue Watching, Jellyfin's item menu and More info.
 - Opens even when the pointer was already on the poster (after a scroll or a reload).
 
 ### My List
+- **My List is Jellyfin's Favorites list** (the same list as Jellyfin's native heart and Favorites tab), so it stays in sync across Jellyfin apps and devices. Nothing new is stored.
+- The button shows **+** to add and **✓** once a title is in the list. Turning **My List buttons** off hides the buttons on the billboard, in hover previews and in similar titles.
 - A real list page like Movies and TV Shows: big title with the count, Play All, Shuffle, sort and filter, movies and TV shows under their own headings.
 
 ### Libraries
 - Movies and TV Shows pages with a clean poster grid, the view menu (Movies, Suggestions, Genres...) as a chevron next to the title, no buttons over the posters (the hover preview has them).
 
 ### Details page
-- Title logo over the backdrop (localized and original titles hidden when a logo exists), quality chips (4K, HDR, Dolby Vision, Atmos, 5.1, CC), "Ends at" time.
-- "Play S1:E4" on series, redesigned episode list with optional spoiler blur.
+- Title logo over the backdrop (localized and original titles hidden when a logo exists), quality chips (4K, HDR, Dolby Vision, Atmos, DTS:X, 5.1, CC), "Ends at" time.
+- When a title has several versions, a **version/source selector** lets you pick one (for example 4K, 1080p or Director's Cut).
+- "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles.
+- If the episode list fails to load, an error state with a **Retry** button appears instead of an empty page.
 
 ### Player
-- Restyled controls, skip button and next-episode card.
-- Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution.
+- Restyled controls, skip button, chapters and next-episode card.
+- Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution, with audio tracks labelled correctly (no mismatched audio labels).
+- French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
 - Pause screen with the title logo, summary and end time.
 
 ### Sign-in page
 - Centered dark card over Jellyfin's splash screen (or an optional poster wall).
 - Works with password managers, optional external "Forgot password" link.
+- The poster wall is **off by default**, opt-in, and is only shown on the public sign-in page to visitors who are not signed in. It shows random posters from the movie and TV libraries you select (ratings above 13 are skipped); no posters are shown until at least one library is chosen with `PosterWallLibraryIds`.
 
 ### Works with other plugins
 - **Jellyfin Enhanced (Seerr)**: the Recommendations page fits the skin (no extra title, readable filter pills, no sticky band), and studio, network and genre pages open correctly from a Custom Tabs tab.
 - **Custom Tabs**: its tabs are listed in the Jellyflix navigation.
+- **Coexistence**: DOM changes are guarded so plugins that also patch the web client (File Transformation, GetAvatar, etc.) keep working. If you find a conflict, please report it with your plugin list.
 
 ### Made for each user
 
-- **Audio version:** Quebec French, France French or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too.
+- **Audio version:** Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too. A server-side default can be set for users who have not chosen a version.
 - **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
 - **Watch history** by day, with a check to take a title out or put it back.
-- **Are you still watching?** Asked after 3 episodes without input, adjustable or off.
+- **Chapters** in the player and **Are you still watching?** after 3 episodes without input, adjustable or off.
+- **Per-user isolation:** preferences are saved in `DataPath/jellyflix/users.json` (moved there automatically from the old location) and cached data is isolated per signed-in user, so one user's choices never appear for another.
 
 ### Phones and TVs
 - Phones: stacked details, full-width Play, bottom tab bar, readable Top 10 numerals.
-- TV layout (LG webOS app, TV browsers): a ten-foot interface built for the remote. Full-screen billboard, then rows with the focused title's art, logo and summary above them, a top menu with search, libraries, clock and profile, and rows that remember where you were.
-- Samsung (Tizen) app: CSS-only build, see [TV apps](#tv-apps-samsung-tizen).
-- Honours reduced motion.
+- **TV layout** (LG webOS app, TV browsers): a ten-foot interface built for the remote. Full-screen billboard, then rows with the focused title's art, logo and summary above them, a top menu with search, libraries, clock and profile, and rows that remember where you were. The **LG webOS app loads the web client from your server**, so the plugin script is injected automatically and no CSS import is needed.
+- **Samsung (Tizen) app**: ships its own copy of the web client and cannot receive the script, so it uses a CSS-only build imported through Jellyfin's custom CSS - see [TV apps (Samsung Tizen)](#tv-apps-samsung-tizen).
+- Reduced motion is honoured everywhere: animations are skipped, the billboard does not auto-advance or autoplay trailers, and pause/play stays available manually.
 
 ### Privacy and permissions
-- Optional: stop non-administrators from changing their profile picture (button hidden and upload refused by the server).
+- Optional: stop non-administrators from changing their profile picture (button hidden and the server refuses uploads/deletes).
 - The account list on the sign-in page is hidden by default.
+- No analytics or tracking; see [Privacy](#privacy) for the full list of network requests.
 
 ## Compatibility
 
-- Jellyfin **12.4** (target ABI `12.4.0.0`, .NET 10).
-- Restyled: the **web client** served by Jellyfin, in browsers and in the official apps that load it from the server (Jellyfin for Android, Jellyfin for iOS, Jellyfin Media Player).
+- **Jellyfin 12.0+** (`targetAbi: 12.0.0.0` in `build.yaml`, compiled against Jellyfin 12.0 and .NET 10). Check `build.yaml` for the exact `targetAbi` of the version you install. The visual suite runs against Jellyfin 12.4, and older Jellyfin 10.11 servers are not supported.
+- Restyled: the **web client** served by Jellyfin, in browsers and in the official apps that load it from the server (Jellyfin for Android, Jellyfin for iOS, Jellyfin Media Player, the LG webOS app).
 - Partly restyled: TV apps that ship their own copy of the web client (Samsung Tizen), through Jellyfin's custom CSS (see below).
-- Not affected: fully native apps (Android TV, Google TV, Swiftfin, Roku...) draw their own interface.
+- Not affected: fully native apps (Android TV, Google TV, Swiftfin, Roku...) draw their own interface. Jellyflix does not draw a native app UI.
+- Layouts: designed for Jellyfin's **Modern**, **Legacy** and **TV** (`layout-tv`) layouts.
+- Supports the **Custom Tabs** plugin: its tabs appear in the Jellyflix navigation.
 - Upgrading from **Amberfin** (the former name, up to 1.1.1.0): settings are carried over automatically on the first start; the old `Amberfin_*` plugin folder can then be deleted.
 
 ## Install
@@ -111,12 +126,12 @@ Updates then appear in the catalog like any other plugin.
 ### Manually
 
 1. Download `jellyflix_<version>.zip` from the [releases](https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases).
-2. Extract `Jellyfin.Plugin.Jellyflix.dll` into `<config>/plugins/Jellyflix_<version>/`.
-3. Restart Jellyfin.
+2. Extract the **whole zip** into `<config>/plugins/Jellyflix_<version>/`: it contains `Jellyfin.Plugin.Jellyflix.dll` plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `Inter-LICENSE.txt`.
+3. Restart Jellyfin and reload the web page (Ctrl+F5).
 
 ## TV apps (Samsung Tizen)
 
-These apps run their own copy of the web client, so the plugin script is not injected. They do apply Jellyfin's custom CSS, and the plugin serves a CSS-only build of the skin for them:
+The Samsung Tizen app ships its own copy of the web client, so the plugin script cannot be injected into it. It does apply Jellyfin's custom CSS, and the plugin serves a CSS-only build of the skin for that case. (The **LG webOS app loads the web client from your server**, so it receives the script automatically and does **not** need this import. The same applies to any TV app or browser that loads your server's web client.)
 
 1. Dashboard > General (Branding) > **Custom CSS**, add this line (use the address your TV connects to):
    ```css
@@ -124,19 +139,19 @@ These apps run their own copy of the web client, so the plugin script is not inj
    ```
 2. Save and restart the app on the TV.
 
-The build is scoped to the TV layout, so browsers are not affected. It restyles colors, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. For title art on the details page, turn on **Settings > Display > Backdrops** on the TV; without it the poster is shown.
+Use this import only for TV apps that **cannot load the web client from your server** and therefore cannot receive the injected script. The build is scoped to the TV layout, so browsers are not affected. It restyles colours, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. For title art on the details page, turn on **Settings > Display > Backdrops** on the TV; without it the poster is shown.
 
 ## Settings
 
-Dashboard > Plugins > Jellyflix. The page is split into tabs. Changes apply at the next page load (F5), no restart needed.
+Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows, Details, Player, Sign-in, Advanced). Changes apply at the next page load (F5), no restart needed.
 
 | Setting | Default | Description |
 |---|---|---|
 | **Brand** | | |
 | Brand name | empty | Text shown top left and on the sign-in page. Empty uses the server name. |
-| Brand logo URL | empty | Optional image (https://... or /path) shown instead of the brand name. |
+| Brand logo URL | empty | Optional image (https://... or /path) shown instead of the brand name. Absolute http(s) URLs are fetched and cached server-side by the plugin (see [Privacy](#privacy)). |
 | Logo height (px) | `44` | Height of the logo in the top bar; the sign-in page shows it twice as large. |
-| Accent color | `#e50914` | Buttons, progress bars and highlights. |
+| Accent color | `#e50914` | Accent used everywhere: buttons, progress bars, focus, highlights. |
 | Poster size | Medium | Size of the cards in rows and libraries. |
 | **Home** | | |
 | Billboard | on | Large featured title at the top of the home page. |
@@ -144,22 +159,22 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs. Changes apply at t
 | Billboard items | Recently added | Where the billboard picks its titles (recently added, random, random not watched yet). |
 | Number of billboard items | `8` | How many titles the billboard rotates through. |
 | Seconds per billboard item | `9` | Delay before the billboard moves to the next title. |
-| Play trailers in the billboard | on | Muted YouTube trailer (youtube-nocookie.com), desktop only, never with reduced motion. |
+| Play trailers in the billboard (`HeroTrailers`) | **off** | Opt-in muted YouTube trailer (`youtube-nocookie.com`), desktop only, never with reduced motion. Sends visitor IP and your server's domain to YouTube - see [Privacy](#privacy). |
 | Streaming-style rows | on | Replaces the stock home sections with full-width rows. |
 | Hide the large library tiles | on | The top menu already lists the libraries. |
 | Preview card on hover | on | Desktop only: hovering a card opens the preview with details and quick actions. |
-| My List buttons | on | Adds a + button to the billboard and previews. |
+| My List buttons | on | Adds + / ✓ buttons to the billboard, previews and similar titles. Off hides them everywhere. |
 | NEW badge duration (days) | `7` | Titles added in the last N days get a ribbon. 0 turns it off. |
 | Dot on unwatched titles | off | Small accent dot on movies and episodes not watched yet. |
 | **Rows** | | |
-| Row list | all on | Tick the rows to show and set their order with the arrows: Continue Watching, New Movies / New TV Shows, Top 10, Seasonal row, My List, Because You Watched, Because You Liked, New Episodes, Hand-picked row, Genre rows. |
-| Top 10 source | Trending | Trending: this week's TMDb trends found in the library, topped up with the most played titles (uses Jellyfin's built-in TMDb access, nothing to configure). Local: most played titles. |
+| Row list | all on | Tick each row on/off and set its order with the arrows: Continue Watching (`RowContinue`), New Movies / New TV Shows (`RowLatest`), Top 10, Seasonal row, My List, Because You Watched, Because You Liked, New Episodes, Hand-picked row (`RowFeatured`), Genre rows. Turning Continue Watching off hides the row without touching Jellyfin's resume data. |
+| Top 10 source | Trending | **Trending**: this week's TMDb trends found in the library, topped up with the most played titles (requires a TMDb API key, see below; falls back to local plays if TMDb is unreachable or no key is set). **Local**: most played titles on this server. |
 | Number of genre rows | `3` | How many genre rows to show. |
 | Hand-picked row tag | `jellyflix-featured` | Tag movies or series with this (Edit metadata > Tags) to show them in a row. Empty hides the row. |
-| Hand-picked row title | empty | Empty uses "Staff Picks" in the user's language. |
+| Hand-picked row title | empty | Empty uses "Staff picks" in the user's language. |
 | **Details** | | |
 | Redesigned episode list | on | Thumbnails, runtimes and summaries on series and season pages. |
-| Blur unwatched episode thumbnails | off | Revealed on hover or focus. |
+| Blur unwatched episode thumbnails | off | Revealed on hover or focus; applies to the redesigned episode list. |
 | Blur unwatched episode summaries too | off | Only applies when thumbnail blur is on. |
 | **Player** | | |
 | Restyled player controls | on | Seek bar, buttons, skip intro and the next-episode card. |
@@ -168,46 +183,143 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs. Changes apply at t
 | Default audio version | Automatic | Quebec French (VFQ), France French (VFF) or original version for users who have not chosen one. Each user can change theirs in the profile menu. |
 | **Sign-in** | | |
 | Background | Jellyfin default | Jellyfin's splash screen, a plain background, or a poster wall (random posters, ratings above 13 skipped). |
+| Poster wall libraries (`PosterWallLibraryIds`) | empty (no posters) | Libraries whose posters may appear on the opt-in sign-in poster wall. Empty shows no posters (safe default), so select at least one library to enable the wall. |
 | Forgot password link | empty | Optional https:// page (for example an LDAP self-service portal). Empty keeps Jellyfin's own reset flow. |
 | Show account tiles (Who's watching) | off | Off: always ask for username and password. On: users not hidden from the login screen appear as tiles. |
-| Hide the profile picture change button | off | Hides the picture buttons on the profile page and makes the server refuse uploads from non-administrators. |
+| Hide the profile picture change button | off | Hides the picture buttons on the profile page and makes the server refuse uploads/deletes from non-administrators. |
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
 
+**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending; without it (or if the key is rejected) the row falls back to local most-played titles.
+
 ## Privacy
 
-- **Account list hidden by default**: the sign-in page always asks for a username and password unless account tiles are enabled.
-- **Poster wall off by default**: it shows random posters to visitors who are not signed in, so it is opt-in.
-- `GET /Jellyflix/Config` and `GET /Jellyflix/tv.css` are anonymous because the sign-in page and TV apps need them; they only contain display settings and styles, never a secret.
-- `GET /Jellyflix/Top10` requires a signed-in user. The server asks TMDb for its weekly trends (with Jellyfin's own TMDb key) at most every 6 hours; browsers never contact TMDb.
-- Trailers load from `youtube-nocookie.com` on desktop browsers only, and can be turned off.
+Jellyflix has **no analytics, telemetry, advertising or tracking**, and sets no
+cookies of its own. The points below list every network request and public
+endpoint it adds.
+
+- **Trailers are off by default and opt-in.** If an administrator turns on
+  **Play trailers in the billboard** (`HeroTrailers`, Home tab), desktop browsers
+  load a muted YouTube iframe from `https://www.youtube-nocookie.com/embed/...`.
+  Making that request connects the visitor's browser to YouTube/Google, which
+  receives at least the **visitor's IP address** and the **domain/origin of your
+  Jellyfin server** (HTTP `Referer`/`Origin`), plus normal request data such as
+  user agent. Depending on YouTube's policy it may also use cookies or local
+  storage. Trailers never load on phones or in the TV layout, and are skipped
+  when the visitor prefers reduced motion. Leave the option off if you do not
+  want any request to YouTube. YouTube/Google's terms and privacy policy apply to
+  that request.
+- **Brand logo proxy (server-side).** When `BrandLogoUrl` is an absolute
+  `http(s)` address, the browser does not fetch it directly: the plugin's server
+  fetches only that configured URL (`GET /Jellyflix/BrandLogo`), checks it is an
+  image and at most 5 MB, caches it and serves it. It is **not an open proxy** and
+  does not fetch any other URL. The plugin server makes the outbound request, so
+  the logo host sees the server's IP, not each visitor's.
+- **TMDb trends (server-side).** The Top 10 **Trending** source calls the TMDb
+  API (`api.themoviedb.org`) from your Jellyflix server, never from visitors'
+  browsers. It uses the administrator-provided **TMDb API key** (`TmdbApiKey`),
+  which is kept server-side, never returned by `/Jellyflix/Config`, never logged
+  and never sent to browsers. TMDb sees the server's IP and API key, not visitor
+  IPs; matching against your library and per-user visibility happen on the
+  server/client with the user's Jellyfin token. If no key is configured, or TMDb
+  is unreachable, Top 10 falls back to local most-played titles. Results are
+  cached for up to 6 hours (with a shorter retry delay after failures).
+
+  *This product uses the TMDb API but is not endorsed or certified by TMDb.*
+  ![TMDb](assets/tmdb-logo.svg)
+- **Poster wall is opt-in and public/login only.** It is off by default
+  (`Background: Jellyfin default`). When the administrator selects **Poster
+  wall** and chooses one or more libraries in `PosterWallLibraryIds`,
+  `GET /Jellyflix/LoginBackdrops` returns random IDs of movies and series
+  (ratings above 13 skipped) from those libraries only; with no library
+  selected no posters are shown. The wall is only used on the sign-in page for
+  visitors who are not signed in; it is never served to signed-in sessions as a
+  library replacement. Leave it off to avoid exposing any library poster IDs
+  publicly.
+- **Account list hidden by default.** The sign-in page always asks for a
+  username and password unless **Show account tiles** is enabled.
+- **Anonymous endpoints** are limited to what a signed-out page or a TV app
+  needs: `GET /Jellyflix/Config` (display settings only - never the TMDb API key
+  or any other secret), `/Jellyflix/jellyflix.css`, `/Jellyflix/jellyflix.js`,
+  `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`,
+  `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`
+  (empty unless the poster wall is enabled).
+- **Signed-in endpoints:** `GET /Jellyflix/Top10` requires a signed-in user; the
+  browser then loads the matched library items with that user's Jellyfin token,
+  so Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a
+  signed-in user and only reads/updates that user's own audio-version choice.
+- **Per-user data:** the audio-version choice is stored in
+  `DataPath/jellyflix/users.json` on the server (not in the browser, not in a
+  shared file) and caches are isolated per user. No passwords or tokens are
+  stored there.
+- **Profile pictures:** with **Hide the profile picture change button** enabled,
+  the server refuses profile image uploads/deletes from non-administrators even
+  if the button were bypassed.
+- **Logs:** the plugin does not log tokens, passwords or the TMDb API key.
+- **Other plugins/services:** Jellyfin itself, TMDb metadata providers, Jellyfin
+  Enhanced/Seerr, Custom Tabs, YouTube or your reverse proxy may make their own
+  requests under their own policies. Only Jellyflix's behaviour is described here.
+
+Security reports: see [SECURITY.md](SECURITY.md).
 
 ## Uninstall
 
-Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload the page. To switch the look off without uninstalling, untick **Enable the skin** in the Advanced tab. If you added the TV import line to the custom CSS, remove it too.
+Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload the page. To switch the look off without uninstalling, untick **Enable the skin** in the Advanced tab. If you added the TV import line to the custom CSS (Samsung Tizen), remove it too. User preferences live in `DataPath/jellyflix/users.json`; delete that folder if you want to remove them completely.
 
 ## How it works
 
 - A middleware adds one `<link>` and one `<script>` tag to the web client's `index.html` as it is served. The file on disk is not modified.
 - `GET /Jellyflix/jellyflix.css` and `GET /Jellyflix/jellyflix.js` serve the embedded assets; URLs carry a content hash, so upgrades bust the browser cache.
-- The script only adds classes and a few elements. It never patches the web client's code, so an unexpected web client change degrades to the stock look instead of breaking the page.
-- `GET` / `POST /Jellyflix/Me` (signed in) reads and saves the user's audio version, kept in `users.json` in the plugin's data folder. A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
-- `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script.
+- The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
+- `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
+- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users.
+- `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
+- Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.
 
-## Build
+## Build and tests
+
+Prerequisites: **.NET SDK 10.0.x** (pinned by `global.json`), **Node.js 24** and npm, **Python 3** for the manifest tests, **Docker** for the visual tests (they start a throwaway Jellyfin 12.4 container), and **ffmpeg** when generating visual test media locally (the visual setup also uses Jellyfin's bundled ffmpeg).
 
 ```bash
-dotnet build src/Jellyfin.Plugin.Jellyflix -c Release -o out
-dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests
+# Unified build entry point (release build, version checks, tests)
+./scripts/build.sh
+
+# .NET build and unit tests
+dotnet build Jellyfin.Plugin.Jellyflix.slnx -c Release
+dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
+
+# JavaScript checks and tests (npm ci installs the pinned dev tooling)
+npm ci
+node --check src/Jellyfin.Plugin.Jellyflix/Web/jellyflix.js
+node --test
+npm run lint
+npm test                         # JS unit tests + manifest tests
+
+# Manifest script tests alone (Python)
+python3 -m unittest discover -s tests -p "test_*.py"
+
+# Visual tests (Docker + Playwright; compares against tests/visual/baseline)
+cd tests/visual
+npm ci
+npm test
 ```
 
-Releases: push a tag `vX.Y.Z.W`. The `Release` workflow builds the zip, publishes the GitHub release and updates `manifest.json` on the `manifest` branch. See [CHANGELOG.md](CHANGELOG.md).
+Visual test setup, baseline updates and troubleshooting: [tests/visual/README.md](tests/visual/README.md).
 
-## Credits
+Releases: push a tag `vX.Y.Z.W`. The `Release` workflow builds the ZIP (assembly plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `Inter-LICENSE.txt`), publishes the GitHub release and updates `manifest.json` on the `manifest` branch. Contribution, branch and release rules are in [CONTRIBUTING.md](CONTRIBUTING.md); release notes are in [CHANGELOG.md](CHANGELOG.md).
 
-Parts of the visual design are adapted from StreamFlix for Jellyfin (https://github.com/streamflix-dev/jellyfin-streamflix), GPLv3.
+## Credits and third-party notices
+
+- **StreamFlix for Jellyfin** (https://github.com/streamflix-dev/jellyfin-streamflix), GPLv3: parts of the visual language and modules are adapted from it. Jellyflix itself is distributed under GPL-3.0 (see [LICENSE](LICENSE)).
+- **Inter font** by The Inter Project Authors, SIL Open Font License 1.1: bundled in the plugin (`src/Jellyfin.Plugin.Jellyflix/Web/fonts/InterVariable.woff2`); the license is in [src/Jellyfin.Plugin.Jellyflix/Web/fonts/Inter-LICENSE.txt](src/Jellyfin.Plugin.Jellyflix/Web/fonts/Inter-LICENSE.txt) and in the release ZIP as `Inter-LICENSE.txt` (https://github.com/rsms/inter).
+- **Jellyfin** (https://jellyfin.org), GPL-2.0: this is a plugin for the Jellyfin media server, not affiliated with or endorsed by the Jellyfin project.
+- **The Movie Database (TMDb)** (https://www.themoviedb.org): Top 10 Trending uses the TMDb API; the TMDb logo is in `assets/tmdb-logo.svg` (and `assets/tmdb-logo.png`).
+
+  *This product uses the TMDb API but is not endorsed or certified by TMDb.*
+- **YouTube**: optional embedded trailers from `youtube-nocookie.com`, off by default.
+- Full third-party notices are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which is included in every release ZIP together with `LICENSE` and `Inter-LICENSE.txt`.
 
 ## License
 
-GPL-3.0. Not affiliated with Netflix, Inc. or the Jellyfin project.
+GPL-3.0. Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin project.

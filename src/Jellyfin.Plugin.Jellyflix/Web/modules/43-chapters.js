@@ -11,6 +11,16 @@
     en: { chTitle: 'Chapters', chN: 'Chapter {0}' }, fr: { chTitle: 'Chapitres', chN: 'Chapitre {0}' }, de: { chTitle: 'Kapitel', chN: 'Kapitel {0}' }, es: { chTitle: 'Cap\u00edtulos', chN: 'Cap\u00edtulo {0}' }
   });
 
+  function tr(jfKey, ourKey) {
+    var fb = (typeof A.t === 'function' ? A.t(ourKey) : '') || ourKey;
+    if (typeof A.translate === 'function') {
+      try { return A.translate(jfKey, fb); } catch (e) { /* fall back */ }
+    }
+    return fb;
+  }
+
+  var activePanel = null;
+
   function clock(ticks) {
     var s = Math.floor(ticks / 10000000);
     var h = Math.floor(s / 3600);
@@ -24,14 +34,16 @@
   }
 
   function open(item) {
+    if (!item || !item.Chapters || item.Chapters.length < 2 || !item.RunTimeTicks) { return; }
     var list = item.Chapters;
     var s = slider();
     var now = s && item.RunTimeTicks ? parseFloat(s.value) / 100 * item.RunTimeTicks : 0;
     var cur = 0;
     list.forEach(function (c, i) { if (c.StartPositionTicks <= now + 10000000) { cur = i; } });
-    A.panel({
+    activePanel = A.panel({
       cls: 'nf-panel-chapters',
-      title: A.t('chTitle'),
+      title: tr('Chapters', 'chTitle'),
+      onClose: function () { activePanel = null; },
       build: function (body) {
         list.forEach(function (c, i) {
           var b = A.el('button', 'nf-ch' + (i === cur ? ' is-on' : ''));
@@ -40,10 +52,12 @@
           if (c.ImageTag) {
             var pic = A.el('span', 'nf-ch-pic');
             var api = A.api();
-            pic.style.backgroundImage = 'url("' + api.getScaledImageUrl(item.Id, { maxWidth: 320, tag: c.ImageTag, type: 'Chapter', index: i }) + '")';
+            if (api && api.getScaledImageUrl) {
+              pic.style.backgroundImage = 'url("' + api.getScaledImageUrl(item.Id, { maxWidth: 320, tag: c.ImageTag, type: 'Chapter', index: i }) + '")';
+            }
             b.appendChild(pic);
           }
-          // Files without chapter names get "Chapter 1", always in English.
+          // Files without chapter names get a translated numbered label.
           var plain = /^chapter 0*(\d+)$/i.exec(c.Name || String(i + 1));
           b.appendChild(A.el('span', 'nf-ch-name', plain || !c.Name ? A.t('chN', plain ? plain[1] : i + 1) : c.Name));
           b.appendChild(A.el('span', 'nf-ch-time', clock(c.StartPositionTicks)));
@@ -62,20 +76,27 @@
   }
 
   A.module('chapters', {
+    route: function (route) {
+      if (route !== '/video') {
+        var old = document.querySelector('.nf-btn-chapters');
+        if (old) { old.remove(); }
+        if (activePanel && activePanel.isOpen()) { activePanel.close(); }
+      }
+    },
     run: function (route) {
-      if (route !== '/video') { return; }
-      var item = A.playing && A.playing();
-      var anchor = document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+      var item = route === '/video' && A.playing ? A.playing() : null;
+      var anchor = route === '/video' ? document.querySelector('#videoOsdPage .btnVideoOsdSettings') : null;
       var b = document.querySelector('#videoOsdPage .nf-btn-chapters');
       var want = !!(item && item.Chapters && item.Chapters.length > 1 && item.RunTimeTicks);
       if (!want || !anchor) {
         if (b) { b.remove(); }
+        if (!want && activePanel && activePanel.isOpen()) { activePanel.close(); }
         return;
       }
       if (!b) {
         b = A.el('button', 'nf-btn-chapters autoSize paper-icon-button-light show-focus');
         b.type = 'button';
-        b.title = A.t('chTitle');
+        b.title = tr('Chapters', 'chTitle');
         b.setAttribute('aria-label', b.title);
         var i = A.icon('list');
         i.classList.add('xlargePaperIconButton');

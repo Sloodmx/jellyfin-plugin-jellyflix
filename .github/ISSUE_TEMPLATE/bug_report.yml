@@ -1,0 +1,154 @@
+name: Bug report
+description: Report a bug in the Jellyflix plugin or its web skin.
+title: "[Bug]: "
+labels:
+  - bug
+  - needs-triage
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill in as much as you can so it can be reproduced.
+
+        **Do not report security vulnerabilities here.** Use [GitHub Security Advisories](https://github.com/Sloodmx/jellyfin-plugin-jellyflix/security/advisories/new) instead (see [SECURITY.md](https://github.com/Sloodmx/jellyfin-plugin-jellyflix/blob/main/SECURITY.md)).
+
+        **Remove all secrets from logs and screenshots** (Jellyfin API tokens, passwords, TMDb API keys, cookie headers, private hostnames, emails).
+
+  - type: input
+    id: jellyfin-version
+    attributes:
+      label: Jellyfin server version
+      description: Exact server version from Dashboard > About/General (for example 12.4.0).
+      placeholder: "12.4.0"
+    validations:
+      required: true
+
+  - type: input
+    id: jellyflix-version
+    attributes:
+      label: Jellyflix version
+      description: Exact version from Dashboard > Plugins or the release tag (for example 1.3.2.4).
+      placeholder: "1.3.2.4"
+    validations:
+      required: true
+
+  - type: input
+    id: web-client-version
+    attributes:
+      label: Web client version / commit
+      description: Jellyfin web client version or commit shown in Dashboard > About / the app's About screen (for example 10.11.0 or a git commit). If you use a TV app, give the app version.
+      placeholder: "web client version or commit"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Layout
+      description: Which Jellyfin layout was active when the bug happened?
+      options:
+        - Modern (desktop)
+        - Modern (mobile / phone width)
+        - Legacy (desktop)
+        - Legacy (mobile / phone width)
+        - TV layout (layout-tv)
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: Device / app
+      description: Where did you see the bug?
+      options:
+        - Browser on desktop
+        - Browser on phone / tablet
+        - Jellyfin for Android
+        - Jellyfin for iOS
+        - Jellyfin Media Player
+        - LG webOS app
+        - Samsung Tizen app
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      description: Device model, OS version and browser/app version if relevant.
+      placeholder: "e.g. Windows 11, Chrome 131 / LG C3 webOS 23 / Samsung Q80 Tizen 6.5"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: plugins
+    attributes:
+      label: Other plugins active
+      description: Tick every plugin you have installed (versions are useful in the description).
+      options:
+        - label: Custom Tabs
+        - label: Jellyfin Enhanced (Seerr)
+        - label: File Transformation
+        - label: GetAvatar
+        - label: None of these
+        - label: Other (list below)
+
+  - type: textarea
+    id: other-plugins
+    attributes:
+      label: Other plugins and versions
+      description: List any other active plugins (with versions) or explain what the checkboxes above refer to.
+      placeholder: "e.g. Custom Tabs 1.5.0, Jellyfin Enhanced 9.0.0"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: trailers
+    attributes:
+      label: Are billboard trailers enabled?
+      description: Dashboard > Plugins > Jellyflix > Home > "Play trailers in the billboard" (HeroTrailers).
+      options:
+        - "No"
+        - "Yes"
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, in order, starting from a fresh page load?
+      placeholder: |
+        1. Open the home page in ...
+        2. Click ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected result and actual result
+      description: What did you expect to happen, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots, recording and logs
+      description: Drag screenshots or a short recording here. Paste relevant server or browser console logs, **with secrets redacted**.
+      placeholder: "Screenshots / logs (remove tokens, passwords, API keys, private URLs)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Anything else that may help, for example whether it started after an update or a specific setting.
+    validations:
+      required: false

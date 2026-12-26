@@ -8,22 +8,79 @@
   A.hoverOwner = 'nf-preview';
 
   A.addStrings({
-    en: { nfpMenu: 'Options', nfpMore: 'More info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} of {1}', nfpPlay: 'Play', nfpResume: 'Resume' },
-    fr: { nfpMenu: 'Options', nfpMore: 'Plus d\u2019infos', nfpEp: 'S{0}:\u00c9{1}', nfpOf: '{0} sur {1}', nfpPlay: 'Lecture', nfpResume: 'Reprendre' },
-    de: { nfpMenu: 'Optionen', nfpMore: 'Mehr Infos', nfpEp: 'S{0}:F{1}', nfpOf: '{0} von {1}', nfpPlay: 'Abspielen', nfpResume: 'Fortsetzen' },
-    es: { nfpMenu: 'Opciones', nfpMore: 'Mas info', nfpEp: 'T{0}:E{1}', nfpOf: '{0} de {1}', nfpPlay: 'Reproducir', nfpResume: 'Reanudar' }
+    en: { nfpMenu: 'Options', nfpMore: 'More info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} of {1}', nfpPlay: 'Play', nfpResume: 'Resume',
+      nfpConfirmOn: 'Mark the whole series/season as watched?', nfpConfirmOff: 'Mark the whole series/season as unwatched?' },
+    fr: { nfpMenu: 'Options', nfpMore: 'Plus d\u2019infos', nfpEp: 'S{0}:\u00c9{1}', nfpOf: '{0} sur {1}', nfpPlay: 'Lecture', nfpResume: 'Reprendre',
+      nfpConfirmOn: 'Marquer toute la s\u00e9rie/la saison comme vue ?', nfpConfirmOff: 'Marquer toute la s\u00e9rie/la saison comme non vue ?' },
+    de: { nfpMenu: 'Optionen', nfpMore: 'Mehr Infos', nfpEp: 'S{0}:F{1}', nfpOf: '{0} von {1}', nfpPlay: 'Abspielen', nfpResume: 'Fortsetzen',
+      nfpConfirmOn: 'Ganze Serie/Staffel als gesehen markieren?', nfpConfirmOff: 'Ganze Serie/Staffel als ungesehen markieren?' },
+    es: { nfpMenu: 'Opciones', nfpMore: 'M\u00e1s info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} de {1}', nfpPlay: 'Reproducir', nfpResume: 'Reanudar',
+      nfpConfirmOn: '\u00bfMarcar toda la serie/temporada como vista?', nfpConfirmOff: '\u00bfMarcar toda la serie/temporada como no vista?' }
   });
+
+  function tr(key, fallback) {
+    if (typeof A.translate === 'function') {
+      try {
+        var s = A.translate(key, fallback);
+        if (s != null && s !== '') { return s; }
+      } catch (e) { /* silent */ }
+    }
+    return fallback;
+  }
+  function userKey() {
+    if (typeof A.userKey === 'function') {
+      try {
+        var k = A.userKey();
+        if (k) { return String(k); }
+      } catch (e) { /* fall through */ }
+    }
+    var c = A.api ? A.api() : null;
+    if (!c) { return 'anon'; }
+    var uid = '', sid = '';
+    try { uid = c.getCurrentUserId ? (c.getCurrentUserId() || '') : ''; } catch (e) { uid = ''; }
+    try { sid = typeof c.serverId === 'function' ? (c.serverId() || '') : (c.serverId || ''); } catch (e) { sid = ''; }
+    return (sid || '') + '|' + (uid || '');
+  }
 
   var TYPES = { Movie: 1, Series: 1, Episode: 1, Season: 1, BoxSet: 1, MusicVideo: 1, Video: 1 };
   // Row cards open faster than the Top 10 (which lifts on hover, so it
   // already gives instant feedback).
   var OPEN_DELAY = 400;
   var OPEN_DELAY_CARD = 220;
-  var st = { node: null, card: null, id: null, enter: null, leave: null };
+  var PREFETCH_DELAY = 800;
+  var st = { node: null, card: null, id: null, enter: null, leave: null, prefetchTimer: null, focusBefore: null, seq: 0, proxy: null };
+  var routeTimers = [];
+
+  function later(fn, ms) {
+    var id = setTimeout(function () {
+      var i = routeTimers.indexOf(id);
+      if (i >= 0) { routeTimers.splice(i, 1); }
+      fn();
+    }, ms);
+    routeTimers.push(id);
+    return id;
+  }
+  function clearRouteTimers() {
+    routeTimers.forEach(function (id) { clearTimeout(id); });
+    routeTimers = [];
+    if (st.proxy && st.proxy.parentNode) { st.proxy.remove(); }
+    st.proxy = null;
+  }
 
   function enabled() {
-    var c = A.cfg;
+    var c = A.cfg || {};
     return c.HoverPreview !== false && document.documentElement.classList.contains('amb-mouse') && !A.isTv() && !A.isPhone();
+  }
+
+  function allowPrefetch() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) { return true; }
+      if (c.saveData) { return false; }
+      var et = String(c.effectiveType || '');
+      if (et === 'slow-2g' || et === '2g') { return false; }
+    } catch (e) { /* silent */ }
+    return true;
   }
 
   function cardOf(t) {
@@ -42,7 +99,7 @@
     clearTimeout(st.leave);
     st.card = card;
     var quick = st.node && st.node.classList.contains('is-open');
-    if (quick) { close(true); st.card = card; }
+    if (quick) { close(); st.card = card; }
     st.enter = setTimeout(function () { st.enter = null; open(card); }, quick ? 120 : (card.classList.contains('amb-top10-item') ? OPEN_DELAY : OPEN_DELAY_CARD));
   }
 
@@ -59,23 +116,60 @@
     scheduleClose();
   }
 
+  function focusable(el) {
+    return !!(el && el.isConnected && !el.disabled && el.tabIndex >= 0);
+  }
+
+  function restoreFocus(card, prev) {
+    if (focusable(prev)) {
+      try {
+        prev.focus();
+        if (document.activeElement === prev) { return; }
+      } catch (e) { /* silent */ }
+    }
+    if (!card || !card.isConnected) { return; }
+    var target = card.querySelector('a[href], button, [tabindex]:not([tabindex="-1"])') || card;
+    try {
+      if (typeof target.focus === 'function') { target.focus(); }
+    } catch (e) { /* silent */ }
+  }
+
   function close() {
     clearTimeout(st.enter);
     st.enter = null;
     clearTimeout(st.leave);
-    if (st.card) { st.card.classList.remove('amb-nfp-src'); }
+    if (st.prefetchTimer) {
+      clearTimeout(st.prefetchTimer);
+      st.prefetchTimer = null;
+    }
+    st.seq = (st.seq || 0) + 1;
+    var n = st.node;
+    var focusInside = !!(n && document.activeElement && n.contains(document.activeElement));
+    var card = st.card;
+    var prev = st.focusBefore;
+    if (n) {
+      n.classList.remove('is-open');
+      n.style.pointerEvents = 'none';
+      n.setAttribute('aria-hidden', 'true');
+      n.setAttribute('inert', '');
+      try { n.inert = true; } catch (e) { /* old browser */ }
+      if (focusInside && document.activeElement && document.activeElement.blur) {
+        try { document.activeElement.blur(); } catch (e) { /* silent */ }
+      }
+    }
     st.card = null;
     st.id = null;
-    if (st.node) {
-      st.node.classList.remove('is-open');
-      st.node.style.pointerEvents = 'none';
-    }
+    st.focusBefore = null;
+    if (focusInside) { restoreFocus(card, prev); }
   }
 
   function node() {
     if (st.node) { return st.node; }
     var n = A.el('div', 'amb-nfp');
     n.setAttribute('role', 'dialog');
+    n.setAttribute('aria-hidden', 'true');
+    n.setAttribute('inert', '');
+    try { n.inert = true; } catch (e) { /* old browser */ }
     n.addEventListener('mouseleave', function (e) {
       if (st.card && e.relatedTarget && st.card.contains(e.relatedTarget)) { return; }
       scheduleClose();
@@ -103,6 +197,20 @@
     return b;
   }
 
+  function paintFav(b, on) {
+    var ic = b.querySelector('.material-icons');
+    if (ic) { ic.className = 'material-icons ' + (on ? 'check' : 'add'); }
+    b.classList.toggle('is-on', !!on);
+  }
+
+  function bindFav(b, item) {
+    if (typeof A.bindFavorite === 'function') {
+      A.bindFavorite(b, item, function (on) { paintFav(b, on); });
+    } else {
+      paintFav(b, !!(item.UserData && item.UserData.IsFavorite));
+    }
+  }
+
   function quality(item) {
     var src = item.MediaSources && item.MediaSources[0];
     var v = src && src.MediaStreams && src.MediaStreams.filter(function (s) { return s.Type === 'Video'; })[0];
@@ -116,6 +224,17 @@
       return n ? n + ' ' + (n > 1 ? A.t('seasons') : A.t('season')) : null;
     }
     return A.duration(item.RunTimeTicks);
+  }
+
+  function shortDur(ticks) {
+    if (typeof A.duration === 'function') {
+      try {
+        var d = A.duration(ticks);
+        if (d) { return d; }
+      } catch (e) { /* silent */ }
+    }
+    var mins = Math.max(0, Math.round((ticks || 0) / 600000000));
+    return mins + ' ' + tr('min', 'min');
   }
 
   function metaRow(item) {
@@ -141,9 +260,10 @@
     var r = anchor.getBoundingClientRect();
     var tries = 0;
     (function look() {
+      if (!anchor.isConnected) { return; }
       var sheet = document.querySelector('.actionSheet.opened');
       if (!sheet) {
-        if (++tries < 40) { setTimeout(look, 50); }
+        if (++tries < 40) { later(look, 50); }
         return;
       }
       var w = sheet.offsetWidth, h = sheet.offsetHeight;
@@ -180,21 +300,28 @@
     b.setAttribute('data-action', 'menu');
     proxy.appendChild(b);
     box.appendChild(proxy);
+    st.proxy = proxy;
     b.click();
     placeSheet(anchor);
-    setTimeout(function () { proxy.remove(); }, 5000);
+    later(function () {
+      if (proxy.parentNode) { proxy.remove(); }
+      if (st.proxy === proxy) { st.proxy = null; }
+    }, 5000);
   }
-
-  /* Series watched from the preview: episodes that were already watched
-     before, per series id (only for this page session). */
-  var undo = {};
 
   /* Fresh episodes-left numbers after a series changed; home rows and
      library cards redraw their bubble from them. */
   function refreshCounts(id) {
     var c = A.api();
     if (!c) { return; }
-    c.getItem(c.getCurrentUserId(), id).then(function (it) {
+    var uid = '';
+    try { uid = c.getCurrentUserId(); } catch (e) { uid = ''; }
+    if (!uid) { return; }
+    var key = userKey();
+    Promise.resolve(c.getItem(uid, id)).then(function (it) {
+      if (userKey() !== key) { return; }
+      var check = A.api();
+      if (!check || check.getCurrentUserId() !== uid) { return; }
       var u = (it && it.UserData) || {};
       document.dispatchEvent(new CustomEvent('jellyflix:counts', { detail: {
         id: id, played: !!u.Played, unplayed: u.UnplayedItemCount || 0, pct: u.PlayedPercentage || 0
@@ -202,22 +329,37 @@
     }, function () { /* keep what is shown */ });
   }
 
+  function schedulePrefetch(item, seq, card) {
+    if (st.prefetchTimer) {
+      clearTimeout(st.prefetchTimer);
+      st.prefetchTimer = null;
+    }
+    if (!item || item.Type !== 'Series' || typeof A.prefetchSeries !== 'function' || !allowPrefetch()) { return; }
+    st.prefetchTimer = setTimeout(function () {
+      st.prefetchTimer = null;
+      if (st.seq !== seq || st.card !== card || !st.node || !st.node.classList.contains('is-open')) { return; }
+      var c = A.api();
+      if (!c || !c.getCurrentUserId()) { return; }
+      try { A.prefetchSeries(item); } catch (e) { /* silent */ }
+    }, PREFETCH_DELAY);
+  }
+
   function open(card) {
     var id = card.getAttribute('data-id');
     if (!A.api() || !id || !card.isConnected) { return; }
+    st.seq = (st.seq || 0) + 1;
+    var seq = st.seq;
     st.id = id;
+    st.card = card;
+    st.focusBefore = document.activeElement && document.activeElement !== document.body && (!st.node || !st.node.contains(document.activeElement))
+      ? document.activeElement
+      : null;
     A.getItem(id).then(function (item) {
-      if (st.id !== id || st.card !== card || !card.isConnected) { return; }
+      if (st.id !== id || st.seq !== seq || st.card !== card || !card.isConnected) { return; }
       var n = node();
       n.textContent = '';
       n.style.pointerEvents = '';
-      // Hide the card under the preview: its edges (and badges) peeked out
-      // around the zoomed card like a cut white line.
-      Array.prototype.forEach.call(document.querySelectorAll('.amb-nfp-src'), function (c) { c.classList.remove('amb-nfp-src'); });
-      card.classList.add('amb-nfp-src');
-      n.setAttribute('aria-label', item.Name);
-      if (item.Type === 'Series' && A.prefetchSeries) { A.prefetchSeries(item); }
-
+      n.setAttribute('aria-label', item.Name || '');
       var media = A.el('a', 'amb-nfp-media');
       media.href = A.detailsHref(item);
       var img = A.backdropOf(item, 640) || A.imageUrl(item.Id, 'Primary', item.ImageTags && item.ImageTags.Primary, 640);
@@ -239,7 +381,9 @@
       var isResume = ud.PlaybackPositionTicks > 0;
 
       /* White pill Play / Resume button */
-      var play = pillBtn('play_arrow', isResume ? A.t('nfpResume') : A.t('nfpPlay'));
+      var play = pillBtn('play_arrow', isResume ? tr('resume', A.t('nfpResume')) : tr('play', A.t('nfpPlay')));
+      play.title = play.textContent.trim();
+      play.setAttribute('aria-label', play.title);
       play.addEventListener('click', function (e) {
         e.preventDefault();
         close();
@@ -247,62 +391,83 @@
       });
       row.appendChild(play);
 
-      /* Round list button */
-      // Always a +: a white disc means the title is in My List (same
-      // language as the watched button next to it).
-      var list = roundBtn('add', A.t('list'), 'amb-nfp-list');
-      A.bindFavorite(list, item);
-      row.appendChild(list);
+      /* Round list button (hidden when the user turned My List buttons off) */
+      if (!A.cfg || A.cfg.MyListButton !== false) {
+        var list = roundBtn('add', tr('list', A.t('list')), 'amb-nfp-list');
+        bindFav(list, item);
+        row.appendChild(list);
+      }
 
-      /* Round watched button: white disc when watched. */
+      /* Round watched button: white disc when watched. Native markPlayed /
+         markUnplayed only; no browser-side history is kept. */
       if (item.Type !== 'BoxSet') {
         var seen = !!ud.Played;
-        var watched = roundBtn('check', seen ? A.t('unplayed') : A.t('played'), 'amb-nfp-watched' + (seen ? ' is-on' : ''));
+        var watched = roundBtn('check', seen ? tr('unplayed', A.t('unplayed')) : tr('played', A.t('played')), 'amb-nfp-watched' + (seen ? ' is-on' : ''));
+        watched.setAttribute('aria-pressed', seen ? 'true' : 'false');
+        function paintWatched(v) {
+          seen = !!v;
+          watched.classList.toggle('is-on', seen);
+          watched.title = seen ? tr('unplayed', A.t('unplayed')) : tr('played', A.t('played'));
+          watched.setAttribute('aria-label', watched.title);
+          watched.setAttribute('aria-pressed', seen ? 'true' : 'false');
+        }
         watched.addEventListener('click', function (e) {
           e.preventDefault();
           e.stopPropagation();
+          if (watched._busy) { return; }
           var c = A.api();
+          if (!c) { return; }
           var uid = c.getCurrentUserId();
-          var next = !seen;
-          /* Optimistic: a series with many episodes can take seconds to mark,
-             so show the result at once and roll back only if the server fails. */
-          function apply(v) {
-            seen = v;
-            if (item.UserData) {
-              item.UserData.Played = v;
-              if (v) { item.UserData.PlaybackPositionTicks = 0; item.UserData.PlayedPercentage = 0; }
-            }
-            watched.classList.toggle('is-on', v);
-            watched.title = v ? A.t('unplayed') : A.t('played');
-            watched.setAttribute('aria-label', watched.title);
-            document.dispatchEvent(new CustomEvent('jellyflix:played', { detail: { id: item.Id, played: v } }));
-          }
-          watched.disabled = true;
-          apply(next);
+          if (!uid) { return; }
           var isShow = item.Type === 'Series' || item.Type === 'Season';
-          var job;
-          if (isShow && next) {
-            /* Remember which episodes were already watched, so un-checking
-               right after puts the series back as it was (history kept). */
-            job = c.getItems(uid, { ParentId: item.Id, Recursive: true, IncludeItemTypes: 'Episode', IsPlayed: true, Fields: 'UserData', EnableImages: false })
-              .then(function (res) { undo[item.Id] = ((res && res.Items) || []).map(function (x) { return x.Id; }); }, function () { /* no undo */ })
-              .then(function () { return c.markPlayed(uid, item.Id, new Date()); });
-          } else if (isShow && !next && undo[item.Id]) {
-            var keep = undo[item.Id];
-            delete undo[item.Id];
-            job = c.markUnplayed(uid, item.Id).then(function () {
-              return Promise.all(keep.map(function (eid) { return c.markPlayed(uid, eid, new Date()); }));
-            });
-          } else {
-            job = next ? c.markPlayed(uid, item.Id, new Date()) : c.markUnplayed(uid, item.Id);
+          var next = !seen;
+          if (isShow && typeof window.confirm === 'function') {
+            if (!window.confirm(A.t(next ? 'nfpConfirmOn' : 'nfpConfirmOff'))) { return; }
           }
-          job.then(function () {
-            A.forgetItem(item.Id);
-            if (isShow) { refreshCounts(item.Id); }
-          }).catch(function () {
-            apply(!next);
+          var data = item.UserData || (item.UserData = {});
+          var prevPlayed = !!data.Played;
+          var prevPos = data.PlaybackPositionTicks || 0;
+          var prevPct = data.PlayedPercentage || 0;
+          var prevSeen = seen;
+          /* Optimistic UI; rolled back if the server refuses. */
+          data.Played = next;
+          if (next) {
+            data.PlaybackPositionTicks = 0;
+            data.PlayedPercentage = 0;
+          }
+          paintWatched(next);
+          watched._busy = true;
+          watched.disabled = true;
+          var job;
+          try {
+            job = next ? c.markPlayed(uid, item.Id, new Date()) : c.markUnplayed(uid, item.Id);
+          } catch (err) {
+            data.Played = prevPlayed;
+            data.PlaybackPositionTicks = prevPos;
+            data.PlayedPercentage = prevPct;
+            paintWatched(prevSeen);
+            watched._busy = false;
+            watched.disabled = false;
+            return;
+          }
+          Promise.resolve(job).then(function () {
+            var seriesId = item.Type === 'Episode' || item.Type === 'Season' ? (item.SeriesId || null) : (item.Type === 'Series' ? item.Id : null);
+            if (typeof A.forgetItem === 'function') {
+              A.forgetItem(item.Id);
+              if (seriesId && seriesId !== item.Id) { A.forgetItem(seriesId); }
+            }
+            document.dispatchEvent(new CustomEvent('jellyflix:played', { detail: { id: item.Id, played: next, seriesId: seriesId } }));
+            if (isShow) {
+              refreshCounts(item.Id);
+              if (item.Type === 'Season' && item.SeriesId) { refreshCounts(item.SeriesId); }
+            }
+          }, function () {
+            data.Played = prevPlayed;
+            data.PlaybackPositionTicks = prevPos;
+            data.PlayedPercentage = prevPct;
+            paintWatched(prevSeen);
           }).then(function () {
-            A.forgetItem(item.Id);
+            watched._busy = false;
             watched.disabled = false;
           });
         });
@@ -334,7 +499,7 @@
       })();
       var more = A.el('a', 'amb-nfp-btn amb-nfp-more');
       more.href = A.detailsHref(item);
-      more.title = A.t('nfpMore');
+      more.title = tr('more', A.t('nfpMore'));
       more.setAttribute('aria-label', more.title);
       more.appendChild(A.icon('expand_more'));
       row.appendChild(more);
@@ -359,9 +524,7 @@
         fill.style.width = Math.min(100, ud.PlaybackPositionTicks / item.RunTimeTicks * 100).toFixed(1) + '%';
         bar.appendChild(fill);
         pr.appendChild(bar);
-        var a = Math.round(ud.PlaybackPositionTicks / 600000000);
-        var b = Math.round(item.RunTimeTicks / 600000000);
-        pr.appendChild(A.el('span', 'amb-nfp-of', A.t('nfpOf', a).replace('{1}', b + 'm')));
+        pr.appendChild(A.el('span', 'amb-nfp-of', A.t('nfpOf', shortDur(ud.PlaybackPositionTicks)).replace('{1}', shortDur(item.RunTimeTicks))));
         body.appendChild(pr);
       }
 
@@ -377,7 +540,11 @@
       n.appendChild(body);
       place(n, card);
       void n.offsetWidth;
+      n.removeAttribute('inert');
+      try { n.inert = false; } catch (e) { /* old browser */ }
+      n.removeAttribute('aria-hidden');
       n.classList.add('is-open');
+      schedulePrefetch(item, seq, card);
     }).catch(function () { /* no preview */ });
   }
 
@@ -441,7 +608,19 @@
   window.addEventListener('scroll', function () { close(); }, true);
   window.addEventListener('blur', function () { close(); });
 
+  document.addEventListener('jellyflix:user', function () {
+    close();
+    clearRouteTimers();
+  });
+  document.addEventListener('jellyflix:config', function () {
+    close();
+    clearRouteTimers();
+  });
+
   A.module('nf-preview', {
-    route: function () { close(); }
+    route: function () {
+      close();
+      clearRouteTimers();
+    }
   });
 })();

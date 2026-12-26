@@ -29,9 +29,54 @@
   var root = document.documentElement;
   var STAGE_TOP = 30.5; // vw: where the focused row starts
   var HERO_TOP = 45.5; // vw: where the first row peeks under the billboard
-  var home = { host: null, mode: '', row: null, stage: null, layer: 0, item: null, timer: null };
+  var home = { host: null, mode: '', row: null, stage: null, layer: 0, item: null, timer: null, tabEl: null, scrollHandler: null };
   var last = null; // { row, id }: where to land when coming back to home
   var restore = null;
+  var watchdog = null;
+  var scrollModeEls = new Set();
+
+  /* The web client's focus scroller listens for data-scroll-mode-x/y.
+     Save the previous values so leaving TV/home restores them instead of
+     leaving the scroll manager disabled for the rest of the session. */
+  function setCustomScrollMode(el) {
+    if (!el) {
+      return;
+    }
+    if (!el._ambScrollSaved) {
+      el._ambScrollSaved = {
+        x: el.hasAttribute('data-scroll-mode-x') ? el.getAttribute('data-scroll-mode-x') : null,
+        y: el.hasAttribute('data-scroll-mode-y') ? el.getAttribute('data-scroll-mode-y') : null
+      };
+    }
+    el.setAttribute('data-scroll-mode-x', 'custom');
+    el.setAttribute('data-scroll-mode-y', 'custom');
+    scrollModeEls.add(el);
+  }
+
+  function restoreCustomScrollMode(el) {
+    if (!el) {
+      return;
+    }
+    var saved = el._ambScrollSaved;
+    if (saved) {
+      if (saved.x == null) {
+        el.removeAttribute('data-scroll-mode-x');
+      } else {
+        el.setAttribute('data-scroll-mode-x', saved.x);
+      }
+      if (saved.y == null) {
+        el.removeAttribute('data-scroll-mode-y');
+      } else {
+        el.setAttribute('data-scroll-mode-y', saved.y);
+      }
+      delete el._ambScrollSaved;
+    }
+    scrollModeEls.delete(el);
+  }
+
+  function restoreAllScrollModes() {
+    Array.prototype.slice.call(scrollModeEls).forEach(restoreCustomScrollMode);
+  }
 
   function on() {
     return A.isTv() && A.chrome.ready() && A.chrome.allowed()
@@ -120,11 +165,24 @@
     search.setAttribute('aria-label', A.t('search'));
     nav.appendChild(search);
     A.chrome.entries().forEach(function (e) {
-      var href = e.href;
-      var m = /^customTabButton_(\d+)/.exec(e.key || '');
-      if (m) {
-        href = '#/home?tab=' + (parseInt(m[1], 10) + 2);
+      if (!e.href && typeof e.click === 'function') {
+        // Legacy Custom Tabs entries are buttons, not links: invoke the
+        // native button instead of inventing a #/home?tab=... route.
+        var b = A.el('button', 'nf-tv-item nf-tv-link');
+        b.type = 'button';
+        if (e.key) {
+          b.setAttribute('data-key', e.key);
+        }
+        b.appendChild(A.el('span', null, e.label));
+        b.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          enterUntil = Date.now() + 6000;
+          e.click();
+        });
+        nav.appendChild(b);
+        return;
       }
+      var href = e.href;
       var a = link('nf-tv-link', href, e.key);
       a.appendChild(A.el('span', null, e.label));
       if (e.key === 'home') {
@@ -282,10 +340,22 @@
     if (!first) {
       return;
     }
-    // Offsets are not affected by the transform, so no half-way values.
-    var x = card.offsetLeft - first.offsetLeft;
-    var end = lastCard.offsetLeft + lastCard.offsetWidth + first.offsetLeft - window.innerWidth;
-    move(track, -Math.max(0, Math.min(x, end)), 0);
+    if (list.indexOf(card) < 0) {
+      card = first;
+    }
+    // Rects (not offsetLeft) so cards wrapped for their sibling controls
+    // still measure correctly; the previous translation cancels out.
+    var curS = typeof track._ambS === 'number' ? track._ambS : 0;
+    var fr = first.getBoundingClientRect();
+    var cr = card.getBoundingClientRect();
+    var lr = lastCard.getBoundingClientRect();
+    var naturalLastRight = lr.right + curS;
+    var naturalFirstLeft = fr.left + curS;
+    var maxS = Math.max(0, naturalLastRight + naturalFirstLeft - window.innerWidth);
+    var wantS = Math.max(0, cr.left - fr.left);
+    var s = Math.min(wantS, maxS);
+    move(track, -s, 0);
+    track._ambS = s;
   }
 
   function focusCard(row, i) {
@@ -297,9 +367,11 @@
     row._tvIdx = i;
     home.row = row;
     setMode('rows');
-    slide(row, list[i]);
-    focus(list[i]);
     layout();
+    slide(row, list[i]);
+    if (!focus(list[i])) {
+      try { list[i].focus(); } catch (e) { /* not focusable yet */ }
+    }
     last = { row: rowKey(row), id: list[i].getAttribute('data-id') };
     show(list[i]._item, list[i + 1] && list[i + 1]._item);
     warm(rows().indexOf(row));
@@ -415,7 +487,7 @@
       A.getItem(item.Id).catch(function () {
         return item;
       }).then(function (full) {
-        if (home.item !== item.Id || !home.stage) {
+        if (home.item !== item.Id || !home.stage || !home.stage.isConnected || !root.classList.contains('nf-tvhome')) {
           return;
         }
         fillInfo(full);
@@ -442,9 +514,9 @@
       leaveHome();
       return;
     }
-    // Tells the web client's focus scroller to keep its hands off.
-    t.setAttribute('data-scroll-mode-x', 'custom');
-    t.setAttribute('data-scroll-mode-y', 'custom');
+    // Tells the web client's focus scroller to keep its hands off (the
+    // previous values are saved and restored by leaveHome).
+    attachHomeScroll(t);
     root.classList.add('nf-tvhome');
     buildStage(t);
     if (home.host !== host) {
@@ -456,14 +528,6 @@
       if (last) {
         restore = { row: last.row, id: last.id, until: Date.now() + 5000 };
       }
-    }
-    if (!t._ambTv) {
-      t._ambTv = true;
-      // Older browsers ignore preventScroll and nudge the clipped page.
-      t.addEventListener('scroll', function () {
-        t.scrollTop = 0;
-        t.scrollLeft = 0;
-      });
     }
     if (!home.mode) {
       setMode('top');
@@ -513,10 +577,43 @@
     });
   }
 
+  function attachHomeScroll(t) {
+    if (home.tabEl === t) {
+      setCustomScrollMode(t);
+      return;
+    }
+    detachHomeScroll();
+    home.tabEl = t;
+    setCustomScrollMode(t);
+    // Older browsers ignore preventScroll and nudge the clipped page.
+    home.scrollHandler = function () {
+      t.scrollTop = 0;
+      t.scrollLeft = 0;
+    };
+    t.addEventListener('scroll', home.scrollHandler, { passive: true });
+  }
+
+  function detachHomeScroll() {
+    if (!home.tabEl) {
+      return;
+    }
+    restoreCustomScrollMode(home.tabEl);
+    if (home.scrollHandler) {
+      home.tabEl.removeEventListener('scroll', home.scrollHandler);
+    }
+    home.tabEl = null;
+    home.scrollHandler = null;
+  }
+
   function leaveHome() {
     root.classList.remove('nf-tvhome', 'nf-tv-rows');
     home.mode = '';
     clearTimeout(home.timer);
+    home.timer = null;
+    home.item = null;
+    detachHomeScroll();
+    home.host = null;
+    home.row = null;
   }
 
   /* ---------------- remote control ---------------- */
@@ -563,7 +660,8 @@
       }
       return false;
     }
-    var row = a && a.closest && a.closest('.nf-row, .amb-top10');
+    var cardEl = a && a.closest && a.closest('.nf-card, .amb-top10-item');
+    var row = cardEl && cardEl.closest ? cardEl.closest('.nf-row, .amb-top10') : null;
     if (!row || !home.host.contains(row)) {
       // Focus is nowhere useful: any direction starts from the top.
       if (k === 'back' || k === 'play' || (a && a !== document.body && shown(a) && !home.host.parentNode.contains(a))) {
@@ -572,10 +670,15 @@
       enterTop();
       return true;
     }
-    var i = cards(row).indexOf(a);
+    var rowCards = cards(row);
+    var i = rowCards.indexOf(cardEl);
+    if (i < 0) {
+      i = 0;
+    }
     var at = rows().indexOf(row);
     if (k === 'right' || k === 'left') {
-      focusCard(row, i + (k === 'right' ? 1 : -1));
+      var targetIdx = Math.max(0, Math.min(rowCards.length - 1, i + (k === 'right' ? 1 : -1)));
+      focusCard(row, targetIdx);
       return true;
     }
     if (k === 'down') {
@@ -633,21 +736,31 @@
     if (done) {
       e.preventDefault();
       e.stopPropagation();
+      if (e.stopImmediatePropagation) {
+        e.stopImmediatePropagation();
+      }
     }
   }, true);
 
   /* Details: the logo, the facts and the buttons fit one screen, so moving
      among them must not scroll it (the web client centers whatever is
      focused, which pushed the title and the menu off screen). */
+  function cleanupDetails() {
+    Array.prototype.forEach.call(document.querySelectorAll('.itemDetailPage .detailPagePrimaryContainer'), function (box) {
+      if (typeof box._ambTvCleanup === 'function') {
+        box._ambTvCleanup();
+      }
+    });
+  }
+
   function runDetails() {
     var box = document.querySelector('.itemDetailPage:not(.hide) .detailPagePrimaryContainer');
     if (!box || box._ambTv) {
       return;
     }
     box._ambTv = true;
-    box.setAttribute('data-scroll-mode-x', 'custom');
-    box.setAttribute('data-scroll-mode-y', 'custom');
-    box.addEventListener('focusin', function () {
+    setCustomScrollMode(box);
+    var onFocus = function () {
       if (!root.classList.contains('nf-tv')) {
         return;
       }
@@ -668,7 +781,14 @@
           window.requestAnimationFrame(step);
         }
       });
-    });
+    };
+    box.addEventListener('focusin', onFocus);
+    box._ambTvCleanup = function () {
+      box.removeEventListener('focusin', onFocus);
+      restoreCustomScrollMode(box);
+      box._ambTv = false;
+      delete box._ambTvCleanup;
+    };
   }
 
   /* Up from the first section always lands on Play: by distance alone the
@@ -744,7 +864,8 @@
   /* A page that loads late, or a node removed under the focus, leaves the
      remote with nothing to move from. */
   var lostSince = 0;
-  setInterval(function () {
+
+  function watchdogTick() {
     enterChosen();
     if (!root.classList.contains('nf-tv') || document.hidden || dialogOpen() || restore) {
       lostSince = 0;
@@ -769,7 +890,22 @@
     } else if (!focusContent() && !document.querySelector('.docspinner.mdlSpinnerActive')) {
       focusNav();
     }
-  }, 250);
+  }
+
+  function startWatchdog() {
+    if (watchdog !== null) {
+      return;
+    }
+    watchdog = setInterval(watchdogTick, 250);
+  }
+
+  function stopWatchdog() {
+    if (watchdog !== null) {
+      clearInterval(watchdog);
+      watchdog = null;
+    }
+    lostSince = 0;
+  }
 
   window.addEventListener('resize', function () {
     if (root.classList.contains('nf-tvhome')) {
@@ -777,11 +913,27 @@
     }
   });
 
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      stopWatchdog();
+    } else if (root.classList.contains('nf-tv') && on()) {
+      startWatchdog();
+    }
+  });
+  document.addEventListener('jellyflix:user', function () {
+    last = null;
+    restore = null;
+    enterUntil = 0;
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
+
   A.module('tv', {
     route: function () {
       if (!isHome()) {
         leaveHome();
-      } else if (last && home.host && home.host.isConnected) {
+      } else if (last) {
         // Back from a title: the page is still there, return to the card.
         restore = { row: last.row, id: last.id, until: Date.now() + 5000 };
       }
@@ -791,21 +943,29 @@
       root.classList.toggle('nf-tv', active);
       root.classList.toggle('nf-tv-flat', active && /^\/(home|details)$/.test(A.route()));
       if (!active) {
+        stopWatchdog();
         leaveHome();
+        cleanupDetails();
+        restoreAllScrollModes();
         if (nav) {
           nav.remove();
           nav = null;
-          clearInterval(clockTimer);
         }
+        clearInterval(clockTimer);
+        clockTimer = null;
         return;
       }
+      startWatchdog();
       buildNav();
       if (isHome()) {
+        cleanupDetails();
         runHome();
       } else {
         leaveHome();
         if (A.route() === '/details') {
           runDetails();
+        } else {
+          cleanupDetails();
         }
       }
     }

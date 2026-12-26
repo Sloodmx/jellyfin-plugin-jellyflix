@@ -1,27 +1,64 @@
 using Jellyfin.Plugin.Jellyflix;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Xunit;
 
 namespace Jellyfin.Plugin.Jellyflix.Tests;
 
 public class AvatarGuardTests
 {
+    private static ControllerActionDescriptor Descriptor(
+        string controller,
+        string action,
+        string? template = null)
+        => new()
+        {
+            ControllerName = controller,
+            ActionName = action,
+            AttributeRouteInfo = template is null ? null : new AttributeRouteInfo { Template = template }
+        };
+
     [Theory]
-    [InlineData("POST", "/UserImage", true)]
-    [InlineData("DELETE", "/UserImage", true)]
-    [InlineData("POST", "/jellyfin/UserImage", true)]
-    [InlineData("POST", "/Users/abc/Images/Primary", true)]
-    [InlineData("DELETE", "/Users/abc/Images/Primary/0", true)]
-    [InlineData("GET", "/UserImage", false)]
-    [InlineData("GET", "/Users/abc/Images/Primary", false)]
-    [InlineData("POST", "/Items/abc/Images/Primary", false)]
-    [InlineData("POST", "/Users/abc/Policy", false)]
-    public void IsAvatarWrite_MatchesOnlyProfilePictureWrites(string method, string path, bool expected)
+    [InlineData("POST", "Image", "PostUserImage", "/UserImage", null, true)]
+    [InlineData("DELETE", "Image", "DeleteUserImage", "/UserImage", null, true)]
+    [InlineData("POST", "Image", "PostUserImage", "/UserImage/", null, true)]
+    [InlineData("POST", "Image", "PostUserImage", "/userimage/", null, true)]
+    [InlineData("POST", "image", "PostUserImage", "/UserImage", null, true)]
+    [InlineData("POST", "Image", "PostUserImageLegacy", "/Users/abc/Images/Primary", "Users/{userId}/Images/{imageType}", true)]
+    [InlineData("DELETE", "Image", "DeleteUserImageLegacy", "/Users/abc/Images/UserImage", "Users/{userId}/Images/{imageType}", true)]
+    [InlineData("DELETE", "Image", "DeleteUserImageByIndexLegacy", "/Users/abc/Images/Profile/0", "Users/{userId}/Images/{imageType}/{index}", true)]
+    [InlineData("POST", "Image", "UploadAvatar", "/UserImage", "UserImage", true)]
+    [InlineData("GET", "Image", "GetUserImage", "/UserImage", null, false)]
+    [InlineData("HEAD", "Image", "GetUserImage", "/UserImage", null, false)]
+    [InlineData("POST", "Items", "PostUserImage", "/UserImage", null, false)]
+    [InlineData("POST", "Image", "PostItemImage", "/UserImage", null, false)]
+    [InlineData("POST", "Image", "PostItemImage", "/Items/abc/Images/Primary", "Items/{itemId}/Images/{imageType}", false)]
+    [InlineData("DELETE", "Image", "DeleteItemImage", "/Items/abc/Images/Primary", "Items/{itemId}/Images/{imageType}", false)]
+    [InlineData("POST", "Image", "PostBrandingSplashscreen", "/Branding/Splashscreen", "Branding/Splashscreen", false)]
+    [InlineData("POST", "Image", "PostUserImageLegacy", "/Users/abc/Policy", null, true)]
+    public void IsAvatarWrite_MatchesOnlyMatchedAvatarWrites(
+        string method,
+        string controller,
+        string action,
+        string path,
+        string? template,
+        bool expected)
     {
         var ctx = new DefaultHttpContext();
         ctx.Request.Method = method;
         ctx.Request.Path = path;
-        Assert.Equal(expected, AvatarGuardMiddleware.IsAvatarWrite(ctx.Request));
+        Assert.Equal(expected, AvatarGuardFilter.IsAvatarWrite(Descriptor(controller, action, template), ctx.Request));
+    }
+
+    [Fact]
+    public void IsAvatarWrite_IgnoresNonControllerActionDescriptor()
+    {
+        var ctx = new DefaultHttpContext();
+        ctx.Request.Method = "POST";
+        ctx.Request.Path = "/UserImage";
+        Assert.False(AvatarGuardFilter.IsAvatarWrite(new ActionDescriptor(), ctx.Request));
     }
 }
 

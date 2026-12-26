@@ -64,7 +64,7 @@ public static class FrenchDub
             return found;
         }
 
-        if (source.MediaStreams.Count(s => s.Type == MediaStreamType.Audio && IsFrench(s.Language) && !IsSpecial(s)) != 1)
+        if (source.MediaStreams?.Count(s => s.Type == MediaStreamType.Audio && IsFrench(s.Language) && !IsSpecial(s)) != 1)
         {
             return string.Empty;
         }
@@ -102,7 +102,7 @@ public static class FrenchDub
             // Unknown original (most series): with French and a single other
             // language in the file, the other one is the original.
             var others = audio.Where(s => !IsFrench(s.Language)).ToList();
-            return others.Count < audio.Count && others.Count > 0 && others.All(s => !string.IsNullOrEmpty(s.Language) && s.Language == others[0].Language)
+            return others.Count < audio.Count && others.Count > 0 && others.All(s => !string.IsNullOrEmpty(s.Language) && string.Equals(s.Language, others[0].Language, StringComparison.OrdinalIgnoreCase))
                 ? Best(others)
                 : null;
         }
@@ -134,13 +134,14 @@ public static class FrenchDub
     /// <returns>The stream, or null when there is nothing better.</returns>
     public static MediaStream? MatchSubtitle(MediaSourceInfo source, string? preference)
     {
-        var current = source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Subtitle && s.Index == source.DefaultSubtitleStreamIndex);
+        var streams = source.MediaStreams ?? [];
+        var current = streams.FirstOrDefault(s => s.Type == MediaStreamType.Subtitle && s.Index == source.DefaultSubtitleStreamIndex);
         if (current is null || !IsFrench(current.Language) || Of(current, source) == preference)
         {
             return null;
         }
 
-        return source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Subtitle
+        return streams.FirstOrDefault(s => s.Type == MediaStreamType.Subtitle
             && s.IsForced == current.IsForced
             && s.IsHearingImpaired == current.IsHearingImpaired
             && Of(s, source) == preference);

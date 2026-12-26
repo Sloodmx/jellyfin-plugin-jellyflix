@@ -20,7 +20,7 @@ internal static class ResourceVersion
     {
         using var sha = SHA256.Create();
         using var all = new MemoryStream();
-        foreach (var name in new[] { "jellyflix.css", "jellyflix.js" })
+        foreach (var name in new[] { "jellyflix.css", "jellyflix.js", "tv.css" })
         {
             using var s = WebAssets.Open(name);
             s?.CopyTo(all);

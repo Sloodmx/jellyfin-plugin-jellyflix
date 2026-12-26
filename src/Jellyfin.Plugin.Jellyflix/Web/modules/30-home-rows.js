@@ -15,19 +15,139 @@
   }
 
   A.addStrings({
-    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching' },
-    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de Continuer \u00e0 regarder' },
-    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen' },
-    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo' }
+    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching', hrWatched: 'watched', hrUndo: 'Undo', hrClose: 'Close', hrRemoved: 'Removed from Continue Watching', hrRemoveFail: 'Could not remove it. Try again.', hrRestored: 'Restored to Continue Watching', hrRestoreFail: 'Could not restore it. Try again.' },
+    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de \u00ab Continuer \u00e0 regarder \u00bb', hrWatched: 'vu', hrUndo: 'Annuler', hrClose: 'Fermer', hrRemoved: 'Retir\u00e9 de \u00ab Continuer \u00e0 regarder \u00bb', hrRemoveFail: 'Impossible de le retirer. R\u00e9essayez.', hrRestored: 'Remis dans \u00ab Continuer \u00e0 regarder \u00bb', hrRestoreFail: 'Impossible de le remettre. R\u00e9essayez.' },
+    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen', hrWatched: 'gesehen', hrUndo: 'R\u00fcckg\u00e4ngig', hrClose: 'Schlie\u00dfen', hrRemoved: 'Aus Weiterschauen entfernt', hrRemoveFail: 'Konnte nicht entfernt werden. Bitte erneut versuchen.', hrRestored: 'Wieder in Weiterschauen', hrRestoreFail: 'Konnte nicht wiederhergestellt werden. Bitte erneut versuchen.' },
+    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
   });
+
+  function cfgReady() {
+    if (typeof A.cfgLoaded !== 'function') {
+      return true;
+    }
+    try {
+      return !!A.cfgLoaded();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function cfgRev() {
+    return A.cfgRev != null ? String(A.cfgRev) : '0';
+  }
+
+  function cfgSignature(cfg) {
+    cfg = cfg || {};
+    return [
+      cfgRev(),
+      cfg.StreamingHome !== false ? 1 : 0,
+      cfg.ShowTop10 !== false ? 1 : 0,
+      cfg.RowContinue !== false ? 1 : 0,
+      cfg.RowLatest !== false ? 1 : 0,
+      cfg.RowFeatured !== false ? 1 : 0,
+      cfg.RowMyList !== false ? 1 : 0,
+      cfg.RowBecauseYouWatched !== false ? 1 : 0,
+      cfg.RowBecauseYouLiked !== false ? 1 : 0,
+      cfg.RowNewEpisodes !== false ? 1 : 0,
+      cfg.RowSeasonal !== false ? 1 : 0,
+      cfg.RowGenres !== false ? 1 : 0,
+      cfg.GenreRowCount == null ? 3 : (cfg.GenreRowCount | 0),
+      cfg.FeaturedTag == null ? 'jellyflix-featured' : String(cfg.FeaturedTag).trim(),
+      cfg.FeaturedTitle == null ? '' : String(cfg.FeaturedTitle).trim(),
+      String(cfg.RowOrder || ''),
+      cfg.NewBadgeDays | 0
+    ].join('|');
+  }
+
+  function tr(key, fallback) {
+    if (typeof A.translate === 'function') {
+      try {
+        var s = A.translate(key, fallback);
+        if (s != null && s !== key) {
+          return s;
+        }
+      } catch (e) { /* fall through */ }
+    }
+    var v = typeof A.t === 'function' ? A.t(key) : key;
+    return v && v !== key ? v : (fallback != null ? fallback : key);
+  }
 
   var MIN_ITEMS = 4;
   // Safety net against request loops, well above a full page (8 genre rows).
   var MAX_CALLS = 48;
   var FIELDS = 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo';
-  var IMAGES = 'Primary,Backdrop,Thumb,Logo';
+  var IMAGES = 'Primary,Backdrop,Thumb';
   var calls = 0;
   var io = null;
+  var observedRows = new Set();
+
+  /* ---------------- toast (shared by our modules through A.nfToast) ---------------- */
+  function localToast(message, opts) {
+    opts = opts || {};
+    if (!document.body) {
+      return null;
+    }
+    var host = document.getElementById('nf-toasts');
+    if (!host) {
+      host = A.el('div', 'nf-toasts');
+      host.id = 'nf-toasts';
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    var item = A.el('div', 'nf-toast' + (opts.error ? ' is-error' : ''));
+    item.setAttribute('role', opts.error ? 'alert' : 'status');
+    item.appendChild(A.el('span', 'nf-toast-msg', message));
+    var timer = null;
+    function close() {
+      if (!item.isConnected) {
+        return;
+      }
+      clearTimeout(timer);
+      item.remove();
+      if (host && !host.children.length && host.isConnected) {
+        host.remove();
+      }
+    }
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      var act = A.el('button', 'nf-toast-action', opts.actionLabel);
+      act.type = 'button';
+      act.addEventListener('click', function () {
+        close();
+        try {
+          opts.onAction();
+        } catch (e) { /* action only updates UI */ }
+      });
+      item.appendChild(act);
+    }
+    var x = A.el('button', 'nf-toast-close');
+    x.type = 'button';
+    x.setAttribute('aria-label', A.t ? A.t('hrClose') : 'Close');
+    x.appendChild(A.icon('close'));
+    x.addEventListener('click', close);
+    item.appendChild(x);
+    host.appendChild(item);
+    if (opts.duration !== 0) {
+      timer = setTimeout(close, opts.duration == null ? (opts.actionLabel ? 8000 : 4000) : opts.duration);
+    }
+    return { close: close, node: item };
+  }
+
+  if (typeof A.toast !== 'function' && typeof A.notify !== 'function') {
+    A.toast = localToast;
+  }
+  A.nfToast = function (message, opts) {
+    if (typeof A.toast === 'function' && A.toast !== localToast) {
+      try {
+        return A.toast(message, opts);
+      } catch (e) { /* fall back below */ }
+    }
+    if (typeof A.notify === 'function') {
+      try {
+        return A.notify(message, opts);
+      } catch (e) { /* fall back below */ }
+    }
+    return localToast(message, opts);
+  };
 
   function uid() {
     return A.api().getCurrentUserId();
@@ -93,23 +213,17 @@
     return { url: null, baked: false };
   }
 
-  function logoOf(item) {
-    var t = item.ImageTags || {};
-    if (t.Logo) {
-      return A.imageUrl(item.Id, 'Logo', t.Logo, 300);
-    }
-    if (item.ParentLogoItemId && item.ParentLogoImageTag) {
-      return A.imageUrl(item.ParentLogoItemId, 'Logo', item.ParentLogoImageTag, 300);
-    }
-    return null;
-  }
-
   var MAX_RIBBONS = 2;
   var ribboned = new Set();
+
+  function episodeCode(item) {
+    return A.t('hrEp', item.ParentIndexNumber || 0).replace('{1}', item.IndexNumber || 0);
+  }
 
   function card(item, opts, state) {
     opts = opts || {};
     state = state || { ribbons: MAX_RIBBONS };
+    var wrap = A.el('div', 'nf-card-wrap');
     var a = A.el('a', 'card nf-card focusable');
     a.href = A.detailsHref(item);
     a.setAttribute('data-id', item.Id);
@@ -127,21 +241,11 @@
       /* Series: episodes left to watch, same bubble as library grids */
       scal.appendChild(A.el('div', 'countIndicator indicator nf-count', item.UserData.UnplayedItemCount > 99 ? '99+' : String(item.UserData.UnplayedItemCount)));
     }
-    var logo = null;
-    var label = item.Type === 'Episode' ? (item.SeriesName || item.Name) : item.Name;
+    var titleLabel = item.Type === 'Episode' ? (item.SeriesName || item.Name) : item.Name;
     if (art.baked) {
       scal.classList.add('nf-baked');
-    } else if (logo) {
-      var img = A.el('img', 'nf-card-logo');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.src = logo;
-      img.addEventListener('error', function () {
-        img.replaceWith(A.el('span', 'nf-card-title', label));
-      });
-      scal.appendChild(img);
     } else {
-      scal.appendChild(A.el('span', 'nf-card-title', label));
+      scal.appendChild(A.el('span', 'nf-card-title', titleLabel));
     }
     remember(item);
     // A title wears the ribbon once per page, at most twice per row.
@@ -150,31 +254,57 @@
     if (isNew(item.Id) && !watchedAlready && !opts.progress && !opts.noRibbon && state.ribbons < MAX_RIBBONS && !ribboned.has(item.Id)) {
       state.ribbons++;
       ribboned.add(item.Id);
-      var label = item.Type === 'Episode' ? A.t('hrNewEp')
+      var ribbonLabel = item.Type === 'Episode' ? A.t('hrNewEp')
         : item.Type === 'Series' && item.DateLastMediaAdded && item.DateLastMediaAdded !== item.DateCreated ? A.t('hrNewSeason') : A.t('hrNew');
-      scal.appendChild(A.el('span', 'nf-ribbon', label));
+      scal.appendChild(A.el('span', 'nf-ribbon', ribbonLabel));
     }
     var ud = item.UserData || {};
+    a.appendChild(scal);
+    var leftTxt = '';
     if (opts.progress && ud.PlayedPercentage) {
       var bar = A.el('div', 'nf-progress');
       var fill = A.el('div', 'nf-progress-fill');
       fill.style.width = Math.max(2, Math.min(100, ud.PlayedPercentage)) + '%';
       bar.appendChild(fill);
-      a.appendChild(scal);
       a.appendChild(bar);
-      var ud2 = item;
-      var leftTxt = '';
-      if (ud2.RunTimeTicks && ud2.UserData && ud2.UserData.PlaybackPositionTicks) {
-        var minsLeft = Math.max(1, Math.round((ud2.RunTimeTicks - ud2.UserData.PlaybackPositionTicks) / 600000000));
+      if (item.RunTimeTicks && ud.PlaybackPositionTicks) {
+        var minsLeft = Math.max(1, Math.round((item.RunTimeTicks - ud.PlaybackPositionTicks) / 600000000));
         leftTxt = A.t('left', minsLeft + ' ' + A.t('min'));
       } else if (item.Type === 'Episode') {
-        leftTxt = A.t('hrEp', item.ParentIndexNumber || 0).replace('{1}', item.IndexNumber || 0);
+        leftTxt = episodeCode(item);
       }
       if (leftTxt) {
         a.appendChild(A.el('div', 'nf-card-sub', leftTxt));
       }
-      // Small X: drop the title from Continue Watching (resets the
-      // resume point, keeps it unwatched).
+    }
+    /* Accessible name: every episode of a show is distinguishable, and the
+       progress / watched state is spoken instead of being colour only. */
+    var ariaParts = [];
+    if (item.Type === 'Episode') {
+      var series = item.SeriesName || item.Name || '';
+      var code = episodeCode(item);
+      var seg = (series + (code ? ' ' + code : '')).trim();
+      if (item.Name && item.Name !== series) {
+        seg += ' \u2014 ' + item.Name;
+      }
+      if (seg) {
+        ariaParts.push(seg);
+      }
+    } else if (item.Name) {
+      ariaParts.push(item.Name);
+    }
+    if (leftTxt) {
+      ariaParts.push(leftTxt);
+    }
+    if (watchedAlready) {
+      ariaParts.push(A.t('hrWatched'));
+    }
+    a.setAttribute('aria-label', ariaParts.join(' \u00b7 ') || titleLabel || '');
+    wrap.appendChild(a);
+    wrap._cardLink = a;
+    if (opts.progress && ud.PlayedPercentage) {
+      // X is a sibling of the link (no button nested in an anchor), with a
+      // 44px hit area positioned over the card by CSS.
       var rm = A.el('button', 'nf-card-remove');
       rm.type = 'button';
       rm.title = A.t('hrRemove');
@@ -183,32 +313,93 @@
       rm.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        removeFromContinue(item.Id, a);
+        removeFromContinue(item.Id, a, item);
       });
-      a.appendChild(rm);
-    } else {
-      a.appendChild(scal);
+      wrap.appendChild(rm);
     }
-    a.setAttribute('aria-label', label);
-    return a;
+    if (opts.thumb !== false && typeof A.cardThumbButton === 'function') {
+      var tb = A.cardThumbButton(item, { item: item, card: a });
+      if (tb) {
+        wrap.appendChild(tb);
+      }
+    }
+    return wrap;
   }
 
   /* ---------------- row with paging arrows ---------------- */
 
+  var pagingRegistry = new Set();
+
+  function prunePaging() {
+    Array.prototype.slice.call(pagingRegistry).forEach(function (rec) {
+      if (!rec.sec || !rec.sec.isConnected) {
+        try { disposeRow(rec.sec); } catch (e) { /* already disposed */ }
+      }
+    });
+  }
+
+  /* Every listener/timer created for one row is released by disposeRow():
+     removed rows must not keep a window resize listener, an observer entry
+     or a running glide animation alive. */
+  function disposeRow(node) {
+    if (!node || node._ambDisposed) {
+      return;
+    }
+    node._ambDisposed = true;
+    try {
+      if (node._ambIoUnobserve) {
+        node._ambIoUnobserve();
+        node._ambIoUnobserve = null;
+      }
+    } catch (e) { /* observer already gone */ }
+    try {
+      if (node._ambPagingDispose) {
+        node._ambPagingDispose();
+        node._ambPagingDispose = null;
+      }
+    } catch (e) { /* already disposed */ }
+    try {
+      if (node._ambDispose) {
+        node._ambDispose();
+        node._ambDispose = null;
+      }
+    } catch (e) { /* already disposed */ }
+    if (node._ambTimers && node._ambTimers.length) {
+      node._ambTimers.forEach(function (t) { clearTimeout(t); });
+      node._ambTimers = [];
+    }
+  }
+
+  function removeRow(sec) {
+    if (!sec) {
+      return;
+    }
+    disposeRow(sec);
+    if (sec.parentNode) {
+      sec.remove();
+    }
+  }
+
   /* Paging arrows, page dots, Shift+wheel for a horizontal track that sits
-     in a .nf-row-wrap. Shared by the rows built here and the Top 10 row.
-     Returns the paint function (updates dots and has-prev / has-next). */
+     in a .nf-row-wrap. Shared by the rows built here, the Top 10 row and
+     Seerr rows. Returns the paint function (updates dots, has-prev /
+     has-next and exposes .dispose()). */
   function attachPaging(sec, track, dots) {
     var prev = A.el('button', 'nf-row-arrow nf-prev');
     prev.type = 'button';
-    prev.setAttribute('aria-label', A.t('prev'));
+    prev.setAttribute('aria-label', tr('prev', 'Previous'));
     prev.appendChild(A.icon('chevron_left'));
     var next = A.el('button', 'nf-row-arrow nf-next');
     next.type = 'button';
-    next.setAttribute('aria-label', A.t('next'));
+    next.setAttribute('aria-label', tr('next', 'Next'));
     next.appendChild(A.icon('chevron_right'));
     track.parentNode.insertBefore(prev, track);
     track.parentNode.insertBefore(next, track.nextSibling);
+
+    var gone = false;
+    var rafPaint = null;
+    var anim = null;
+    var snapTimer = null;
 
     // One page = the visible cards: the track width minus its gutters,
     // plus one gap so the next page starts exactly on a card.
@@ -273,14 +464,31 @@
       }
       return 0;
     }
-    var anim = null;
+    function stopGlide(restoreSnap) {
+      if (anim !== null) {
+        window.cancelAnimationFrame(anim);
+        anim = null;
+      }
+      if (snapTimer !== null) {
+        clearTimeout(snapTimer);
+        snapTimer = null;
+      }
+      track.classList.remove('is-gliding');
+      if (restoreSnap) {
+        track.style.scrollSnapType = '';
+      }
+    }
     function glide(to) {
+      if (gone || !track.isConnected) {
+        return;
+      }
       if (A.reducedMotion) {
         track.scrollLeft = to;
         return;
       }
-      if (anim) {
+      if (anim !== null) {
         window.cancelAnimationFrame(anim);
+        anim = null;
       }
       var from = track.scrollLeft;
       var dist = to - from;
@@ -292,6 +500,10 @@
       track.style.scrollSnapType = 'none';
       track.classList.add('is-gliding');
       function step(ts) {
+        if (gone || !track.isConnected) {
+          stopGlide(true);
+          return;
+        }
         if (t0 === null) {
           t0 = ts;
         }
@@ -304,8 +516,9 @@
         } else {
           anim = null;
           track.classList.remove('is-gliding');
-          window.setTimeout(function () {
-            if (!anim) {
+          snapTimer = window.setTimeout(function () {
+            snapTimer = null;
+            if (anim === null && !gone && track.isConnected) {
               track.style.scrollSnapType = '';
             }
           }, 60);
@@ -316,15 +529,20 @@
     function page(dir) {
       glide(targetFor(dir));
     }
-    prev.addEventListener('click', function () {
+    function onPrev() {
       page(-1);
-    });
-    next.addEventListener('click', function () {
+    }
+    function onNext() {
       page(1);
-    });
+    }
+    prev.addEventListener('click', onPrev);
+    next.addEventListener('click', onNext);
     function paint() {
-      if (!sec.isConnected) {
-        window.removeEventListener('resize', paint);
+      if (gone) {
+        return;
+      }
+      if (!sec.isConnected || !track.isConnected) {
+        disposePaging();
         return;
       }
       var w = pageWidth();
@@ -344,7 +562,10 @@
       sec.classList.toggle('has-next', track.scrollLeft < total - 4);
     }
     // Mouse wheel: Shift+wheel or a sideways trackpad swipe scrolls the row.
-    track.addEventListener('wheel', function (e) {
+    function onWheel(e) {
+      if (gone) {
+        return;
+      }
       var dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
       if (!dx || Math.abs(dx) < Math.abs(e.shiftKey ? 0 : e.deltaY)) {
         return;
@@ -355,11 +576,48 @@
       }
       e.preventDefault();
       track.scrollLeft += dx;
-    }, { passive: false });
-    track.addEventListener('scroll', function () {
-      window.requestAnimationFrame(paint);
-    }, { passive: true });
+    }
+    // Coalesce scroll events into one paint per frame.
+    function onScroll() {
+      if (gone || rafPaint !== null) {
+        return;
+      }
+      rafPaint = window.requestAnimationFrame(function () {
+        rafPaint = null;
+        paint();
+      });
+    }
+    track.addEventListener('wheel', onWheel, { passive: false });
+    track.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', paint);
+
+    function disposePaging() {
+      if (gone) {
+        return;
+      }
+      gone = true;
+      if (rafPaint !== null) {
+        window.cancelAnimationFrame(rafPaint);
+        rafPaint = null;
+      }
+      stopGlide(false);
+      window.removeEventListener('resize', paint);
+      prev.removeEventListener('click', onPrev);
+      next.removeEventListener('click', onNext);
+      track.removeEventListener('wheel', onWheel);
+      track.removeEventListener('scroll', onScroll);
+      pagingRegistry.delete(record);
+    }
+    var record = { sec: sec, dispose: disposePaging };
+    pagingRegistry.add(record);
+    var prevDispose = sec._ambPagingDispose;
+    sec._ambPagingDispose = function () {
+      disposePaging();
+      if (typeof prevDispose === 'function') {
+        prevDispose();
+      }
+    };
+    paint.dispose = disposePaging;
     return paint;
   }
 
@@ -383,6 +641,9 @@
     var paint = attachPaging(sec, track, dots);
 
     sec._ambLoad = function () {
+      if (sec._ambDisposed) {
+        return Promise.resolve('empty');
+      }
       if (sec._ambStarted) {
         return sec._ambStarted;
       }
@@ -393,9 +654,12 @@
         p = Promise.reject(e);
       }
       sec._ambStarted = Promise.resolve(p).then(function (res) {
+        if (sec._ambDisposed || !sec.isConnected) {
+          return 'empty';
+        }
         var list = (res && res.items) || [];
         if (list.length < ((res && res.min) || MIN_ITEMS)) {
-          sec.remove();
+          removeRow(sec);
           return 'empty';
         }
         if (res.title) {
@@ -415,7 +679,9 @@
         A.schedule();
         return 'ok';
       }).catch(function () {
-        sec.remove();
+        if (!sec._ambDisposed) {
+          removeRow(sec);
+        }
         return 'error';
       });
       return sec._ambStarted;
@@ -424,36 +690,177 @@
     return sec;
   }
 
-  function dropCard(cardNode) {
-    var sec = cardNode.closest('.nf-row');
-    cardNode.classList.add('is-leaving');
+  function focusNeighbor(link) {
+    var row = link.closest('.nf-row');
+    var list = row ? Array.prototype.slice.call(row.querySelectorAll('.nf-row-track .nf-card:not(.nf-skel):not(.is-leaving)')) : [];
+    var idx = list.indexOf(link);
+    if (idx >= 0) {
+      if (list[idx + 1]) {
+        return list[idx + 1];
+      }
+      if (list[idx - 1]) {
+        return list[idx - 1];
+      }
+    }
+    if (row) {
+      var parent = row.parentNode;
+      if (parent) {
+        var siblings = Array.prototype.slice.call(parent.children);
+        var ri = siblings.indexOf(row);
+        var order = siblings.slice(ri + 1).concat(siblings.slice(0, ri).reverse());
+        for (var i = 0; i < order.length; i++) {
+          var s = order[i];
+          if (!s || s.hidden || !s.matches) {
+            continue;
+          }
+          if (s.matches('.nf-row, .amb-top10')) {
+            var heading = s.querySelector('.nf-row-title, .amb-top10-title');
+            if (heading) {
+              return heading;
+            }
+            var cardNode = s.querySelector('.nf-card:not(.nf-skel), .amb-top10-item');
+            if (cardNode) {
+              return cardNode;
+            }
+          }
+        }
+      }
+      var own = row.querySelector('.nf-row-title');
+      if (own) {
+        return own;
+      }
+    }
+    return null;
+  }
+
+  function focusNode(node) {
+    if (!node || !node.isConnected) {
+      return false;
+    }
+    if (/^H[1-6]$/.test(node.tagName || '')) {
+      node.setAttribute('tabindex', '-1');
+    }
+    try {
+      node.focus({ preventScroll: false });
+    } catch (e) {
+      try { node.focus(); } catch (e2) { return false; }
+    }
+    return document.activeElement === node;
+  }
+
+  function dropCard(cardNode, opts) {
+    opts = opts || {};
+    var link = cardNode && cardNode.closest ? (cardNode.closest('.nf-card') || cardNode) : cardNode;
+    if (!link) {
+      return;
+    }
+    var wrap = link.closest('.nf-card-wrap') || link;
+    var sec = link.closest('.nf-row');
+    var hadFocus = wrap.contains(document.activeElement) || document.activeElement === wrap;
+    var target = (hadFocus || opts.focus) ? focusNeighbor(link) : null;
+    wrap.classList.add('is-leaving');
+    link.classList.add('is-leaving');
     setTimeout(function () {
-      cardNode.remove();
-      if (sec && !sec.querySelector('.nf-card:not(.nf-skel)')) {
-        sec.remove();
+      wrap.remove();
+      var rowGone = false;
+      if (sec && !sec.querySelector('.nf-card:not(.nf-skel):not(.is-leaving)')) {
+        removeRow(sec);
+        rowGone = true;
+      }
+      if (target && target.isConnected && !(rowGone && sec && sec.contains(target))) {
+        focusNode(target);
+      } else if (rowGone && (opts.focus || hadFocus)) {
+        var fallback = document.querySelector('.amb-hero-slide.is-active .amb-hero-actions a, .amb-hero-slide.is-active .amb-hero-actions button, .nf-row-title, .amb-top10-title');
+        if (fallback) {
+          focusNode(fallback);
+        }
       }
     }, A.reducedMotion ? 0 : 220);
   }
 
-  function removeFromContinue(id, cardNode) {
+  function refreshResume() {
+    if (typeof A.changed === 'function') {
+      try {
+        A.changed('playback');
+        return;
+      } catch (e) { /* fall through */ }
+    }
+    document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'playback' } }));
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  }
+
+  function removeFromContinue(id, cardNode, item) {
     var c = A.api();
+    if (!c) {
+      A.nfToast(A.t('hrRemoveFail'), { error: true });
+      return Promise.resolve(false);
+    }
+    var card = cardNode && cardNode.closest ? (cardNode.closest('.nf-card') || cardNode) : cardNode;
+    if (!item && card && card._item) {
+      item = card._item;
+    }
+    var wrap = card && card.closest ? card.closest('.nf-card-wrap') : null;
+    var rm = wrap ? wrap.querySelector('.nf-card-remove') : null;
+    var prevTicks = item && item.UserData ? (item.UserData.PlaybackPositionTicks || 0) : 0;
     var url = c.getUrl('UserItems/' + id + '/UserData', { userId: uid() });
-    return c.ajax({
-      type: 'POST',
-      url: url,
-      data: JSON.stringify({ PlaybackPositionTicks: 0 }),
-      contentType: 'application/json'
-    }).then(function () {
-      A.forgetItem(id);
-      if (cardNode) {
-        dropCard(cardNode);
+    function write(ticks) {
+      return c.ajax({
+        type: 'POST',
+        url: url,
+        data: JSON.stringify({ PlaybackPositionTicks: ticks }),
+        contentType: 'application/json'
+      });
+    }
+    if (rm) {
+      rm.disabled = true;
+      rm.setAttribute('aria-busy', 'true');
+    }
+    return write(0).then(function () {
+      if (item) {
+        if (!item.UserData) {
+          item.UserData = {};
+        }
+        item.UserData.PlaybackPositionTicks = 0;
       }
-    }).catch(function () { /* unchanged */ });
+      A.forgetItem(id);
+      if (card && card.isConnected) {
+        dropCard(card, { focus: true });
+      }
+      A.nfToast(A.t('hrRemoved'), {
+        actionLabel: A.t('hrUndo'),
+        duration: 8000,
+        onAction: function () {
+          write(prevTicks).then(function () {
+            if (item) {
+              if (!item.UserData) {
+                item.UserData = {};
+              }
+              item.UserData.PlaybackPositionTicks = prevTicks;
+            }
+            A.forgetItem(id);
+            refreshResume();
+            A.nfToast(A.t('hrRestored'), { duration: 3000 });
+          }, function () {
+            A.nfToast(A.t('hrRestoreFail'), { error: true });
+          });
+        }
+      });
+      return true;
+    }, function () {
+      if (rm && rm.isConnected) {
+        rm.disabled = false;
+        rm.removeAttribute('aria-busy');
+      }
+      A.nfToast(A.t('hrRemoveFail'), { error: true });
+      return false;
+    });
   }
 
   A.removeFromContinue = function (id) {
     var cardNode = document.querySelector('.nf-row[data-row="continue"] .nf-card[data-id="' + id + '"]');
-    return removeFromContinue(id, cardNode);
+    return removeFromContinue(id, cardNode, cardNode && cardNode._item);
   };
 
   // Marked as watched elsewhere (hover card): it leaves Continue Watching.
@@ -548,7 +955,7 @@
     var types = view.CollectionType === 'tvshows' ? 'Series' : 'Movie';
     return items({ ParentId: view.Id, IncludeItemTypes: types, SortBy: types === 'Series' ? 'DateLastContentAdded,DateCreated' : 'DateCreated', SortOrder: 'Descending', Limit: 24 })
       .then(function (r) {
-        return { items: r.Items || [], min: 1 };
+        return { items: wanted(r), min: 1 };
       });
   }
 
@@ -609,7 +1016,7 @@
       .then(function (r) {
         var seen = {};
         var out = [];
-        (r.Items || []).forEach(function (ep) {
+        wanted(r).forEach(function (ep) {
           var k = ep.SeriesId || ep.Id;
           if (!seen[k] && out.length < 16) {
             seen[k] = 1;
@@ -622,7 +1029,7 @@
 
   function loadFeatured(tag) {
     return items({ IncludeItemTypes: 'Movie,Series', Tags: tag, SortBy: 'SortName', Limit: 24 }).then(function (r) {
-      return { items: r.Items || [], min: 1 };
+      return { items: wanted(r), min: 1 };
     });
   }
 
@@ -732,7 +1139,7 @@
     var list = [];
     var seen = {};
     function take(r, check) {
-      (r.Items || []).forEach(function (it) {
+      wanted(r).forEach(function (it) {
         if (!seen[it.Id] && (!check || seasonal(season, it))) {
           seen[it.Id] = 1;
           list.push(it);
@@ -755,6 +1162,21 @@
 
   /* ---------------- build ---------------- */
 
+  function unobserveRow(sec) {
+    observedRows.delete(sec);
+    try {
+      if (io) {
+        io.unobserve(sec);
+      }
+    } catch (e) { /* observer gone */ }
+    if (!observedRows.size && io) {
+      try {
+        io.disconnect();
+      } catch (e) { /* already disconnected */ }
+      io = null;
+    }
+  }
+
   function observeRow(sec) {
     if (!('IntersectionObserver' in window)) {
       sec._ambLoad();
@@ -764,18 +1186,30 @@
       io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           if (e.isIntersecting) {
-            io.unobserve(e.target);
-            e.target._ambLoad();
+            var target = e.target;
+            if (target._ambIoUnobserve) {
+              target._ambIoUnobserve();
+              target._ambIoUnobserve = null;
+            }
+            if (!target._ambDisposed && target.isConnected && target._ambLoad) {
+              target._ambLoad();
+            }
           }
         });
       }, { rootMargin: '600px 0px' });
     }
     io.observe(sec);
+    observedRows.add(sec);
+    sec._ambIoUnobserve = function () {
+      unobserveRow(sec);
+    };
   }
 
-  function build(ctx) {
-    var cfg = A.cfg;
+  function build(ctx, rev, sig) {
+    var cfg = A.cfg || {};
     var host = A.el('div', 'amb-rows nf-rows');
+    host.setAttribute('data-cfg-rev', rev);
+    host._ambCfgSig = sig;
     ctx.sections.insertAdjacentElement('afterend', host);
     calls = 0;
     ribboned.clear();
@@ -790,6 +1224,13 @@
       host.appendChild(slot);
     });
     var add = function (r, key) {
+      if (!r) {
+        return;
+      }
+      if (host._ambDisposed || !host.isConnected) {
+        disposeRow(r);
+        return;
+      }
       var slot = host.querySelector(':scope > [data-slot="' + key + '"]');
       host.insertBefore(r, slot);
       observeRow(r);
@@ -801,14 +1242,19 @@
       add(make(), key);
     };
     var rest = function (views) {
-      if (cfg.StreamingHome !== false) {
+      if (host._ambDisposed || !host.isConnected) {
+        return;
+      }
+      if (cfg.RowContinue !== false) {
+        live('continue', function () {
+          return makeRow('continue', '', loadContinue, { progress: true, thumb: false });
+        });
+      }
+      if (cfg.RowLatest !== false) {
         var libs = views.filter(function (v) {
           return v.CollectionType === 'movies' || v.CollectionType === 'tvshows';
         }).sort(function (x, y) {
           return (x.CollectionType === 'movies' ? 0 : 1) - (y.CollectionType === 'movies' ? 0 : 1);
-        });
-        live('continue', function () {
-          return makeRow('continue', '', loadContinue, { progress: true });
         });
         libs.forEach(function (v) {
           // "New Movies" / "New TV Shows"; the library name only when two
@@ -829,12 +1275,12 @@
           return loadSeason(season);
         }), 'seasonal');
       }
-      if (cfg.RowMyList) {
+      if (cfg.RowMyList !== false) {
         live('mylist', function () {
-          return makeRow('mylist', A.t('hrMyList'), loadMyList);
+          return makeRow('mylist', A.t('hrMyList'), loadMyList, { thumb: false });
         });
       }
-      if (cfg.RowBecauseYouWatched) {
+      if (cfg.RowBecauseYouWatched !== false) {
         live('because', function () {
           return makeRow('because', '', loadBecause);
         });
@@ -844,20 +1290,26 @@
           return makeRow('liked', '', loadLiked);
         });
       }
-      if (cfg.RowNewEpisodes) {
+      if (cfg.RowNewEpisodes !== false) {
         live('neweps', function () {
           return makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes, { noRibbon: true });
         });
       }
-      var tag = (cfg.FeaturedTag || '').trim();
-      if (tag) {
-        add(makeRow('featured', (cfg.FeaturedTitle || '').trim() || A.t('hrStaff'), function () {
-          return loadFeatured(tag);
-        }), 'featured');
+      if (cfg.RowFeatured !== false) {
+        var tag = (cfg.FeaturedTag == null ? 'jellyflix-featured' : String(cfg.FeaturedTag || '')).trim();
+        if (tag) {
+          add(makeRow('featured', String(cfg.FeaturedTitle || '').trim() || A.t('hrStaff'), function () {
+            return loadFeatured(tag);
+          }), 'featured');
+        }
       }
-      var n = Math.max(0, Math.min(8, cfg.GenreRowCount | 0));
-      if (cfg.RowGenres && n) {
+      var nRaw = cfg.GenreRowCount == null ? 3 : (cfg.GenreRowCount | 0);
+      var n = Math.max(0, Math.min(8, nRaw));
+      if (cfg.RowGenres !== false && n) {
         topGenres(n).then(function (genres) {
+          if (host._ambDisposed || !host.isConnected) {
+            return;
+          }
           genres.forEach(function (g) {
             add(makeRow('genre', g, function () {
               return loadGenre(g);
@@ -868,7 +1320,11 @@
       placeTop10(ctx, host);
     };
 
-    A.api().getUserViews({}, uid()).then(function (r) {
+    var client = A.api();
+    if (!client) {
+      return;
+    }
+    client.getUserViews({}, uid()).then(function (r) {
       rest((r && r.Items) || []);
     }).catch(function () {
       rest([]);
@@ -905,27 +1361,36 @@
       if (!make || !slot || (old && old.classList.contains('is-loading'))) {
         return;
       }
+      if (!host.isConnected || host._ambDisposed) {
+        return;
+      }
       var fresh = make();
       fresh.hidden = true;
       host.insertBefore(fresh, old || slot);
       fresh._ambLoad().then(function (state) {
-        if (state === 'error') {
-          return;
-        }
         var oldTrack = old && old.querySelector('.nf-row-track');
         var x = oldTrack ? oldTrack.scrollLeft : 0;
         var hadFocus = !!(old && old.contains(document.activeElement));
-        if (old) {
-          old.remove();
-        }
-        if (state !== 'ok') {
+        if (state !== 'ok' || fresh._ambDisposed) {
+          if (fresh.isConnected) {
+            removeRow(fresh);
+          }
           return;
+        }
+        if (old) {
+          disposeRow(old);
+          old.remove();
         }
         fresh.hidden = false;
         if (key !== 'continue') {
-          fresh.querySelector('.nf-row-track').scrollLeft = x;
+          var nt = fresh.querySelector('.nf-row-track');
+          if (nt) {
+            nt.scrollLeft = x;
+          }
         }
-        fresh._ambPaint();
+        if (fresh._ambPaint) {
+          fresh._ambPaint();
+        }
         if (hadFocus) {
           var first = fresh.querySelector('.nf-card');
           if (first) {
@@ -937,14 +1402,53 @@
     });
   }
 
+  function disposeHost(host) {
+    if (!host) {
+      return;
+    }
+    if (host._ambDisposed) {
+      return;
+    }
+    host._ambDisposed = true;
+    // The Top 10 row belongs to the core: move it out before the host goes
+    // so a rebuild can put it back in the right slot.
+    var top = host.querySelector(':scope > .amb-top10');
+    if (top && host.parentNode) {
+      host.parentNode.insertBefore(top, host);
+    }
+    Array.prototype.forEach.call(host.querySelectorAll('.nf-row'), disposeRow);
+    host._ambLive = null;
+    host.remove();
+  }
+
   function ensureRows() {
-    var ctx = activeTab();
-    var streaming = A.cfg.StreamingHome !== false;
+    if (!cfgReady()) {
+      // Config is not in yet: do not build rows or hide the native sections.
+      return;
+    }
+    var cfg = A.cfg || {};
+    var streaming = cfg.StreamingHome !== false;
     document.documentElement.classList.toggle('nf-home', streaming);
+    var ctx = activeTab();
     if (!ctx || !A.api() || A.hashParams().get('tab') === '1') {
       return;
     }
+    if (!streaming) {
+      var oldHost = ctx.tab.querySelector('.amb-rows');
+      if (oldHost) {
+        disposeHost(oldHost);
+      }
+      stale = {};
+      return;
+    }
+    var rev = cfgRev();
+    var sig = cfgSignature(cfg);
     var host = ctx.tab.querySelector('.amb-rows');
+    if (host && (host._ambDisposed || host._ambCfgSig !== sig || host.getAttribute('data-cfg-rev') !== rev)) {
+      disposeHost(host);
+      host = null;
+      stale = {};
+    }
     if (host) {
       if (host.previousElementSibling !== ctx.sections && host.parentNode === ctx.sections.parentNode) {
         ctx.sections.insertAdjacentElement('afterend', host);
@@ -952,7 +1456,7 @@
       refreshStaleRows(host);
     } else {
       stale = {};
-      build(ctx);
+      build(ctx, rev, sig);
       host = ctx.tab.querySelector('.amb-rows');
     }
     placeTop10(ctx, host);
@@ -978,8 +1482,11 @@
   }
 
   function placeTop10(ctx, host) {
+    if (!cfgReady() || (A.cfg && A.cfg.ShowTop10 === false)) {
+      return;
+    }
     var top = ctx.tab.querySelector('.amb-top10');
-    if (!top || !host) {
+    if (!top || !host || !host.isConnected || host._ambDisposed) {
       return;
     }
     pageTop10(top);
@@ -1010,14 +1517,14 @@
       wrap.appendChild(track);
       var paint = attachPaging(sec, track, null);
       window.requestAnimationFrame(paint);
-      window.setTimeout(paint, 800);
+      sec._ambTimers = (sec._ambTimers || []).concat([window.setTimeout(paint, 800)]);
     });
   }
 
   /* The core builds the Top 10 track; give it the same arrows as the rows. */
   function pageTop10(top) {
     var track = top.querySelector(':scope > .amb-top10-track');
-    if (!track || top._ambPaged) {
+    if (!track || top._ambPaged || track.closest('.nf-row-wrap')) {
       return;
     }
     top._ambPaged = true;
@@ -1089,6 +1596,9 @@
   var BADGE_SEL = '.card[data-id][data-type="Movie"]:not(.nf-card), .card[data-id][data-type="Series"]:not(.nf-card)';
 
   function ensureBadges() {
+    if (!cfgReady()) {
+      return;
+    }
     var on = (A.cfg.NewBadgeDays | 0) > 0;
     document.documentElement.classList.toggle('amb-newbadges', on);
     if (!on) {
@@ -1145,6 +1655,11 @@
       return;
     }
     restoreTimer = setInterval(function () {
+      if (!onHome()) {
+        clearInterval(restoreTimer);
+        restoreTimer = null;
+        return;
+      }
       var max = document.documentElement.scrollHeight - window.innerHeight;
       if (max >= target - 4 || ++tries > 30) {
         clearInterval(restoreTimer);
@@ -1155,6 +1670,29 @@
     }, 100);
   }
 
+  document.addEventListener('jellyflix:config', function () {
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
+  document.addEventListener('jellyflix:user', function () {
+    dates.clear();
+    pending.clear();
+    if (badgeTimer) {
+      clearTimeout(badgeTimer);
+      badgeTimer = null;
+    }
+    ribboned.clear();
+    stale = {};
+    var h = document.querySelector('.amb-rows');
+    if (h) {
+      h._ambCfgSig = null;
+    }
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
+
   A.module('home-rows', {
     route: function () {
       if (backNav && onHome()) {
@@ -1163,6 +1701,10 @@
       backNav = false;
     },
     run: function (r) {
+      prunePaging();
+      if (!cfgReady()) {
+        return;
+      }
       if (/^\/home/.test(r)) {
         ensureRows();
       }
