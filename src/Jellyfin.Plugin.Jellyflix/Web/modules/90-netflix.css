@@ -61,14 +61,14 @@ html.jellyflix.nf-chrome .MuiAppBar-root .headerTabs {
   display: none !important;
 }
 
-/* Brand: red wordmark top-left */
+/* Brand: coloured wordmark top-left */
 html.jellyflix .nf-brand {
   display: flex;
   align-items: center;
   flex: none;
   height: 40px;
   margin-right: 24px;
-  color: #e50914;
+  color: var(--amb-brand);
   text-decoration: none;
 }
 html.jellyflix .nf-brand.is-logo img {
@@ -80,7 +80,7 @@ html.jellyflix .nf-brand.is-logo img {
 html.jellyflix .nf-brand-text {
   max-width: 22vw;
   overflow: hidden;
-  color: #e50914;
+  color: var(--amb-brand);
   font-size: 24px;
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -564,9 +564,9 @@ html.jellyflix .amb-hero-n-badge {
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0;
-  color: #fff;
-  background: linear-gradient(180deg, #ff2a36 0%, #c4070f 100%);
-  box-shadow: 0 4px 12px rgba(229, 9, 20, 0.35);
+  color: var(--amb-on-brand, #fff);
+  background: var(--amb-brand);
+  box-shadow: 0 4px 12px rgba(var(--amb-brand-rgb) / 0.35);
 }
 html.jellyflix .amb-hero-rank {
   font-size: 12px;
@@ -670,7 +670,7 @@ html.jellyflix .amb-hero-progress-fill {
   bottom: 0;
   left: 0;
   border-radius: inherit;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 
 /* Actions row */
@@ -926,8 +926,8 @@ html.jellyflix .amb-top10-rank-badge {
   z-index: 3;
   padding: 3px 7px;
   border-radius: 6px;
-  background: #e50914;
-  color: #fff;
+  background: var(--amb-brand);
+  color: var(--amb-on-brand, #fff);
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1262,8 +1262,8 @@ html.jellyflix .amb-badge-type {
 html.jellyflix .amb-badge-top {
   padding: 4px 8px;
   border-radius: 3px;
-  background: var(--amb-brand, #e50914);
-  color: #fff;
+  background: var(--amb-brand);
+  color: var(--amb-on-brand, #fff);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -1328,7 +1328,7 @@ html.jellyflix .amb-hero-progress-track {
 }
 html.jellyflix .amb-hero-progress-fill {
   height: 100%;
-  background: var(--amb-brand, #e50914);
+  background: var(--amb-brand);
 }
 html.jellyflix .amb-hero-left {
   flex: 0 0 auto;
@@ -1486,8 +1486,8 @@ html.jellyflix .amb-top10-rank {
   z-index: 3;
   padding: 2px 6px;
   border-radius: 3px;
-  background: var(--amb-brand, #e50914);
-  color: #fff;
+  background: var(--amb-brand);
+  color: var(--amb-on-brand, #fff);
   font-size: 11px;
   font-weight: 800;
 }
@@ -1632,6 +1632,9 @@ html.jellyflix .amb-top10-rank {
 /* Sign-in: neutral focus ring, no coloured glow. */
 html.jellyflix .amb-login-card .emby-input:focus {
   box-shadow: none !important;
+  border-color: #fff !important;
+  outline: 2px solid #fff !important;
+  outline-offset: 2px;
 }
 
 /* Phone billboard card: text title (no logo image) pinned to the bottom. */
@@ -1949,47 +1952,6 @@ html.jellyflix .amb-top10-item {
   html.jellyflix .amb-top10-poster { width: 23vw !important; }
 }
 
-/* Continue Watching: small remove button, top right of the poster. */
-html.jellyflix .nf-card .nf-card-remove {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 3;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 50%;
-  background: rgba(20, 20, 20, 0.8);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-html.jellyflix .nf-card .nf-card-remove .material-icons {
-  font-size: 16px;
-}
-html.jellyflix .nf-card:hover .nf-card-remove,
-html.jellyflix .nf-card:focus-within .nf-card-remove,
-html.jellyflix:not(.amb-mouse) .nf-card .nf-card-remove {
-  opacity: 1;
-}
-html.jellyflix .nf-card .nf-card-remove:hover {
-  border-color: #fff;
-  background: #141414;
-}
-html.jellyflix.layout-tv .nf-card .nf-card-remove {
-  display: none;
-}
-html.jellyflix .nf-card.is-leaving {
-  opacity: 0;
-  transform: scale(0.92);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
 /* Hover card watched and My List buttons: white disc when on; off, the
    check is as white as the +. */
 html.jellyflix .amb-nfp .amb-nfp-watched .material-icons {
@@ -2192,7 +2154,7 @@ html.jellyflix .nf-back .material-icons {
   html.jellyflix body .amb-login-card .button-submit {
     border-radius: 6px !important;
     font-weight: 700;
-    box-shadow: 0 6px 18px rgba(229, 9, 20, 0.28);
+    box-shadow: 0 6px 18px rgba(var(--amb-brand-rgb) / 0.28);
   }
 }
 

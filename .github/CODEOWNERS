@@ -1,0 +1,14 @@
+# Default owner for the repository.
+* @Sloodmx
+
+# Build, CI and release tooling.
+/.github/ @Sloodmx
+/scripts/ @Sloodmx
+/tests/js/ @Sloodmx
+/Directory.Build.props @Sloodmx
+/global.json @Sloodmx
+/package.json @Sloodmx
+/package-lock.json @Sloodmx
+/eslint.config.mjs @Sloodmx
+/.gitattributes @Sloodmx
+/build.yaml @Sloodmx

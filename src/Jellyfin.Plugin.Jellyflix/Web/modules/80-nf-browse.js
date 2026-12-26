@@ -16,25 +16,25 @@
       nfbNoMatch: 'Your search for "{0}" did not have any matches.', nfbSuggest: 'Suggestions:',
       nfbTip1: 'Try different keywords', nfbTip2: 'Looking for a movie or TV show?', nfbTip3: 'Try using a movie, TV show title, an actor or director',
       nfbTip4: 'Try a genre, like comedy, romance, sports, or drama', nfbExplore: 'Explore titles related to:', nfbPopular: 'Popular searches', nfbRecent: 'Recent searches', nfbClear: 'Clear', nfbGenres: 'Genres',
-      nfbListEmpty: 'You haven\u2019t added any titles to your list yet.', nfbListHint: 'Use the + button on any title to save it here.', nfbBorn: 'Born {0}', nfbTitles: '{0} titles'
+      nfbListEmpty: 'You haven\u2019t added any titles to your list yet.', nfbListHint: 'Use the + button on any title to save it here. Your list is stored as Jellyfin favorites.', nfbMyListHint: 'My List is your Jellyfin favorites (\u2605), synced across your devices.', nfbBorn: 'Born {0}', nfbTitles: '{0} titles'
     },
     fr: {
       nfbNoMatch: 'Votre recherche de \u00ab\u00a0{0}\u00a0\u00bb n\u2019a donn\u00e9 aucun r\u00e9sultat.', nfbSuggest: 'Suggestions\u00a0:',
       nfbTip1: 'Essayez des mots-cl\u00e9s diff\u00e9rents', nfbTip2: 'Vous cherchez un film ou une s\u00e9rie\u00a0?', nfbTip3: 'Essayez avec le titre d\u2019un film ou d\u2019une s\u00e9rie, le nom d\u2019un acteur ou d\u2019un r\u00e9alisateur',
       nfbTip4: 'Essayez un genre, comme com\u00e9die, romance, sport ou drame', nfbExplore: 'Explorez les titres li\u00e9s \u00e0\u00a0:', nfbPopular: 'Recherches populaires', nfbRecent: 'Recherches r\u00e9centes', nfbClear: 'Effacer', nfbGenres: 'Genres',
-      nfbListEmpty: 'Vous n\u2019avez encore ajout\u00e9 aucun titre \u00e0 votre liste.', nfbListHint: 'Utilisez le bouton + d\u2019un titre pour le retrouver ici.', nfbBorn: 'N\u00e9(e) le {0}', nfbTitles: '{0} titres'
+      nfbListEmpty: 'Vous n\u2019avez encore ajout\u00e9 aucun titre \u00e0 votre liste.', nfbListHint: 'Utilisez le bouton + d\u2019un titre pour le retrouver ici. Votre liste correspond \u00e0 vos favoris Jellyfin.', nfbMyListHint: 'Ma liste correspond \u00e0 vos favoris Jellyfin (\u2605), synchronis\u00e9s sur tous vos appareils.', nfbBorn: 'N\u00e9(e) le {0}', nfbTitles: '{0} titres'
     },
     de: {
       nfbNoMatch: 'Ihre Suche nach \u201e{0}\u201c ergab keine Treffer.', nfbSuggest: 'Vorschl\u00e4ge:',
       nfbTip1: 'Andere Suchbegriffe verwenden', nfbTip2: 'Suchen Sie einen Film oder eine Serie?', nfbTip3: 'Titel, Schauspieler oder Regisseur eingeben',
       nfbTip4: 'Ein Genre wie Kom\u00f6die, Romantik, Sport oder Drama ausprobieren', nfbExplore: 'Titel entdecken zu:', nfbPopular: 'Beliebte Suchanfragen', nfbRecent: 'Letzte Suchen', nfbClear: 'L\u00f6schen', nfbGenres: 'Genres',
-      nfbListEmpty: 'Sie haben Ihrer Liste noch keine Titel hinzugef\u00fcgt.', nfbListHint: 'Mit der Schaltfl\u00e4che + speichern Sie Titel hier.', nfbBorn: 'Geboren am {0}', nfbTitles: '{0} Titel'
+      nfbListEmpty: 'Sie haben Ihrer Liste noch keine Titel hinzugef\u00fcgt.', nfbListHint: 'Mit der Schaltfl\u00e4che + speichern Sie Titel hier. Ihre Liste sind Ihre Jellyfin-Favoriten.', nfbMyListHint: 'Meine Liste sind Ihre Jellyfin-Favoriten (\u2605), auf allen Ger\u00e4ten synchron.', nfbBorn: 'Geboren am {0}', nfbTitles: '{0} Titel'
     },
     es: {
       nfbNoMatch: 'Tu b\u00fasqueda de "{0}" no ha dado ning\u00fan resultado.', nfbSuggest: 'Sugerencias:',
       nfbTip1: 'Prueba con otras palabras clave', nfbTip2: '\u00bfBuscas una pel\u00edcula o una serie?', nfbTip3: 'Prueba con el t\u00edtulo, un actor o un director',
       nfbTip4: 'Prueba con un g\u00e9nero, como comedia, romance, deportes o drama', nfbExplore: 'Explora t\u00edtulos relacionados con:', nfbPopular: 'B\u00fasquedas populares', nfbRecent: 'B\u00fasquedas recientes', nfbClear: 'Borrar', nfbGenres: 'G\u00e9neros',
-      nfbListEmpty: 'Todav\u00eda no has a\u00f1adido ning\u00fan t\u00edtulo a tu lista.', nfbListHint: 'Usa el bot\u00f3n + de cualquier t\u00edtulo para guardarlo aqu\u00ed.', nfbBorn: 'Naci\u00f3 el {0}', nfbTitles: '{0} t\u00edtulos'
+      nfbListEmpty: 'Todav\u00eda no has a\u00f1adido ning\u00fan t\u00edtulo a tu lista.', nfbListHint: 'Usa el bot\u00f3n + de cualquier t\u00edtulo para guardarlo aqu\u00ed. Tu lista corresponde a tus favoritos de Jellyfin.', nfbMyListHint: 'Mi lista son tus favoritos de Jellyfin (\u2605), sincronizados en todos tus dispositivos.', nfbBorn: 'Naci\u00f3 el {0}', nfbTitles: '{0} t\u00edtulos'
     }
   });
 
@@ -49,6 +49,19 @@
 
   function activePage() {
     return document.querySelector('.mainAnimatedPage:not(.hide)') || document.querySelector('.page:not(.hide)');
+  }
+
+  function tr(key, fallback) {
+    if (typeof A.translate === 'function') {
+      try {
+        var s = A.translate(key, fallback);
+        if (s != null && s !== key) {
+          return s;
+        }
+      } catch (e) { /* fall through */ }
+    }
+    var v = typeof A.t === 'function' ? A.t(key) : key;
+    return v && v !== key ? v : (fallback != null ? fallback : key);
   }
 
   function setRouteClasses(route) {
@@ -176,7 +189,68 @@
     msg.parentNode.insertBefore(box, msg.nextSibling);
   }
 
-  /* "Explore titles related to:" built from the genres of the top results. */
+  /* "Explore titles related to:" built from the genres of the top results.
+     Results are cached per query word (bounded LRU + TTL): going back to a
+     previous search never repeats the request. */
+  var exploreCache = new Map();
+  var EXPLORE_MAX = 24;
+  var EXPLORE_TTL = 5 * 60 * 1000;
+
+  function exploreCacheGet(query) {
+    var key = String(query || '').trim().toLowerCase();
+    if (!key) {
+      return null;
+    }
+    var hit = exploreCache.get(key);
+    if (!hit) {
+      return null;
+    }
+    if (Date.now() - hit.at > EXPLORE_TTL) {
+      exploreCache.delete(key);
+      return null;
+    }
+    // Refresh recency (Map keeps insertion order).
+    exploreCache.delete(key);
+    exploreCache.set(key, hit);
+    return hit.genres;
+  }
+
+  function exploreCacheSet(query, genres) {
+    var key = String(query || '').trim().toLowerCase();
+    if (!key) {
+      return;
+    }
+    exploreCache.delete(key);
+    exploreCache.set(key, { at: Date.now(), genres: genres || [] });
+    while (exploreCache.size > EXPLORE_MAX) {
+      var oldest = exploreCache.keys().next().value;
+      if (oldest === undefined) {
+        break;
+      }
+      exploreCache.delete(oldest);
+    }
+  }
+
+  function renderExploreLine(line, query, genres) {
+    if (!line || line.getAttribute('data-q') !== query || !line.isConnected) {
+      return;
+    }
+    line.textContent = '';
+    line.classList.remove('is-ready');
+    if (!genres || !genres.length) {
+      return;
+    }
+    var c = A.api();
+    var server = c && c.serverId ? c.serverId() : '';
+    line.appendChild(A.el('span', 'amb-nfb-explore-label', A.t('nfbExplore')));
+    genres.forEach(function (g) {
+      var a = A.el('a', 'amb-nfb-explore-link', g.Name);
+      a.href = '#/details?id=' + g.Id + '&serverId=' + server;
+      line.appendChild(a);
+    });
+    line.classList.add('is-ready');
+  }
+
   function exploreLine(page, query) {
     var results = page.querySelector('.searchResults');
     if (!results) {
@@ -187,6 +261,15 @@
       if (line.nextSibling !== results.firstChild && line.parentNode === results && results.firstChild !== line) {
         results.insertBefore(line, results.firstChild);
       }
+      if (line.classList.contains('is-ready')) {
+        return;
+      }
+      var hitLine = exploreCacheGet(query);
+      if (hitLine) {
+        renderExploreLine(line, query, hitLine);
+      }
+      // Either the cached result was just painted or the first request is
+      // still in flight: never start a second request for the same word.
       return;
     }
     if (line) {
@@ -195,6 +278,11 @@
     line = A.el('div', 'amb-nfb-explore padded-left padded-right');
     line.setAttribute('data-q', query);
     results.insertBefore(line, results.firstChild);
+    var cached = exploreCacheGet(query);
+    if (cached) {
+      renderExploreLine(line, query, cached);
+      return;
+    }
     var c = A.api();
     if (!c) {
       return;
@@ -202,9 +290,6 @@
     c.getItems(c.getCurrentUserId(), {
       SearchTerm: query, IncludeItemTypes: 'Movie,Series', Recursive: true, Limit: 12, Fields: 'Genres', EnableImages: false
     }).then(function (r) {
-      if (line.getAttribute('data-q') !== query || !line.isConnected) {
-        return;
-      }
       var seen = {};
       var genres = [];
       (r.Items || []).forEach(function (it) {
@@ -215,16 +300,11 @@
           }
         });
       });
-      if (!genres.length) {
+      exploreCacheSet(query, genres);
+      if (line.getAttribute('data-q') !== query || !line.isConnected) {
         return;
       }
-      line.appendChild(A.el('span', 'amb-nfb-explore-label', A.t('nfbExplore')));
-      genres.forEach(function (g) {
-        var a = A.el('a', 'amb-nfb-explore-link', g.Name);
-        a.href = '#/details?id=' + g.Id + '&serverId=' + c.serverId();
-        line.appendChild(a);
-      });
-      line.classList.add('is-ready');
+      renderExploreLine(line, query, genres);
     }).catch(function () {
       /* line stays empty and hidden */
     });
@@ -430,40 +510,52 @@
      Wait until the sections have settled (all hidden for 800 ms) so the
      message never flashes while the rows are still loading.
      --------------------------------------------------------------------- */
-  // Ask the server whether the list is empty instead of guessing from the
-  // native sections, which stay hidden while they load.
-  var listCount = null;
-  var listFetching = false;
-  function fetchListCount() {
-    var api = A.api();
-    if (listFetching || !api) {
+  /* Total favorites for the My List page heading: comes from the API
+     response (EnableTotalRecordCount), never parsed from localized paging
+     text. Native paging stays visible so every page is reachable. */
+  var mlTotal = null;
+  var mlTotalStatus = 'idle';
+  var mlTotalGen = 0;
+  function fetchMyListTotal() {
+    var c = A.api();
+    if (!c || mlTotalStatus === 'pending') {
       return;
     }
-    listFetching = true;
-    api.getItems(api.getCurrentUserId(), { IsFavorite: true, Recursive: true, Limit: 1, EnableTotalRecordCount: true })
-      .then(function (r) {
-        listCount = (r && r.TotalRecordCount) || 0;
-      }, function () {
-        listCount = 1;
-      })
-      .then(function () {
-        listFetching = false;
+    if (mlTotalStatus === 'done' && mlTotal !== null) {
+      return;
+    }
+    mlTotalStatus = 'pending';
+    var gen = mlTotalGen;
+    c.getItems(c.getCurrentUserId(), {
+      IsFavorite: true, Recursive: true, IncludeItemTypes: 'Movie,Series',
+      Limit: 1, EnableTotalRecordCount: true
+    }).then(function (r) {
+      if (gen !== mlTotalGen) {
+        return;
+      }
+      mlTotal = r && typeof r.TotalRecordCount === 'number'
+        ? r.TotalRecordCount
+        : ((r && r.Items && r.Items.length) || 0);
+      mlTotalStatus = 'done';
+      if (typeof A.schedule === 'function') {
         A.schedule();
-      });
+      }
+    }, function () {
+      if (gen !== mlTotalGen) {
+        return;
+      }
+      mlTotal = null;
+      mlTotalStatus = 'error';
+    });
   }
 
-  function listSkeleton() {
-    var sk = A.el('div', 'amb-nfb-listskel padded-left padded-right');
-    sk.setAttribute('aria-hidden', 'true');
-    for (var r = 0; r < 2; r++) {
-      sk.appendChild(A.el('div', 'amb-nfb-listskel-title amb-skeleton'));
-      var row = A.el('div', 'amb-nfb-listskel-row');
-      for (var i = 0; i < 7; i++) {
-        row.appendChild(A.el('div', 'amb-nfb-listskel-card amb-skeleton'));
-      }
-      sk.appendChild(row);
-    }
-    return sk;
+  function resetListCaches() {
+    mlTotal = null;
+    mlTotalStatus = 'idle';
+    mlTotalGen++;
+    mlPending = false;
+    mlGen++;
+    mlInfo = {};
   }
 
   /* My List page (#/list of favorite movies and series): a title and count
@@ -478,17 +570,23 @@
     var head = bar.querySelector(':scope > .amb-mylist-head');
     if (!head) {
       head = A.el('div', 'amb-mylist-head');
-      head.appendChild(A.el('h1', 'amb-mylist-h1', A.t('myList')));
+      head.appendChild(A.el('h1', 'amb-mylist-h1', tr('myList', 'My List')));
       head.appendChild(A.el('span', 'amb-mylist-count', ''));
       bar.insertBefore(head, bar.firstChild);
     }
-    var paging = bar.querySelector('.listPaging span');
-    var m = paging && /of\s+(\d+)|\/\s*(\d+)|(\d+)\s*$/.exec(paging.textContent || '');
-    var n = m ? (m[1] || m[2] || m[3]) : '';
-    var cnt = head.querySelector('.amb-mylist-count');
-    if (cnt.textContent !== n) {
-      cnt.textContent = n;
+    head.title = A.t('nfbMyListHint');
+    if (mlTotalStatus === 'idle' || (mlTotalStatus === 'error' && !mlTotalErrorShown)) {
+      if (mlTotalStatus === 'error') {
+        mlTotalErrorShown = true;
+      }
+      fetchMyListTotal();
     }
+    var cnt = head.querySelector('.amb-mylist-count');
+    var label = mlTotal != null ? A.t('nfbTitles', mlTotal) : '';
+    if (cnt.textContent !== label) {
+      cnt.textContent = label;
+    }
+    cnt.setAttribute('aria-label', A.t('nfbMyListHint'));
     // The list page draws bare posters: add title and year under each one,
     // like the library grids.
     groupMyList(page);
@@ -508,18 +606,28 @@
     if (need.length && !mlPending && A.api()) {
       mlPending = true;
       var c = A.api();
+      var gen = mlGen;
       c.getItems(c.getCurrentUserId(), { Ids: need.join(','), Fields: 'ProductionYear' }).then(function (r) {
+        if (gen !== mlGen) {
+          return;
+        }
         (r.Items || []).forEach(function (it) {
           mlInfo[it.Id] = { name: it.Name, year: it.ProductionYear || '', type: it.Type };
         });
         mlPending = false;
         A.schedule();
-      }, function () { mlPending = false; });
+      }, function () {
+        if (gen === mlGen) {
+          mlPending = false;
+        }
+      });
     }
   }
 
   var mlInfo = {};
   var mlPending = false;
+  var mlGen = 0;
+  var mlTotalErrorShown = false;
 
   /* Movies first, then series, each under its own heading (the sort chosen
      in the toolbar is kept inside each group). */
@@ -543,11 +651,11 @@
       return A.el('h2', 'amb-ml-group', label);
     }
     if (movies.length) {
-      box.appendChild(head(A.t('movies')));
+      box.appendChild(head(tr('movies', 'Movies')));
       movies.forEach(function (c) { box.appendChild(c); });
     }
     if (shows.length) {
-      box.appendChild(head(A.t('series')));
+      box.appendChild(head(tr('series', 'TV Shows')));
       shows.forEach(function (c) { box.appendChild(c); });
     }
     box.setAttribute('data-amb-group', box.querySelectorAll(':scope > .card[data-id]').length ? Array.prototype.map.call(box.querySelectorAll(':scope > .card[data-id]'), function (c) { return c.getAttribute('data-id'); }).join(',') : '');
@@ -567,51 +675,51 @@
     box.appendChild(foot);
   }
 
-  function runMyList() {
-    var tab = document.querySelector('.homePage:not(.hide) .tabContent.is-active');
-    if (!tab) {
+  /* Add the Not interested control to native cards on search / library /
+     My List pages. Native nodes are never removed; a dislike hides the card
+     for the session and Undo brings it back. Missing legacy structures are
+     simply skipped. */
+  function enhanceNativeThumbs(scope) {
+    if (!scope || typeof A.cardThumbButton !== 'function') {
       return;
     }
-    if (!tab.classList.contains('amb-mylist')) {
-      tab.classList.add('amb-mylist');
-    }
-    // Page title, as on Netflix ("My List" above the grid).
-    if (!tab.querySelector(':scope > .amb-mylist-title')) {
-      tab.insertBefore(A.el('h1', 'amb-mylist-title padded-left padded-right', A.t('myList')), tab.firstChild);
-    }
-    if (listCount === null) {
-      fetchListCount();
-    }
-    var sections = tab.querySelectorAll('.sections > .verticalSection');
-    var anyShown = Array.prototype.some.call(sections, function (s) {
-      return !s.classList.contains('hide');
-    });
-    var msg = tab.querySelector('.amb-nfb-listempty');
-    var skel = tab.querySelector('.amb-nfb-listskel');
-    if (anyShown || listCount === 0) {
-      if (skel) {
-        skel.remove();
+    var cards = scope.querySelectorAll('.card[data-id]:not(.nf-card)');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      if (card.closest('.amb-login-card') || card.closest('.nf-panel')) {
+        continue;
       }
-    } else if (!skel) {
-      tab.appendChild(listSkeleton());
-    }
-    if (listCount !== 0 || anyShown) {
-      if (msg) {
-        msg.remove();
+      var type = card.getAttribute('data-type');
+      if (type && type !== 'Movie' && type !== 'Series' && type !== 'Episode') {
+        continue;
       }
-      return;
+      if (card.querySelector('.nf-card-thumb')) {
+        continue;
+      }
+      var scal = card.querySelector('.cardScalable');
+      if (!scal) {
+        continue;
+      }
+      var id = card.getAttribute('data-id');
+      var btn = A.cardThumbButton(id, { card: card });
+      if (!btn) {
+        continue;
+      }
+      btn.classList.add('nf-native-card-thumb');
+      scal.classList.add('nf-has-thumb');
+      scal.appendChild(btn);
+      if (typeof A.isDislikedId === 'function' && A.isDislikedId(id)) {
+        card.classList.add('nf-disliked-hidden');
+      }
     }
-    if (msg) {
-      return;
-    }
-    msg = A.el('div', 'amb-nfb-listempty padded-left padded-right');
-    msg.setAttribute('role', 'status');
-    msg.appendChild(A.el('p', 'amb-nfb-listempty-title', A.t('nfbListEmpty')));
-    msg.appendChild(A.el('p', 'amb-nfb-listempty-hint', A.t('nfbListHint')));
-    tab.appendChild(msg);
   }
 
   var lastSearchQ = null;
+  var searchTimers = [];
+  function clearSearchTimers() {
+    searchTimers.forEach(function (t) { clearTimeout(t); });
+    searchTimers = [];
+  }
   /* Native unplayed-count bubbles (library grids): 99+ above 99, like home rows. */
   function capCounts() {
     var scope = document.querySelector('.page:not(.hide)');
@@ -624,15 +732,42 @@
     });
   }
 
+  document.addEventListener('jellyflix:user', function () {
+    resetListCaches();
+    exploreCache.clear();
+    lastSearchQ = null;
+    mlTotalErrorShown = false;
+    clearSearchTimers();
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
+  document.addEventListener('jellyflix:stale', function (e) {
+    if (((e.detail || {}).reason || '') === 'list') {
+      mlTotal = null;
+      mlTotalStatus = 'idle';
+      mlTotalGen++;
+      if (typeof A.schedule === 'function') {
+        A.schedule();
+      }
+    }
+  });
+
   A.module('nf-browse', {
     route: function (route) {
       setRouteClasses(route);
       lastSearchQ = null;
-      listCount = null;
+      clearSearchTimers();
+      if (!A.isMyListRoute()) {
+        mlTotal = null;
+        mlTotalStatus = 'idle';
+        mlTotalGen++;
+        mlTotalErrorShown = false;
+      }
       if (route === '/search') {
         /* the header search box animates open after navigation */
-        setTimeout(A.schedule, 450);
-        setTimeout(A.schedule, 1200);
+        searchTimers.push(setTimeout(A.schedule, 450));
+        searchTimers.push(setTimeout(A.schedule, 1200));
       }
     },
     run: function (route) {
@@ -651,6 +786,12 @@
         window.location.replace(A.myListHref());
       } else if (A.isMyListRoute()) {
         runMyListPage();
+      }
+      if (route === '/search' || root.classList.contains('amb-r-library') || A.isMyListRoute()) {
+        var page = activePage();
+        if (page) {
+          enhanceNativeThumbs(page);
+        }
       }
     }
   });

@@ -30,14 +30,35 @@
           nfdPlay: 'Wiedergabe', nfdPlusInfos: 'Mehr Infos',
           nfdFilms: '{0} Filme', nfdFilm1: '1 Film', nfdWatched: '{0} von {1} gesehen', nfdTimeline: 'In Reihenfolge der Ver\u00f6ffentlichung' },
     es: { nfdCast: 'Reparto:', nfdGenres: 'G\u00e9neros:',
-          nfdDirector: 'Direccion:', nfdWriter: 'Guion:', nfdStudio: 'Estudio:',
-          nfdMore: 'Titulos similares', nfdMoreCast: 'mas',
-          nfdAudio: 'Audio', nfdSubtitles: 'Subtitulos',
+          nfdDirector: 'Direcci\u00f3n:', nfdWriter: 'Guion:', nfdStudio: 'Estudio:',
+          nfdMore: 'T\u00edtulos similares', nfdMoreCast: 'm\u00e1s',
+          nfdAudio: 'Audio', nfdSubtitles: 'Subt\u00edtulos',
           nfdRestantes: 'quedan {0}', nfdTop10: 'TOP 10',
-          nfdRank: 'N.\u00b0{0}', nfdResume: 'Reanudar',
+          nfdRank: 'N.\u00ba{0}', nfdResume: 'Reanudar',
           nfdPlay: 'Reproducir', nfdPlusInfos: 'M\u00e1s info',
           nfdFilms: '{0} pel\u00edculas', nfdFilm1: '1 pel\u00edcula', nfdWatched: '{0} de {1} vistas', nfdTimeline: 'Por orden de estreno' }
   });
+
+  function tr(key, fallback) {
+    if (typeof A.translate === 'function') {
+      try {
+        var s = A.translate(key, fallback);
+        if (s != null && s !== '') { return s; }
+      } catch (e) { /* silent */ }
+    }
+    return fallback;
+  }
+
+  function durationText(ticks) {
+    if (typeof A.duration === 'function') {
+      try {
+        var d = A.duration(ticks);
+        if (d) { return d; }
+      } catch (e) { /* silent */ }
+    }
+    var mins = Math.max(1, Math.round((ticks || 0) / 600000000));
+    return mins + ' ' + tr('min', 'min');
+  }
 
   var TYPES = { Movie: 1, Series: 1, Episode: 1, Video: 1, MusicVideo: 1, BoxSet: 1 };
   var CARD_FIELDS = 'Overview,ProductionYear,RunTimeTicks,OfficialRating,ChildCount,UserData,PrimaryImageAspectRatio';
@@ -117,10 +138,13 @@
     return (src.MediaStreams || []).filter(function (s) { return s.Type === 'Subtitle'; });
   }
 
-  /* Clean labels: "AAC - Stereo - Default" -> "AAC - Stereo". */
+  /* Jellyfin's own DisplayTitle is already clean; drop only the localized
+     "Default" suffix so the pill stays short like the stock select. */
   function cleanLabel(text) {
+    var d = tr('Default', 'Default');
+    var re = new RegExp('\\s*-\\s*(?:' + String(d || 'Default').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b', 'gi');
     return String(text || '')
-      .replace(/\s*-\s*(Default|Par d\u00e9faut|D\u00e9faut|Standard|Predeterminado)\b/gi, '')
+      .replace(re, '')
       .replace(/\s*\(UND\)/gi, '')
       .trim();
   }
@@ -149,6 +173,10 @@
         return { value: o.value, label: names[o.value] || cleanLabel(o.text), selected: o.value === sel.value };
       });
     }
+    var srcTracks = ((src && src.MediaStreams) || []).filter(function (s) {
+      return s.Type === (kind === 'Audio' ? 'Audio' : 'Subtitle');
+    });
+    if (srcTracks.length) { tracks = srcTracks; }
     return tracks.map(function (t, i) {
       return { value: String(t.Index), label: names[t.Index] || trackName(t), selected: i === 0 };
     });
@@ -159,6 +187,47 @@
     document.querySelectorAll('.amb-nf-track').forEach(function (w) {
       if (w._close && !w.contains(e.target)) { w._close(); }
     });
+  });
+
+  /* Resync the custom labels from the native selects; Jellyfin fills and
+     changes them after the page renders and when the source/version changes. */
+  var syncTimers = {};
+  function clearSyncTimers() {
+    Object.keys(syncTimers).forEach(function (k) { clearTimeout(syncTimers[k]); });
+    syncTimers = {};
+  }
+  function syncPickers() {
+    document.querySelectorAll('.amb-nf-track').forEach(function (w) {
+      if (typeof w._sync === 'function') {
+        try { w._sync(); } catch (e) { /* silent */ }
+      }
+    });
+  }
+  function scheduleSync(delay) {
+    if (syncTimers[delay]) { clearTimeout(syncTimers[delay]); }
+    syncTimers[delay] = setTimeout(function () {
+      delete syncTimers[delay];
+      syncPickers();
+    }, delay);
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('.trackSelections')) {
+      syncPickers();
+      scheduleSync(0);
+      scheduleSync(150);
+      scheduleSync(600);
+    }
+  });
+  document.addEventListener('viewshow', function () {
+    syncPickers();
+    scheduleSync(0);
+    scheduleSync(300);
+  }, true);
+  window.addEventListener('pageshow', function () {
+    syncPickers();
+    scheduleSync(0);
+    scheduleSync(300);
   });
 
   function trackPicker(label, tracks, kind, item) {
@@ -230,9 +299,10 @@
     });
     wrap.appendChild(btn);
     wrap.appendChild(menu);
+    wrap._sync = current;
     current();
     // The native selects are filled after the page renders: refresh once.
-    setTimeout(current, 1200);
+    scheduleSync(1200);
     return wrap;
   }
 
@@ -344,9 +414,10 @@
     fill.style.width = pct.toFixed(1) + '%';
     bar.appendChild(fill);
     wrap.appendChild(bar);
-    var rest = item.RunTimeTicks ? Math.ceil((item.RunTimeTicks - ud.PlaybackPositionTicks) / 600000000) : 0;
-    if (rest > 0) {
-      wrap.appendChild(A.el('span', 'amb-nf-progress-txt', A.t('nfdRestantes', rest + 'm')));
+    var leftTicks = item.RunTimeTicks ? Math.max(0, item.RunTimeTicks - ud.PlaybackPositionTicks) : 0;
+    var rest = leftTicks ? Math.ceil(leftTicks / 600000000) : 0;
+    if (rest > 0 && leftTicks > 0) {
+      wrap.appendChild(A.el('span', 'amb-nf-progress-txt', A.t('nfdRestantes', durationText(leftTicks))));
     }
     return wrap;
   }
@@ -380,10 +451,10 @@
     var subTracks = subtitleTracks(item);
     var tracksRow = A.el('div', 'amb-nf-tracks');
     if (audTracks.length) {
-      tracksRow.appendChild(trackPicker(A.t('nfdAudio'), audTracks, 'Audio', item));
+      tracksRow.appendChild(trackPicker(tr('audio', A.t('nfdAudio')), audTracks, 'Audio', item));
     }
     if (subTracks.length) {
-      tracksRow.appendChild(trackPicker(A.t('nfdSubtitles'), subTracks, 'Subtitles', item));
+      tracksRow.appendChild(trackPicker(tr('subtitles', A.t('nfdSubtitles')), subTracks, 'Subtitles', item));
     }
     if (tracksRow.children.length) { left.appendChild(tracksRow); }
 
@@ -424,11 +495,21 @@
   }
 
   /* ---- fav button ---- */
+  function paintFav(b, on) {
+    var ic = b.querySelector('.material-icons');
+    if (ic) { ic.className = 'material-icons ' + (on ? 'check' : 'add'); }
+    b.classList.toggle('is-on', !!on);
+  }
+
   function favButton(it) {
     var b = A.el('button', 'amb-nf-round');
     b.type = 'button';
     b.appendChild(A.icon('add'));
-    A.bindFavorite(b, it);
+    if (typeof A.bindFavorite === 'function') {
+      A.bindFavorite(b, it, function (on) { paintFav(b, on); });
+    } else {
+      paintFav(b, !!(it.UserData && it.UserData.IsFavorite));
+    }
     return b;
   }
 
@@ -469,7 +550,7 @@
       if (it.OfficialRating) { m.appendChild(A.el('span', 'amb-nf-box', it.OfficialRating)); }
       if (it.ProductionYear) { m.appendChild(A.el('span', 'amb-nf-year', String(it.ProductionYear))); }
       top.appendChild(m);
-      top.appendChild(favButton(it));
+      if (!A.cfg || A.cfg.MyListButton !== false) { top.appendChild(favButton(it)); }
       body.appendChild(top);
       if (it.Overview) { body.appendChild(A.el('p', 'amb-nf-card-ov', it.Overview)); }
       card.appendChild(body);
@@ -614,7 +695,35 @@
     }).catch(function () { /* keep stock */ });
   }
 
+  document.addEventListener('jellyflix:user', function () {
+    clearSyncTimers();
+    document.querySelectorAll('.amb-nf-track').forEach(function (w) {
+      if (w._close) { w._close(); }
+    });
+    document.querySelectorAll('.itemDetailPage').forEach(function (p) {
+      var id = p.getAttribute('data-nf-id');
+      if (id && typeof A.forgetItem === 'function') { A.forgetItem(id); }
+      p.removeAttribute('data-nf-id');
+      p._nf = null;
+    });
+    if (typeof A.schedule === 'function') { A.schedule(); }
+  });
+  document.addEventListener('jellyflix:config', function () {
+    clearSyncTimers();
+    document.querySelectorAll('.itemDetailPage').forEach(function (p) {
+      p.removeAttribute('data-nf-id');
+      p._nf = null;
+    });
+    if (typeof A.schedule === 'function') { A.schedule(); }
+  });
+
   A.module('nf-details', {
+    route: function () {
+      clearSyncTimers();
+      document.querySelectorAll('.amb-nf-track').forEach(function (w) {
+        if (w._close) { w._close(); }
+      });
+    },
     run: function (route) {
       if (route !== '/details') { return; }
       var page = activePage();

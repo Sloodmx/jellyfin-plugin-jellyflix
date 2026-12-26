@@ -1,12 +1,13 @@
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.Jellyflix;
 
 /// <summary>
-/// Registers the index.html injection with the web host.
+/// Registers the index.html injection and avatar guard with the web host.
 /// </summary>
 public class PluginServiceRegistrator : IPluginServiceRegistrator
 {
@@ -15,6 +16,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddTransient<IStartupFilter, InjectionStartupFilter>();
         serviceCollection.AddSingleton<UserPreferenceStore>();
+        serviceCollection.AddSingleton<AvatarGuardFilter>();
+        serviceCollection.Configure<MvcOptions>(options => options.Filters.Add<AvatarGuardFilter>());
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

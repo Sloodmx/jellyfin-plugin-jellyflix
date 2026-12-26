@@ -1,0 +1,39 @@
+{
+  "description": "Explicit, ordered asset manifest for Jellyflix. Load order never depends on file names; scripts/build-web.mjs fails if a Web/modules/*.js or *.css file is missing from these lists or listed twice.",
+  "js": [
+    "05-tracks.js",
+    "10-player.js",
+    "20-episodes.js",
+    "30-home-rows.js",
+    "40-me.js",
+    "42-history.js",
+    "43-chapters.js",
+    "45-ask.js",
+    "50-nf-preview.js",
+    "60-nf-details.js",
+    "80-nf-browse.js",
+    "95-mobile.js",
+    "96-tv.js"
+  ],
+  "css": [
+    "10-player.css",
+    "20-episodes.css",
+    "30-home-rows.css",
+    "44-panels.css",
+    "50-nf-preview.css",
+    "60-nf-details.css",
+    "70-nf-login.css",
+    "80-nf-browse.css",
+    "90-netflix.css",
+    "95-mobile.css",
+    "96-tv.css"
+  ],
+  "tv": {
+    "description": "CSS-only stylesheet for stock TV apps (Samsung Tizen / LG webOS), which cannot run the script. Sources are filtered by scripts/lib/tv-css.mjs: only selectors anchored on html.jellyflix (scoped to html.layout-tv:not(.jellyflix)) or html.layout-tv are kept; boot-curtain rules, script-only state classes and script-created nodes (.amb-*, .nf-*, .jf-*) are dropped. tv-extra.css is the hand-curated native-client layer and comes last so it wins.",
+    "files": [
+      "jellyflix.css",
+      "tv-extra.css"
+    ],
+    "modules": []
+  }
+}

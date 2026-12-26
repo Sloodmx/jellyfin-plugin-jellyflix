@@ -7,7 +7,8 @@
 html.jellyflix.layout-tv body .nf-row-wrap > .nf-row-arrow,
 html.jellyflix.layout-tv body .nf-row-arrow,
 html.jellyflix.layout-tv .nf-row-pages,
-html.jellyflix.layout-tv body .nf-card .nf-card-remove {
+html.jellyflix.layout-tv body .nf-card .nf-card-remove,
+html.jellyflix.layout-tv body .nf-card-wrap > .nf-card-remove {
   display: none !important;
 }
 
@@ -143,8 +144,8 @@ html.jellyflix.layout-tv .nf-profile-menu .nf-menu-item:focus .material-icons {
 }
 
 /* ---------- home: full-screen billboard, then a stage over the rows ---------- */
-html.nf-tvhome,
-html.nf-tvhome body {
+html.jellyflix.nf-tvhome,
+html.jellyflix.nf-tvhome body {
   overflow: hidden !important;
 }
 html.jellyflix.nf-tvhome .homePage .tabContent.is-active {

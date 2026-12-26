@@ -1,0 +1,95 @@
+Jellyflix - Third-Party Notices
+================================
+
+Jellyflix is licensed under the GNU General Public License, version 3 (GPL-3.0).
+The full license text is in the LICENSE file distributed with this project.
+
+This file lists third-party components, assets and services used by Jellyflix.
+Release ZIP archives include LICENSE, THIRD_PARTY_NOTICES.txt and
+Inter-LICENSE.txt next to the plugin assembly.
+
+
+1. Inter font
+-------------
+
+Files: src/Jellyfin.Plugin.Jellyflix/Web/fonts/InterVariable.woff2
+       (embedded in the plugin and served at /Jellyflix/fonts/InterVariable.woff2)
+
+Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+
+Licensed under the SIL Open Font License, Version 1.1.
+The full license text is in src/Jellyfin.Plugin.Jellyflix/Web/fonts/Inter-LICENSE.txt
+(included as Inter-LICENSE.txt in release ZIP archives) and is also available at:
+https://openfontlicense.org/
+
+The Inter font is bundled unmodified and is not sold on its own.
+
+
+2. StreamFlix for Jellyfin
+--------------------------
+
+https://github.com/streamflix-dev/jellyfin-streamflix
+
+Jellyflix's visual language and parts of its modules are adapted from StreamFlix
+for Jellyfin, which is distributed under the GNU General Public License,
+version 3 (GPL-3.0). Jellyflix itself is distributed under GPL-3.0 (see LICENSE).
+
+
+3. Jellyfin
+-----------
+
+https://jellyfin.org/
+
+Jellyflix is a plugin for the Jellyfin media server. Jellyfin is distributed
+under the GNU General Public License, version 2 (GPL-2.0). Jellyflix is an
+independent project and is not affiliated with or endorsed by the Jellyfin
+project. Jellyfin's own license and notices apply to Jellyfin itself.
+
+
+4. The Movie Database (TMDb)
+----------------------------
+
+https://www.themoviedb.org/
+
+Top 10 "Trending" uses the TMDb API from the Jellyflix server to fetch this
+week's trending movie and TV titles. The TMDb logo in assets/tmdb-logo.svg (and
+assets/tmdb-logo.png) is provided by TMDb for attribution.
+
+This product uses the TMDb API but is not endorsed or certified by TMDb.
+
+TMDb logo and name are trademarks of TMDb. Use of the TMDb API is subject to
+TMDb's terms of use: https://www.themoviedb.org/documentation/api/terms-of-use
+
+
+5. YouTube embedded trailers (optional, off by default)
+-------------------------------------------------------
+
+When an administrator enables "Play trailers in the billboard" (HeroTrailers),
+the web client loads a muted YouTube embed from https://www.youtube-nocookie.com
+in desktop browsers. YouTube and Google are third-party services; their terms
+and privacy policy apply to those requests. This option is off by default.
+See the Privacy section of README.md for details.
+
+YouTube is a trademark of Google LLC. Jellyflix is not affiliated with YouTube
+or Google.
+
+
+6. Jellyfin web client and other plugins
+----------------------------------------
+
+Jellyflix injects a stylesheet and a script into the Jellyfin web client served
+by the server. It does not redistribute the Jellyfin web client. Jellyfin for
+Android, Jellyfin for iOS, Jellyfin Media Player, the Samsung Tizen app, the LG
+webOS app and other clients are separate projects with their own licenses.
+
+Optional integrations with third-party plugins (for example Custom Tabs and
+Jellyfin Enhanced) only interact with those plugins when they are installed;
+those plugins are not bundled with Jellyflix.
+
+
+7. Build and test tools (not distributed)
+-----------------------------------------
+
+The build and test toolchain (.NET SDK, Node.js, Playwright, sharp/pngjs/
+pixelmatch, Python, Docker, ffmpeg) is used for development, visual tests and
+CI only and is not part of the release ZIP.

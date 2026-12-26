@@ -15,22 +15,74 @@
     es: { askTitle: '\u00bfTe ha gustado {0}?', askThanks: '\u00a1Gracias! Tus sugerencias lo tendr\u00e1n en cuenta.', askLater: 'Ahora no' }
   });
 
+  function tr(jfKey, ourKey, fallback) {
+    var fb = typeof A.t === 'function' ? A.t(ourKey) : '';
+    if (!fb || fb === ourKey) { fb = fallback != null ? fallback : ourKey; }
+    if (typeof A.translate === 'function') {
+      try { return A.translate(jfKey, fb); } catch (e) { /* fall back */ }
+    }
+    return fb;
+  }
+
   var DONE = 0.85; // share of the title that counts as watched to the end
   var SHOW = 15000;
   var last = null; // { item, ratio } of what is playing
   var card = null;
+  var ticker = null;
 
-  /* The furthest point is not enough (someone may jump to the end and back):
-     keep the position at the moment the player is left. */
-  setInterval(function () {
+  function videoEl() {
+    return document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
+  }
+
+  function sample() {
     var item = A.playing && A.playing();
     if (!item) { return; }
     var s = document.querySelector('#videoOsdPage .osdPositionSlider');
-    var v = document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
+    var v = videoEl();
     var ratio = Math.max(s ? parseFloat(s.value) / 100 || 0 : 0, v && item.RunTimeTicks ? v.currentTime * 10000000 / item.RunTimeTicks : 0);
     if (!last || last.item.Id !== item.Id) { last = { item: item, ratio: 0 }; }
     if (ratio > 0) { last.ratio = ratio; }
-  }, 1000);
+  }
+
+  /* The furthest point is not enough (someone may jump to the end and back):
+     keep the position at the moment the player is left. Only run while a
+     video is actually playing in the player, never on login/desktop pages. */
+  function shouldTrack() {
+    if (A.route() !== '/video') { return false; }
+    if (!A.playing || !A.playing()) { return false; }
+    var v = videoEl();
+    return !!(v && !v.paused && !v.ended);
+  }
+
+  function stopTicker() {
+    if (ticker) {
+      clearInterval(ticker);
+      ticker = null;
+    }
+  }
+
+  function syncTicker() {
+    if (!shouldTrack()) {
+      stopTicker();
+      return;
+    }
+    if (!ticker) {
+      ticker = setInterval(function () {
+        if (!shouldTrack()) { stopTicker(); return; }
+        sample();
+      }, 1000);
+    }
+  }
+
+  function onMedia() {
+    sample();
+    syncTicker();
+  }
+
+  ['play', 'pause', 'ended'].forEach(function (ev) {
+    document.addEventListener(ev, onMedia, true);
+  });
+  document.addEventListener('emptied', stopTicker, true);
 
   function key() {
     return 'jellyflix-asked-' + A.api().getCurrentUserId();
@@ -69,7 +121,7 @@
       var b = A.el('button', 'nf-ask-btn');
       b.type = 'button';
       b.appendChild(A.icon(d[1]));
-      b.appendChild(A.el('span', null, A.t(d[2])));
+      b.appendChild(A.el('span', null, tr(d[2] === 'like' ? 'Like' : 'Dislike', d[2], d[2] === 'like' ? 'Like' : 'Dislike')));
       b.addEventListener('click', function () {
         if (row._busy) { return; }
         row._busy = true;
@@ -151,7 +203,17 @@
     }
   });
 
+  function onRoute(route) {
+    if (route === '/video') {
+      hide();
+      syncTicker();
+    } else {
+      stopTicker();
+    }
+  }
+
   A.module('ask', {
-    run: function (route) { if (route === '/video') { hide(); } }
+    route: onRoute,
+    run: onRoute
   });
 })();

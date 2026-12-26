@@ -1,5 +1,5 @@
 /* Jellyflix module: player - StreamFlix OSD skin
-   Adapted from StreamFlix (GPLv3). Red progress, large white icons,
+   Adapted from StreamFlix (GPLv3). Brand-coloured progress, large white icons,
    flat dark drawers, dark-gradient pause screen. */
 
 /* The OSD page sits above video: keep transparent */
@@ -10,7 +10,6 @@ html.jellyflix #videoOsdPage.page {
 
 /* ---- Bottom scrim ---- */
 html.jellyflix.amb-player-skin .videoOsdBottom {
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.45) 38%, rgba(0, 0, 0, 0.88) 100%);
   padding-top: clamp(80px, 16vh, 160px);
   padding-bottom: max(clamp(10px, 2.2vh, 24px), env(safe-area-inset-bottom));
   font-family: var(--amb-font);
@@ -139,7 +138,7 @@ html.jellyflix.amb-player-skin #videoOsdPage .osdSecondaryMediaInfo {
   display: none !important;
 }
 
-/* ---- Seek bar: thin red line, time labels ---- */
+/* ---- Seek bar: thin brand-coloured line, time labels ---- */
 html.jellyflix.amb-player-skin .videoOsdBottom .osdControls > .flex {
   gap: 14px;
   margin-bottom: 4px;
@@ -171,13 +170,13 @@ html.jellyflix.amb-player-skin .videoOsdBottom .osdControls > .flex .sliderConta
   margin-top: -3.5px;
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .mdl-slider-background-lower {
-  background: #e50914 !important;
+  background: var(--amb-brand) !important;
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .mdl-slider-background-upper {
   background: rgba(255, 255, 255, 0.4) !important;
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .osdPositionSlider::-webkit-slider-thumb {
-  background: #e50914 !important;
+  background: var(--amb-brand) !important;
   transform: scale(0) !important;
   width: 16px;
   height: 16px;
@@ -189,7 +188,7 @@ html.jellyflix.amb-player-skin .videoOsdBottom .osdPositionSlider:focus-visible:
   transform: scale(1.25) !important;
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .osdPositionSlider::-moz-range-thumb {
-  background: #e50914 !important;
+  background: var(--amb-brand) !important;
   transform: scale(0) !important;
   width: 16px;
   height: 16px;
@@ -397,7 +396,7 @@ html.jellyflix.amb-player-skin .upNextDialog .amb-un-bar {
   left: 0; bottom: 0;
   height: 3px;
   width: 0; z-index: 1;
-  background: #e50914;
+  background: var(--amb-brand);
   transition: width 1s linear;
 }
 html.jellyflix.amb-player-skin .upNextDialog > .flex {
@@ -616,10 +615,6 @@ html.jellyflix .amb-pause-flag {
 /* ---- Audio / Subtitles / Settings panels: flat dark, no blur ---- */
 html.jellyflix.amb-in-player .actionSheet.amb-sheet,
 html.jellyflix.amb-in-player .actionSheet.opened {
-  background: #262626 !important;
-  border: 0 !important;
-  border-radius: 4px !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   min-width: 18em;
@@ -727,10 +722,10 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons .btnVideoOsdSettings {
   margin-left: auto !important;
 }
 
-/* Favourite heart: red when liked, so the click is visible. */
+/* Favourite heart: brand colour when liked, so the click is visible. */
 html.jellyflix .videoOsdBottom .btnUserRating .ratingbutton-icon-withrating,
 html.jellyflix .ratingbutton-icon-withrating {
-  color: var(--amb-brand, #e50914) !important;
+  color: var(--amb-brand) !important;
 }
 html.jellyflix .videoOsdBottom .btnUserRating:not(.ratingbutton-withrating) > .material-icons {
   color: rgba(255, 255, 255, 0.85);

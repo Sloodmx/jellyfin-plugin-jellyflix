@@ -16,9 +16,25 @@
     es: { trForced: 'Forzados', trSdh: 'Para sordos', trAd: 'Audiodescripci\u00f3n', trComment: 'Comentarios' }
   });
 
+  /* Jellyfin's own translated label when it has one (Forced, SDH,
+     Commentary...), else our module string for the current language. */
+  function tr(jfKey, ourKey) {
+    var fb = (typeof A.t === 'function' ? A.t(ourKey) : '') || ourKey;
+    if (typeof A.translate === 'function') {
+      try { return A.translate(jfKey, fb); } catch (e) { /* fall back */ }
+    }
+    return fb;
+  }
+
   /* Words are matched whole: "VQ" must not be found inside another word. */
   function has(text, words) {
     return new RegExp('(^|[^a-z0-9\u00e0-\u00ff])(' + words + ')(?![a-z0-9\u00e0-\u00ff])', 'i').test(text || '');
+  }
+
+  /* The metadata title is the main clue; DisplayTitle is Jellyfin's own
+     cleaned text and may carry the same tag when Title is empty. */
+  function labelText(s) {
+    return [s && s.Title, s && s.DisplayTitle].filter(Boolean).join(' ');
   }
 
   function variantIn(text, strict) {
@@ -36,12 +52,12 @@
   }
 
   function isAd(s) {
-    return has(s.Title, 'ad|audio ?description|descriptive|described');
+    return has(labelText(s), 'ad|audio ?description|descriptive|described');
   }
 
   function variant(s, source) {
     if (!isFrench(s)) { return ''; }
-    var v = variantIn(s.Title);
+    var v = variantIn(labelText(s));
     if (!v && /^fr[-_]ca$/i.test(s.Language)) { v = 'VFQ'; }
     if (!v && /^fr[-_]fr$/i.test(s.Language)) { v = 'VFF'; }
     if (v || s.Type !== 'Audio' || !source) { return v; }
@@ -92,14 +108,15 @@
       var lang = language(s);
       if (!lang) { return; }
       var v = variant(s, source);
+      var text = labelText(s);
       var parts = [lang + (v ? ' (' + v + ')' : '')];
       if (type === 'Audio') {
-        if (isAd(s)) { parts.push(A.t('trAd')); }
-        if (has(s.Title, 'comment(ary|aires?|aries)')) { parts.push(A.t('trComment')); }
+        if (isAd(s)) { parts.push(tr('Audio Description', 'trAd')); }
+        if (has(text, 'comment(ary|aires?|aries)')) { parts.push(tr('Commentary', 'trComment')); }
         parts.push(sound(s));
       } else {
-        if (s.IsForced || has(s.Title, 'forced|forc[e\u00e9]s?')) { parts.push(A.t('trForced')); }
-        if (s.IsHearingImpaired || has(s.Title, 'sdh|cc|malentendants?')) { parts.push(A.t('trSdh')); }
+        if (s.IsForced || has(text, 'forced|forc[e\u00e9]s?')) { parts.push(tr('Forced', 'trForced')); }
+        if (s.IsHearingImpaired || has(text, 'sdh|cc|malentendants?')) { parts.push(tr('SDH', 'trSdh')); }
       }
       var label = parts.filter(Boolean).join(' \u00b7 ');
       (used[label] = used[label] || []).push(s);

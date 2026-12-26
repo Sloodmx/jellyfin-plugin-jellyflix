@@ -11,7 +11,7 @@ html.jellyflix .docspinner.mdlSpinnerActive {
   height: 56px;
   margin: -28px 0 0 -28px;
   box-sizing: border-box;
-  border: 3px solid #e50914;
+  border: 3px solid var(--amb-brand);
   border-right-color: transparent;
   border-radius: 50%;
   animation: amb-nfb-spin 0.9s linear infinite;
@@ -20,7 +20,7 @@ html.jellyflix .mdl-spinner .mdl-spinner__layer {
   display: none;
 }
 html.jellyflix .MuiCircularProgress-root {
-  color: #e50914 !important;
+  color: var(--amb-brand) !important;
 }
 @keyframes amb-nfb-spin {
   to {
@@ -119,7 +119,7 @@ html.jellyflix .MuiMenuItem-root.Mui-selected::before {
   top: 8px;
   bottom: 8px;
   width: 3px;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 html.jellyflix .actionsheetDivider,
 html.jellyflix .MuiDivider-root {
@@ -271,8 +271,8 @@ html.jellyflix.amb-r-search .cardOverlayContainer {
 }
 html.jellyflix.amb-r-library .cardOverlayFab-primary,
 html.jellyflix.amb-r-search .cardOverlayFab-primary {
-  background-color: #e50914 !important;
-  color: #fff !important;
+  background-color: var(--amb-brand) !important;
+  color: var(--amb-on-brand, #fff) !important;
 }
 /* Progress bar: thin Netflix red */
 html.jellyflix.amb-r-library .itemProgressBar,
@@ -283,7 +283,7 @@ html.jellyflix.amb-r-search .itemProgressBar {
 }
 html.jellyflix.amb-r-library .itemProgressBarForeground,
 html.jellyflix.amb-r-search .itemProgressBarForeground {
-  background: #e50914 !important;
+  background: var(--amb-brand) !important;
   border-radius: 2px;
 }
 /* Card text: title at bottom, left-aligned */
@@ -420,7 +420,7 @@ html.jellyflix .amb-nfb-libbar .MuiButtonGroup-text .MuiButton-root.Mui-disabled
   color: #4d4d4d !important;
 }
 html.jellyflix .amb-nfb-libbar .MuiBadge-dot {
-  background: #e50914 !important;
+  background: var(--amb-brand) !important;
 }
 
 /* Legacy library pages (TV layout, #/list): tabs as Netflix text links */
@@ -435,7 +435,7 @@ html.jellyflix.amb-r-library .emby-tab-button-active {
   font-weight: 700;
 }
 html.jellyflix.amb-r-library .emby-tab-button-active::after {
-  background: #e50914;
+  background: var(--amb-brand);
 }
 html.jellyflix .flex.align-items-center.justify-content-center.flex-wrap-wrap.padded-top.padded-left.padded-right.padded-bottom.focuscontainer-x,
 html.jellyflix.amb-r-library .listTopPaging {
@@ -861,8 +861,8 @@ html.jellyflix .emby-select-withcolor option {
 }
 html.jellyflix .emby-checkbox:checked + span + .checkboxOutline,
 html.jellyflix .emby-checkbox:checked + .checkboxOutline {
-  background-color: #e50914 !important;
-  border-color: #e50914 !important;
+  background-color: var(--amb-brand) !important;
+  border-color: var(--amb-brand) !important;
 }
 html.jellyflix .emby-checkbox:focus + span + .checkboxOutline,
 html.jellyflix .emby-checkbox:focus + .checkboxOutline {
@@ -871,7 +871,7 @@ html.jellyflix .emby-checkbox:focus + .checkboxOutline {
 }
 html.jellyflix .emby-toggle:checked + .toggleOutline,
 html.jellyflix .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track {
-  background-color: #e50914 !important;
+  background-color: var(--amb-brand) !important;
   opacity: 1 !important;
 }
 html.jellyflix .MuiSwitch-switchBase.Mui-checked {
@@ -897,7 +897,7 @@ html.jellyflix.amb-r-admin .MuiListItemButton-root.Mui-selected::before {
   top: 8px;
   bottom: 8px;
   width: 3px;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 html.jellyflix.amb-r-admin .MuiAvatar-root {
   background-color: #2f2f2f !important;
@@ -1268,10 +1268,51 @@ html.jellyflix .amb-mylist-page .amb-mylist-count {
   font-size: 0.95rem;
   color: rgba(255, 255, 255, 0.55);
 }
+/* Native pagination stays available: My List can span several pages
+   (page size respected, every favorite reachable). */
 html.jellyflix .amb-mylist-page .itemsViewSettingsContainer > .paging,
 html.jellyflix .amb-mylist-page .padded-bottom-page > .flex:last-child .paging,
 html.jellyflix .amb-mylist-page .itemsContainer + .flex .listPaging {
-  display: none !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 10px 28px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+}
+html.jellyflix .amb-mylist-page .paging button,
+html.jellyflix .amb-mylist-page .paging a,
+html.jellyflix .amb-mylist-page .listPaging button,
+html.jellyflix .amb-mylist-page .listPaging a {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 4px;
+  background: #2f2f2f;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+html.jellyflix .amb-mylist-page .paging button:hover,
+html.jellyflix .amb-mylist-page .paging a:hover,
+html.jellyflix .amb-mylist-page .listPaging button:hover,
+html.jellyflix .amb-mylist-page .listPaging a:hover,
+html.jellyflix .amb-mylist-page .paging button:focus-visible,
+html.jellyflix .amb-mylist-page .listPaging button:focus-visible {
+  background: #fff;
+  color: #141414;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+html.jellyflix .amb-mylist-page .paging button:disabled,
+html.jellyflix .amb-mylist-page .listPaging button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: #2f2f2f;
+  color: #fff;
 }
 html.jellyflix .amb-mylist-page .amb-ml-foot {
   padding: 8px 2px 4px;
@@ -1387,4 +1428,67 @@ html.jellyflix body .dialog .imageEditorCard button.paper-icon-button-light:hove
 html.jellyflix body .dialog .imageEditor-buttons,
 html.jellyflix body .dialog .imageEditor-buttons + * {
   display: flex !important;
+}
+
+
+/* ---------- native cards: Not interested control ---------- */
+html.jellyflix .nf-disliked-hidden {
+  display: none !important;
+}
+html.jellyflix .nf-has-thumb {
+  position: relative;
+}
+html.jellyflix .nf-native-card-thumb {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 6;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+html.jellyflix .nf-native-card-thumb .material-icons {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+html.jellyflix .card:hover .nf-native-card-thumb,
+html.jellyflix .card:focus-within .nf-native-card-thumb,
+html.jellyflix:not(.amb-mouse) .nf-native-card-thumb {
+  opacity: 1;
+}
+html.jellyflix .nf-native-card-thumb:hover .material-icons,
+html.jellyflix .nf-native-card-thumb:focus-visible .material-icons {
+  background: #fff;
+  border-color: #fff;
+  color: #141414;
+}
+html.jellyflix .nf-native-card-thumb:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+html.jellyflix.layout-tv .nf-native-card-thumb {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.jellyflix .nf-native-card-thumb {
+    transition: none;
+  }
 }

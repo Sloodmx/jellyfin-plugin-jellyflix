@@ -16,7 +16,6 @@ public class InjectionStartupFilter : IStartupFilter
         return app =>
         {
             app.UseMiddleware<IndexInjectionMiddleware>();
-            app.UseMiddleware<AvatarGuardMiddleware>();
             next(app);
         };
     }

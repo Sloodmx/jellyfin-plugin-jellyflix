@@ -7,6 +7,7 @@ using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
 using MediaBrowser.Model.Plugins;
 using MediaBrowser.Model.Serialization;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Jellyflix;
 
@@ -15,46 +16,42 @@ namespace Jellyfin.Plugin.Jellyflix;
 /// </summary>
 public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
+    private readonly ILogger<Plugin>? _logger;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="Plugin"/> class.
     /// </summary>
     /// <param name="applicationPaths">Instance of the <see cref="IApplicationPaths"/> interface.</param>
     /// <param name="xmlSerializer">Instance of the <see cref="IXmlSerializer"/> interface.</param>
-    public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer)
+    /// <param name="logger">Logger for the plugin.</param>
+    public Plugin(IApplicationPaths applicationPaths, IXmlSerializer xmlSerializer, ILogger<Plugin> logger)
         : base(applicationPaths, xmlSerializer)
     {
-        MigrateLegacyConfiguration(applicationPaths.PluginConfigurationsPath);
+        _logger = logger;
+        MigrateLegacyConfiguration(applicationPaths.PluginConfigurationsPath, logger);
         Instance = this;
     }
 
     /// <summary>
     /// The plugin was called Amberfin before 1.2.0.0: carry its settings file over
-    /// once, so updating from the catalog keeps the admin's settings.
+    /// once, so updating from the catalog keeps the admin's settings. The copy is
+    /// written to a temporary file in the same folder and moved into place
+    /// atomically, so a crash or full disk never leaves a half-written config.
     /// </summary>
     /// <param name="configurationsPath">Jellyfin plugin configurations folder.</param>
     /// <returns>True when the legacy file was copied.</returns>
     public static bool MigrateLegacyConfiguration(string configurationsPath)
-    {
-        try
-        {
-            var current = Path.Combine(configurationsPath, "Jellyfin.Plugin.Jellyflix.xml");
-            var legacy = Path.Combine(configurationsPath, "Jellyfin.Plugin.Amberfin.xml");
-            if (File.Exists(current) || !File.Exists(legacy))
-            {
-                return false;
-            }
+        => MigrateLegacyConfiguration(configurationsPath, null);
 
-            File.Copy(legacy, current);
-            return true;
-        }
-        catch (IOException)
+    /// <inheritdoc />
+    public override void UpdateConfiguration(BasePluginConfiguration configuration)
+    {
+        if (configuration is PluginConfiguration config)
         {
-            return false;
+            ConfigValidation.Normalize(config);
         }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
+
+        base.UpdateConfiguration(configuration);
     }
 
     /// <inheritdoc />
@@ -82,5 +79,47 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.configPage.html", GetType().Namespace)
             }
         ];
+    }
+
+    private static bool MigrateLegacyConfiguration(string configurationsPath, ILogger? logger)
+    {
+        string? temp = null;
+        try
+        {
+            var current = Path.Combine(configurationsPath, "Jellyfin.Plugin.Jellyflix.xml");
+            var legacy = Path.Combine(configurationsPath, "Jellyfin.Plugin.Amberfin.xml");
+            if (File.Exists(current) || !File.Exists(legacy))
+            {
+                return false;
+            }
+
+            temp = current + ".tmp-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
+            File.Copy(legacy, temp, overwrite: false);
+            File.Move(temp, current, overwrite: false);
+            temp = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            logger?.LogWarning(ex, "Jellyflix: could not migrate legacy Amberfin configuration");
+            return false;
+        }
+        finally
+        {
+            if (temp is not null)
+            {
+                try
+                {
+                    if (File.Exists(temp))
+                    {
+                        File.Delete(temp);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    logger?.LogDebug(ex, "Jellyflix: could not clean up temporary configuration file");
+                }
+            }
+        }
     }
 }

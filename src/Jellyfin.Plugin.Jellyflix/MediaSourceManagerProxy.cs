@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
@@ -12,6 +13,8 @@ using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Globalization;
 using MediaBrowser.Model.MediaInfo;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -38,6 +41,9 @@ public class MediaSourceManagerProxy : DispatchProxy
         var original = services.LastOrDefault(d => d.ServiceType == typeof(IMediaSourceManager));
         if (original?.ImplementationType is null || original.Lifetime != ServiceLifetime.Singleton)
         {
+            // The host shape changed: keep the server running, but make the
+            // failure visible in the Jellyfin log at startup.
+            services.AddSingleton<IStartupFilter>(sp => new ProxyRegistrationReporter(sp.GetRequiredService<ILogger<MediaSourceManagerProxy>>()));
             return false;
         }
 
@@ -103,42 +109,32 @@ public class MediaSourceManagerProxy : DispatchProxy
         {
             var user = args?.OfType<User>().FirstOrDefault();
             var item = args?.OfType<BaseItem>().FirstOrDefault();
-            if (user is null || item is not Video || Plugin.Instance?.Configuration.Enabled != true)
+            if (user is null || item is not Video)
             {
                 return;
             }
 
+            // Audio version choices are independent from the visual skin toggle.
             var wanted = _services.GetRequiredService<UserPreferenceStore>().GetAudio(user.Id);
             if (wanted.Length == 0)
             {
                 return;
             }
 
-            // Half-way through a title: keep the track it was started with.
             var data = _services.GetRequiredService<IUserDataManager>().GetUserData(user, item);
-            var started = data is { PlaybackPositionTicks: > 0, AudioStreamIndex: not null };
             var original = Languages(item.GetInheritedOriginalLanguage());
-
-            foreach (var source in sources)
-            {
-                if (source.MediaStreams is null || (started && source.DefaultAudioIndexSource.HasFlag(AudioIndexSource.User)))
-                {
-                    continue;
-                }
-
-                var pick = FrenchDub.Pick(source, wanted, original.Count == 0 ? null : l => l is not null && Languages(l).Overlaps(original));
-                if (pick is null)
-                {
-                    continue;
-                }
-
-                var before = source.MediaStreams.FirstOrDefault(s => s.Type == MediaStreamType.Audio && s.Index == source.DefaultAudioStreamIndex);
-                source.DefaultAudioStreamIndex = pick.Index;
-                // Marked as chosen by the user, or the stream builder may swap
-                // it for another track of the same language.
-                source.DefaultAudioIndexSource = AudioIndexSource.User;
-                FixSubtitles(source, user, wanted, before?.Language, pick.Language);
-            }
+            ApplyPreferences(
+                sources,
+                wanted,
+                data,
+                user.SubtitleMode,
+                user.SubtitleLanguagePreference,
+                Languages,
+                original.Count == 0 ? null : l => l is not null && Languages(l).Overlaps(original),
+                (source, ex) => _services.GetService<ILogger<MediaSourceManagerProxy>>()?.LogWarning(
+                    ex,
+                    "Jellyflix: audio preference not applied to source {Source}",
+                    source.Path ?? source.Id));
         }
         catch (Exception ex)
         {
@@ -146,17 +142,102 @@ public class MediaSourceManagerProxy : DispatchProxy
         }
     }
 
-    /* Smart subtitles depend on the audio language, which may just have changed. */
-    private void FixSubtitles(MediaSourceInfo source, User user, string wanted, string? before, string? after)
+    /// <summary>
+    /// Applies the wanted audio version to each source, rolling a source back
+    /// on its own when anything goes wrong there.
+    /// </summary>
+    internal static void ApplyPreferences(
+        IReadOnlyList<MediaSourceInfo> sources,
+        string wanted,
+        UserItemData? data,
+        SubtitlePlaybackMode subtitleMode,
+        string? subtitleLanguagePreference,
+        Func<string?, HashSet<string>> languages,
+        Func<string?, bool>? isOriginal,
+        Action<MediaSourceInfo, Exception>? onError = null)
     {
-        if (user.SubtitleMode == SubtitlePlaybackMode.Smart && !Languages(before).Overlaps(Languages(after)))
+        if (string.IsNullOrEmpty(wanted))
         {
-            var mine = Languages(user.SubtitleLanguagePreference);
-            var foreign = mine.Count > 0 && !mine.Overlaps(Languages(after));
-            source.DefaultSubtitleStreamIndex = source.MediaStreams
+            return;
+        }
+
+        // Half-way through a title: keep the track it was started with. Only
+        // the playback position tells us it started; AudioStreamIndex is null
+        // when the user disabled "remember audio selections".
+        var started = data is { PlaybackPositionTicks: > 0 };
+
+        foreach (var source in sources)
+        {
+            var streams = source.MediaStreams;
+            if (streams is null || (started && source.DefaultAudioIndexSource.HasFlag(AudioIndexSource.User)))
+            {
+                continue;
+            }
+
+            var previousAudio = source.DefaultAudioStreamIndex;
+            var previousSubtitle = source.DefaultSubtitleStreamIndex;
+            var previousAudioSource = source.DefaultAudioIndexSource;
+            var subtitleScores = streams
+                .Where(s => s.Type == MediaStreamType.Subtitle)
+                .Select(s => (Stream: s, Score: s.Score))
+                .ToList();
+
+            try
+            {
+                var pick = FrenchDub.Pick(source, wanted, isOriginal);
+                if (pick is null)
+                {
+                    continue;
+                }
+
+                var before = streams.FirstOrDefault(s => s.Type == MediaStreamType.Audio && s.Index == source.DefaultAudioStreamIndex);
+                source.DefaultAudioStreamIndex = pick.Index;
+                // Marked as chosen by the user, or the stream builder may swap
+                // it for another track of the same language.
+                source.DefaultAudioIndexSource = AudioIndexSource.User;
+                FixSubtitles(source, streams, subtitleMode, subtitleLanguagePreference, wanted, before?.Language, pick.Language, languages);
+
+                // Jellyfin's stream builder trusts a subtitle Score over
+                // DefaultSubtitleStreamIndex; clearing them makes our pick win.
+                foreach (var subtitle in subtitleScores)
+                {
+                    subtitle.Stream.Score = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                source.DefaultAudioStreamIndex = previousAudio;
+                source.DefaultSubtitleStreamIndex = previousSubtitle;
+                source.DefaultAudioIndexSource = previousAudioSource;
+                foreach (var subtitle in subtitleScores)
+                {
+                    subtitle.Stream.Score = subtitle.Score;
+                }
+
+                onError?.Invoke(source, ex);
+            }
+        }
+    }
+
+    /* Smart subtitles depend on the audio language, which may just have changed. */
+    private static void FixSubtitles(
+        MediaSourceInfo source,
+        IReadOnlyList<MediaStream> streams,
+        SubtitlePlaybackMode subtitleMode,
+        string? subtitleLanguagePreference,
+        string wanted,
+        string? before,
+        string? after,
+        Func<string?, HashSet<string>> languages)
+    {
+        if (subtitleMode == SubtitlePlaybackMode.Smart && !languages(before).Overlaps(languages(after)))
+        {
+            var mine = languages(subtitleLanguagePreference);
+            var foreign = mine.Count > 0 && !mine.Overlaps(languages(after));
+            source.DefaultSubtitleStreamIndex = streams
                 .Where(s => s.Type == MediaStreamType.Subtitle
                     && s.IsForced != foreign
-                    && Languages(s.Language).Overlaps(foreign ? mine : Languages(after)))
+                    && languages(s.Language).Overlaps(foreign ? mine : languages(after)))
                 .OrderBy(s => s.IsHearingImpaired)
                 .FirstOrDefault()?.Index;
         }
@@ -186,5 +267,34 @@ public class MediaSourceManagerProxy : DispatchProxy
         }
 
         return set;
+    }
+}
+
+/// <summary>
+/// Logs at startup when the media source manager proxy could not be registered.
+/// </summary>
+public sealed class ProxyRegistrationReporter : IStartupFilter
+{
+    private readonly ILogger<MediaSourceManagerProxy> _logger;
+    private int _logged;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProxyRegistrationReporter"/> class.
+    /// </summary>
+    /// <param name="logger">Logger.</param>
+    public ProxyRegistrationReporter(ILogger<MediaSourceManagerProxy> logger)
+    {
+        _logger = logger;
+    }
+
+    /// <inheritdoc />
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next)
+    {
+        if (Interlocked.Exchange(ref _logged, 1) == 0)
+        {
+            _logger.LogWarning("Jellyflix: the audio preference proxy could not be registered with Jellyfin's media source manager; saved audio and subtitle choices will not be applied.");
+        }
+
+        return next;
     }
 }

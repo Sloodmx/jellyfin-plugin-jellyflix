@@ -9,35 +9,105 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: "10.0.x"
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - name: Check the web script
-        run: node --check src/Jellyfin.Plugin.Jellyflix/Web/jellyflix.js
-      - name: Check versions match
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: JS checks, lint and unit tests
         run: |
-          CSPROJ=$(grep -oP '(?<=<AssemblyVersion>)[^<]+' src/Jellyfin.Plugin.Jellyflix/Jellyfin.Plugin.Jellyflix.csproj)
-          YAML=$(grep -E '^version:' build.yaml | sed -E 's/.*"(.*)".*/\1/')
-          echo "csproj=$CSPROJ build.yaml=$YAML"
-          test "$CSPROJ" = "$YAML"
+          node scripts/check-web.mjs
+          npm run lint
+          npm run test:web
+
+      - name: Python script tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Version consistency
+        run: python3 scripts/verify_versions.py
+
+      - name: Version consistency against tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          VERSION_RAW: ${{ github.ref_name }}
+        run: python3 scripts/verify_versions.py --tag "$VERSION_RAW"
+
+      - name: Restore (locked)
+        run: dotnet restore Jellyfin.Plugin.Jellyflix.slnx --locked-mode
+
       - name: Build
-        run: dotnet build src/Jellyfin.Plugin.Jellyflix -c Release -o out
+        run: dotnet build Jellyfin.Plugin.Jellyflix.slnx -c Release --no-restore
+
       - name: Test
-        run: dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
-      - name: Package
+        run: dotnet test Jellyfin.Plugin.Jellyflix.slnx -c Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+
+      - name: Test summary
+        if: always()
         run: |
-          mkdir pkg
-          cp out/Jellyfin.Plugin.Jellyflix.dll pkg/
-          (cd pkg && zip -q ../jellyflix-${GITHUB_SHA::7}.zip *)
-      - uses: actions/upload-artifact@v4
+          if ls TestResults/*.trx >/dev/null 2>&1; then
+            python3 scripts/trx_summary.py TestResults/*.trx >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No TRX test results were produced." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Package and verify reproducibility
+        run: |
+          set -euo pipefail
+          python3 scripts/package.py --out out | tee out/package.txt
+          ZIP=$(find out -maxdepth 1 -name 'jellyflix_*.zip' | sort | head -n1)
+          test -n "$ZIP"
+          cp "$ZIP" /tmp/first-build.zip
+          dotnet build Jellyfin.Plugin.Jellyflix.slnx -c Release --no-restore --no-incremental
+          python3 scripts/package.py --out out >/dev/null
+          if ! cmp -s "$ZIP" /tmp/first-build.zip; then
+            echo "::error::reproducibility check failed: the second build produced a different package"
+            exit 1
+          fi
+          sha256sum "$ZIP" | tee out/SHA256SUMS
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: jellyflix-${{ github.sha }}
-          path: jellyflix-*.zip
+          name: jellyflix-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            out/jellyflix_*.zip
+            out/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ github.sha }}-${{ github.run_attempt }}
+          path: TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 7

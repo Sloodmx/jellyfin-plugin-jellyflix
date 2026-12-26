@@ -16,6 +16,7 @@
   var base = script && script.src ? script.src.replace(/Jellyflix\/jellyflix\.js.*$/, '') : '/';
   var root = document.documentElement;
   var defaults = {
+    Enabled: true,
     AccentColor: '#e50914',
     BrandName: '',
     BrandLogoUrl: '',
@@ -26,7 +27,7 @@
     HeroItemCount: 8,
     HeroIntervalSeconds: 9,
     HeroSource: 'Latest',
-    HeroTrailers: true,
+    HeroTrailers: false,
     ShowTop10: true,
     Top10Source: 'Trending',
     HoverPreview: true,
@@ -34,13 +35,43 @@
     HideMyMediaRow: true,
     HeroOnPhone: false,
     NewBadgeDays: 7,
-    LoginBackdrops: false
+    LoginBackdrops: false,
+    LoginBackground: 'Jellyfin',
+    ForgotPasswordUrl: '',
+    ShowProfilePicker: false,
+    HideAvatarChange: false,
+    PlayerSkin: true,
+    PauseScreen: true,
+    PauseScreenDelay: 10,
+    DefaultAudio: '',
+    EpisodeList: true,
+    SpoilerBlur: false,
+    SpoilerBlurText: false,
+    RowBecauseYouWatched: true,
+    RowBecauseYouLiked: true,
+    RowNewEpisodes: true,
+    RowSeasonal: true,
+    RowContinue: true,
+    RowLatest: true,
+    RowFeatured: true,
+    RowOrder: 'continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres',
+    RowGenres: true,
+    GenreRowCount: 3,
+    RowMyList: true,
+    FeaturedTag: 'jellyflix-featured',
+    FeaturedTitle: '',
+    MyListButton: true,
+    CardSize: 'Medium'
   };
   var cfg = Object.assign({}, defaults);
-  var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cfgRev = 0;
+  var cfgLoaded = false;
+  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var reducedMotion = !!(mqReduce && mqReduce.matches);
   var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   root.classList.add('jellyflix');
+  root.classList.toggle('amb-reduced-motion', reducedMotion);
 
   /* Hover effects follow the device actually in use: a real mouse move
      (not the synthetic one browsers fire after a tap) turns them on. */
@@ -75,14 +106,92 @@
     return ((n >> 16) & 255) + ' ' + ((n >> 8) & 255) + ' ' + (n & 255);
   }
 
-  function mix(hex, amount, toward) {
+  function hexLuminance(hex) {
     var ch = hexToRgbChannels(hex);
     if (!ch) {
-      return hex;
+      return null;
     }
-    return 'rgb(' + ch.split(' ').map(function (v) {
-      return Math.max(0, Math.min(255, Math.round(+v + (toward - v) * amount)));
-    }).join(',') + ')';
+    var parts = ch.split(' ').map(function (v) {
+      var c = +v / 255;
+      return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+  }
+
+  /* Relative addresses from the settings (for example "Jellyflix/BrandLogo")
+     are served by this plugin, so resolve them against the script base. */
+  function resolveBrandLogoUrl(raw) {
+    raw = String(raw || '').trim();
+    if (!raw) {
+      return '';
+    }
+    if (/^(data:|blob:|#)/i.test(raw)) {
+      return raw;
+    }
+    if (/^\/\//.test(raw)) {
+      raw = location.protocol + raw;
+    }
+    try {
+      var u = new URL(raw, base || location.href);
+      return /^(https?|data|blob):$/i.test(u.protocol) ? u.href : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var adminCache = { key: null, admin: null, pending: false };
+
+  function applyAvatarEditClass() {
+    var c = api();
+    var hide = false;
+    if (c && cfg.HideAvatarChange) {
+      var k = userKey();
+      var known = null;
+      if (viewsCache && viewsCache.user && viewsCache.user.Policy
+        && typeof viewsCache.user.Policy.IsAdministrator === 'boolean') {
+        known = !!viewsCache.user.Policy.IsAdministrator;
+        adminCache.key = k;
+        adminCache.admin = known;
+      } else if (adminCache.key !== k) {
+        adminCache.key = k;
+        adminCache.admin = null;
+        adminCache.pending = false;
+        try {
+          var r = c.getCurrentUser && c.getCurrentUser();
+          if (r && typeof r.then === 'function') {
+            adminCache.pending = true;
+            var keyAt = k;
+            r.then(function (u) {
+              if (adminCache.key === keyAt) {
+                adminCache.pending = false;
+                if (u && u.Policy && typeof u.Policy.IsAdministrator === 'boolean') {
+                  adminCache.admin = u.Policy.IsAdministrator;
+                }
+                applyAvatarEditClass();
+              }
+            }).catch(function () {
+              if (adminCache.key === keyAt) {
+                adminCache.pending = false;
+              }
+            });
+          } else if (r && r.Policy && typeof r.Policy.IsAdministrator === 'boolean') {
+            known = r.Policy.IsAdministrator;
+          }
+        } catch (e) {
+          /* unknown: do not hide */
+        }
+        if (known !== null) {
+          adminCache.admin = known;
+        }
+      }
+      // Only hide when we know the user is not an administrator.
+      hide = adminCache.admin === false;
+    } else {
+      adminCache.key = null;
+      adminCache.admin = null;
+      adminCache.pending = false;
+    }
+    root.classList.toggle('amb-hide-avatar-edit', !!hide);
   }
 
   function applyConfig() {
@@ -92,12 +201,21 @@
       // logo, progress bars and badges; buttons and focus stay white.
       root.style.setProperty('--amb-brand', cfg.AccentColor);
       root.style.setProperty('--amb-brand-rgb', rgb);
+      var lum = hexLuminance(cfg.AccentColor);
+      root.style.setProperty('--amb-on-brand', lum != null && lum > 0.179 ? '#000000' : '#ffffff');
     }
+    if (cfg.BrandLogoUrl) {
+      var resolved = resolveBrandLogoUrl(cfg.BrandLogoUrl);
+      if (resolved !== cfg.BrandLogoUrl) {
+        cfg.BrandLogoUrl = resolved;
+      }
+    }
+    root.classList.toggle('jellyflix', cfg.Enabled !== false);
     root.style.setProperty('--nf-logo-h', Math.max(20, Math.min(100, cfg.BrandLogoSize | 0 || 44)) + 'px');
     root.style.setProperty('--amb-hero-interval', Math.max(4, cfg.HeroIntervalSeconds | 0 || 9) + 's');
     root.classList.toggle('amb-hero-phone', !!cfg.HeroOnPhone);
     root.classList.toggle('amb-hide-mymedia', !!cfg.HideMyMediaRow);
-    root.classList.toggle('amb-hide-avatar-edit', !!cfg.HideAvatarChange);
+    applyAvatarEditClass();
     root.classList.remove('amb-size-small', 'amb-size-large');
     root.classList.toggle('amb-no-preview', cfg.HoverPreview === false);
     if (cfg.CardSize === 'Small' || cfg.CardSize === 'Large') {
@@ -107,25 +225,33 @@
     if (meta) {
       meta.setAttribute('content', '#141414');
     }
+    cardsDirty = true;
   }
 
   applyConfig();
 
-  var cfgLoaded = false;
-
   fetch(base + 'Jellyflix/Config', { credentials: 'same-origin' })
     .then(function (r) {
-      return r.ok ? r.json() : {};
+      if (!r.ok) {
+        throw new Error('config ' + r.status);
+      }
+      return r.json();
     })
     .then(function (data) {
-      cfg = Object.assign({}, defaults, data || {});
+      // Mutate the existing object: modules and closures keep the same reference.
+      Object.assign(cfg, defaults, data || {});
+      cfgRev++;
       applyConfig();
       cfgLoaded = true;
+      emit('jellyflix:config', { rev: cfgRev });
       schedule();
     })
     .catch(function () {
-      /* keep defaults */
+      Object.assign(cfg, defaults);
+      cfgRev++;
+      applyConfig();
       cfgLoaded = true;
+      emit('jellyflix:config', { rev: cfgRev });
       schedule();
     });
 
@@ -143,6 +269,7 @@
     if (text != null) {
       e.textContent = text;
     }
+    e.setAttribute('data-jf', '');
     return e;
   }
 
@@ -159,6 +286,27 @@
 
   function hashParams() {
     return new URLSearchParams(location.hash.split('?')[1] || '');
+  }
+
+  /* Route identity for modules: ignore the search query so typing in the
+     search box does not look like a new page, but keep ids/tabs/library. */
+  function routeKey() {
+    var r = route();
+    var p = hashParams();
+    var parts = [];
+    var keys = [];
+    p.forEach(function (v, k) {
+      if (k !== 'query' && k !== 'serverId') {
+        keys.push(k);
+      }
+    });
+    keys.sort();
+    keys.forEach(function (k) {
+      var all = p.getAll(k);
+      all.sort();
+      parts.push(encodeURIComponent(k) + '=' + all.map(encodeURIComponent).join(','));
+    });
+    return location.pathname + '#' + r + (parts.length ? '?' + parts.join('&') : '');
   }
 
   function isTv() {
@@ -191,28 +339,32 @@
       home: 'Home', myList: 'My List', favorites: 'Favorites', libraries: 'Libraries', admin: 'Administration', dashboard: 'Dashboard',
       metadata: 'Metadata', newly: 'Recently added', featured: 'Featured', top10: 'Top 10 on {0}',
       left: '{0} left', min: 'min', h: 'h', mute: 'Unmute', unmute: 'Mute', played: 'Mark as watched',
-      unplayed: 'Mark as unwatched', fav: 'Add to favorites', unfav: 'Remove from favorites', episode: 'E{0}', list: 'Add to My List', unlist: 'Remove from My List', showpw: 'Show password', hidepw: 'Hide password', caps: 'Caps Lock is on', who: 'Who\u2019s watching?', manual: 'Sign in with a password', back: 'Back'
+      unplayed: 'Mark as unwatched', fav: 'Add to favorites', unfav: 'Remove from favorites', episode: 'E{0}', list: 'Add to My List', unlist: 'Remove from My List', showpw: 'Show password', hidepw: 'Hide password', caps: 'Caps Lock is on', who: 'Who\u2019s watching?', manual: 'Sign in with a password', back: 'Back',
+      pause: 'Pause', nfdRank: 'No. {0}'
     },
     fr: {
       search: 'Rechercher', play: 'Lecture', resume: 'Reprendre', more: 'Plus d\u2019infos', season: 'Saison', seasons: 'Saisons',
       home: 'Accueil', myList: 'Ma liste', favorites: 'Favoris', libraries: 'Biblioth\u00e8ques', admin: 'Administration', dashboard: 'Tableau de bord',
       metadata: 'M\u00e9tadonn\u00e9es', newly: 'Ajout r\u00e9cent', featured: '\u00c0 la une', top10: 'Top 10 sur {0}',
       left: '{0} restantes', min: 'min', h: 'h', mute: 'Activer le son', unmute: 'Couper le son', played: 'Marquer comme vu',
-      unplayed: 'Marquer comme non vu', fav: 'Ajouter aux favoris', unfav: 'Retirer des favoris', episode: '\u00c9{0}', list: 'Ajouter \u00e0 ma liste', unlist: 'Retirer de ma liste', showpw: 'Afficher le mot de passe', hidepw: 'Masquer le mot de passe', caps: 'Verr. Maj activ\u00e9', who: 'Qui regarde ?', manual: 'Se connecter avec un mot de passe', back: 'Retour'
+      unplayed: 'Marquer comme non vu', fav: 'Ajouter aux favoris', unfav: 'Retirer des favoris', episode: '\u00c9{0}', list: 'Ajouter \u00e0 ma liste', unlist: 'Retirer de ma liste', showpw: 'Afficher le mot de passe', hidepw: 'Masquer le mot de passe', caps: 'Verr. Maj activ\u00e9', who: 'Qui regarde ?', manual: 'Se connecter avec un mot de passe', back: 'Retour',
+      pause: 'Pause', nfdRank: 'N\u00b0{0}'
     },
     de: {
       search: 'Suchen', play: 'Abspielen', resume: 'Fortsetzen', more: 'Mehr Infos', season: 'Staffel', seasons: 'Staffeln',
       home: 'Startseite', myList: 'Meine Liste', favorites: 'Favoriten', libraries: 'Bibliotheken', admin: 'Verwaltung', dashboard: 'Dashboard',
       metadata: 'Metadaten', newly: 'Neu hinzugef\u00fcgt', featured: 'Empfohlen', top10: 'Top 10 auf {0}',
       left: 'noch {0}', min: 'Min.', h: 'Std.', mute: 'Ton an', unmute: 'Ton aus', played: 'Als gesehen markieren',
-      unplayed: 'Als ungesehen markieren', fav: 'Zu Favoriten', unfav: 'Aus Favoriten entfernen', episode: 'F{0}', list: 'Zu Meiner Liste', unlist: 'Aus Meiner Liste entfernen', showpw: 'Passwort anzeigen', hidepw: 'Passwort verbergen', caps: 'Feststelltaste ist aktiv', who: 'Wer schaut gerade?', manual: 'Mit Passwort anmelden', back: 'Zur\u00fcck'
+      unplayed: 'Als ungesehen markieren', fav: 'Zu Favoriten', unfav: 'Aus Favoriten entfernen', episode: 'F{0}', list: 'Zu Meiner Liste', unlist: 'Aus Meiner Liste entfernen', showpw: 'Passwort anzeigen', hidepw: 'Passwort verbergen', caps: 'Feststelltaste ist aktiv', who: 'Wer schaut gerade?', manual: 'Mit Passwort anmelden', back: 'Zur\u00fcck',
+      pause: 'Pause', nfdRank: 'Nr. {0}'
     },
     es: {
       search: 'Buscar', play: 'Reproducir', resume: 'Reanudar', more: 'M\u00e1s info', season: 'Temporada', seasons: 'Temporadas',
       home: 'Inicio', myList: 'Mi lista', favorites: 'Favoritos', libraries: 'Bibliotecas', admin: 'Administraci\u00f3n', dashboard: 'Panel',
       metadata: 'Metadatos', newly: 'A\u00f1adido recientemente', featured: 'Destacado', top10: 'Top 10 en {0}',
       left: 'quedan {0}', min: 'min', h: 'h', mute: 'Activar sonido', unmute: 'Silenciar', played: 'Marcar como visto',
-      unplayed: 'Marcar como no visto', fav: 'A\u00f1adir a favoritos', unfav: 'Quitar de favoritos', episode: 'E{0}', list: 'A\u00f1adir a Mi lista', unlist: 'Quitar de Mi lista', showpw: 'Mostrar contrase\u00f1a', hidepw: 'Ocultar contrase\u00f1a', caps: 'Bloq May\u00fas activado', who: '\u00bfQui\u00e9n est\u00e1 viendo?', manual: 'Iniciar sesi\u00f3n con contrase\u00f1a', back: 'Atr\u00e1s'
+      unplayed: 'Marcar como no visto', fav: 'A\u00f1adir a favoritos', unfav: 'Quitar de favoritos', episode: 'E{0}', list: 'A\u00f1adir a Mi lista', unlist: 'Quitar de Mi lista', showpw: 'Mostrar contrase\u00f1a', hidepw: 'Ocultar contrase\u00f1a', caps: 'Bloq May\u00fas activado', who: '\u00bfQui\u00e9n est\u00e1 viendo?', manual: 'Iniciar sesi\u00f3n con contrase\u00f1a', back: 'Atr\u00e1s',
+      pause: 'Pausa', nfdRank: 'N.\u00b0{0}'
     }
   };
 
@@ -228,9 +380,74 @@
     Object.assign(strings[pair[0]], pair[1]);
   });
 
+  var SUPPORTED_LANGS = { en: 1, fr: 1, de: 1, es: 1 };
+  function hasOwnStrings(l) {
+    return !!(strings[l] && SUPPORTED_LANGS[l]);
+  }
+
   function t(key, arg) {
     var s = (strings[lang()] || strings.en)[key] || strings.en[key] || key;
     return arg != null ? s.replace('{0}', arg) : s;
+  }
+
+  /* Jellyfin's own translations (globalize) cover every language the web
+     client supports. Loaded lazily through require and cached; until it is
+     ready, callers get their existing fallback string. */
+  var globalizeState = { loaded: false, loading: false, g: null };
+  function loadGlobalize() {
+    if (globalizeState.loaded || globalizeState.loading) {
+      return globalizeState.g;
+    }
+    if (!window.require) {
+      return null;
+    }
+    globalizeState.loading = true;
+    try {
+      window.require(['globalize'], function (g) {
+        globalizeState.loading = false;
+        globalizeState.loaded = true;
+        globalizeState.g = g || null;
+        schedule();
+      }, function () {
+        globalizeState.loading = false;
+        globalizeState.loaded = true;
+        globalizeState.g = null;
+      });
+    } catch (e) {
+      globalizeState.loading = false;
+      globalizeState.loaded = true;
+    }
+    return globalizeState.g;
+  }
+
+  function translate(textOrKey, fallback) {
+    var g = loadGlobalize();
+    if (g && g.translate) {
+      try {
+        var out = g.translate(textOrKey);
+        if (out && out !== textOrKey) {
+          return out;
+        }
+      } catch (e) {
+        /* fall back to our tables */
+      }
+    }
+    var cur = strings[lang()];
+    if (cur && Object.prototype.hasOwnProperty.call(cur, textOrKey)) {
+      return cur[textOrKey];
+    }
+    if (strings.en && Object.prototype.hasOwnProperty.call(strings.en, textOrKey)) {
+      return strings.en[textOrKey];
+    }
+    if (fallback != null) {
+      return fallback;
+    }
+    return textOrKey;
+  }
+
+  /* Generic labels: Jellyfin's translation when available, else our table. */
+  function jt(jfKey, ourKey, arg) {
+    return translate(jfKey, t(ourKey, arg));
   }
 
   function duration(ticks) {
@@ -242,7 +459,11 @@
       return null;
     }
     var h = Math.floor(min / 60);
-    return h ? h + ' ' + t('h') + ' ' + String(min % 60).padStart(2, '0') : min + ' ' + t('min');
+    var rem = min % 60;
+    if (!h) {
+      return min + ' ' + t('min');
+    }
+    return h + ' ' + t('h') + (rem ? ' ' + rem + ' ' + t('min') : '');
   }
 
   /* "Ends at 22:45" like stock Jellyfin: now + what is left to watch.
@@ -320,7 +541,7 @@
       add(el('span', 'amb-chip', item.OfficialRating), true);
     }
     var rt = item.Type === 'Series'
-      ? (item.ChildCount ? item.ChildCount + ' ' + (item.ChildCount > 1 ? t('seasons') : t('season')).toLowerCase() : null)
+      ? (item.ChildCount ? item.ChildCount + ' ' + (item.ChildCount > 1 ? jt('Seasons', 'seasons') : jt('Season', 'season')).toLowerCase() : null)
       : duration(item.RunTimeTicks);
     if (rt) {
       add(el('span', null, rt));
@@ -347,8 +568,21 @@
   var ITEM_TTL = 60000;
   var itemCache = new Map();
 
+  /* Server + user identity: every per-user cache is scoped by it. */
+  function userKey() {
+    var c = window.ApiClient;
+    var sid = (c && c.serverId && c.serverId()) || '';
+    var uid = (c && c.getCurrentUserId && c.getCurrentUserId()) || '';
+    return sid + ':' + uid;
+  }
+
+  function cacheKey(id) {
+    return userKey() + '|' + id;
+  }
+
   function getItem(id) {
-    var hit = itemCache.get(id);
+    var k = cacheKey(id);
+    var hit = itemCache.get(k);
     if (hit && Date.now() - hit.at < ITEM_TTL) {
       return hit.p;
     }
@@ -356,10 +590,10 @@
       itemCache.clear();
     }
     var p = api().getItem(api().getCurrentUserId(), id).catch(function (e) {
-      itemCache.delete(id);
+      itemCache.delete(k);
       throw e;
     });
-    itemCache.set(id, { p: p, at: Date.now() });
+    itemCache.set(k, { p: p, at: Date.now() });
     return p;
   }
 
@@ -371,6 +605,7 @@
      buttons): forget cached items and let the pages redraw. */
   function watchStateChanged(reason) {
     itemCache.clear();
+    cardsDirty = true;
     document.querySelectorAll('.itemDetailPage').forEach(function (p) {
       p.removeAttribute('data-amb-id');
       if (reason === 'playback') {
@@ -422,7 +657,7 @@
     }
     apply(on);
     return c.updateFavoriteStatus(c.getCurrentUserId(), item.Id, on).then(function () {
-      itemCache.delete(item.Id);
+      itemCache.delete(cacheKey(item.Id));
       emit('jellyflix:stale', { reason: 'list' });
       schedule();
     }, function (e) {
@@ -468,30 +703,138 @@
     return b;
   }
 
-  /* "Play" from our own widgets goes through the details page and presses its
-     native Play button, so playback always uses the web client's code path. */
-  function playVia(item) {
-    sessionStorage.setItem('jellyflix-autoplay', item.Id);
-    location.hash = detailsHref(item);
+  /* "Play" from our own widgets: prefer the web client's playback manager so
+     playback starts directly, with the browser's code path. If it is not
+     available, fall back to the details page and press its native Play
+     button - only for the same item loaded under the same route. */
+  var autoplayPending = null;
+
+  function clearAutoplay() {
+    if (autoplayPending) {
+      clearInterval(autoplayPending.timer);
+      autoplayPending = null;
+    }
+  }
+
+  function startAutoplayFallback(item) {
+    clearAutoplay();
+    var id = item.Id;
+    if (route() !== '/details' || hashParams().get('id') !== id) {
+      location.hash = detailsHref(item);
+    }
+    var st = { id: id, tries: 0, timer: null };
+    autoplayPending = st;
+    st.timer = setInterval(function () {
+      if (autoplayPending !== st) {
+        clearInterval(st.timer);
+        return;
+      }
+      if (route() !== '/details' || hashParams().get('id') !== id) {
+        clearAutoplay();
+        return;
+      }
+      if (++st.tries > 50) {
+        clearAutoplay();
+        return;
+      }
+      var page = document.querySelector('.itemDetailPage:not(.hide)');
+      if (!page) {
+        return;
+      }
+      var nativeId = page.getAttribute('data-id');
+      if (nativeId && nativeId !== id) {
+        return;
+      }
+      var pageId = page.getAttribute('data-amb-id') || nativeId;
+      if (pageId !== id) {
+        return;
+      }
+      var btn = page.querySelector('.mainDetailButtons .btnResume:not(.hide)') || page.querySelector('.mainDetailButtons .btnPlay:not(.hide)');
+      if (btn) {
+        clearAutoplay();
+        btn.click();
+      }
+    }, 120);
   }
 
   function maybeAutoplay() {
-    var id = sessionStorage.getItem('jellyflix-autoplay');
-    if (!id || route() !== '/details' || hashParams().get('id') !== id) {
-      return;
+    if (autoplayPending && (route() !== '/details' || hashParams().get('id') !== autoplayPending.id)) {
+      clearAutoplay();
     }
-    sessionStorage.removeItem('jellyflix-autoplay');
-    var tries = 0;
-    var iv = setInterval(function () {
-      var page = document.querySelector('.itemDetailPage:not(.hide)');
-      var btn = page && (page.querySelector('.mainDetailButtons .btnResume:not(.hide)') || page.querySelector('.mainDetailButtons .btnPlay:not(.hide)'));
-      if (btn || ++tries > 50) {
-        clearInterval(iv);
-        if (btn) {
-          btn.click();
+  }
+
+  function playableItem(item) {
+    if (!item || (item.MediaSources && item.MediaSources.length)) {
+      return Promise.resolve(item);
+    }
+    var c = api();
+    if (!c || !item.Id) {
+      return Promise.resolve(item);
+    }
+    return c.getItem(c.getCurrentUserId(), item.Id).then(function (full) {
+      return full || item;
+    }).catch(function () {
+      return item;
+    });
+  }
+
+  function playVia(item) {
+    if (!item || !item.Id) {
+      return Promise.resolve(false);
+    }
+    return playableItem(item).then(function (full) {
+      return new Promise(function (resolve) {
+        var done = false;
+        function finish(ok) {
+          if (!done) {
+            done = true;
+            resolve(ok);
+          }
         }
-      }
-    }, 120);
+        function tryPm(pm) {
+          if (pm && typeof pm.play === 'function') {
+            try {
+              var res = pm.play({ items: [full] });
+              if (res && typeof res.then === 'function') {
+                res.then(function () {
+                  finish(true);
+                }, function () {
+                  startAutoplayFallback(full);
+                  finish(false);
+                });
+              } else {
+                finish(true);
+              }
+              return true;
+            } catch (e) {
+              /* fall back below */
+            }
+          }
+          return false;
+        }
+        if (tryPm(window.playbackManager)) {
+          return;
+        }
+        if (window.require) {
+          try {
+            window.require(['playbackManager'], function (pm) {
+              if (!tryPm(pm)) {
+                startAutoplayFallback(full);
+                finish(false);
+              }
+            }, function () {
+              startAutoplayFallback(full);
+              finish(false);
+            });
+            return;
+          } catch (e) {
+            /* fall through */
+          }
+        }
+        startAutoplayFallback(full);
+        finish(false);
+      });
+    });
   }
 
   /* =======================================================================
@@ -530,7 +873,8 @@
       return;
     }
     var uid = client.getCurrentUserId();
-    if (viewsCache && viewsUser === uid) {
+    var uk = userKey();
+    if (viewsCache && viewsUser === uk) {
       return;
     }
     viewsLoading = true;
@@ -538,12 +882,18 @@
       client.getUserViews({}, uid),
       client.getCurrentUser ? client.getCurrentUser() : Promise.resolve(null)
     ]).then(function (res) {
-      viewsCache = { views: (res[0] && res[0].Items) || [], user: res[1] };
-      viewsUser = uid;
+      if (userKey() !== uk) {
+        return;
+      }
       viewsLoading = false;
+      viewsCache = { views: (res[0] && res[0].Items) || [], user: res[1] };
+      viewsUser = uk;
+      applyAvatarEditClass();
       schedule();
     }).catch(function () {
-      viewsLoading = false;
+      if (userKey() === uk) {
+        viewsLoading = false;
+      }
     });
   }
 
@@ -564,14 +914,28 @@
 
   function brandLogoUrl() {
     var raw = String(cfg.BrandLogoUrl || '').trim();
-    if (/^\/[^/]/.test(raw)) {
-      return raw;
+    if (!raw) {
+      return '';
     }
-    return safeUrl(raw);
+    return resolveBrandLogoUrl(raw);
   }
 
   function brandKey() {
-    return [brandLogoUrl() || '', brandName()].join('|');
+    return [brandLogoUrl() || '', brandName(), cfg.BrandLogoSize | 0].join('|');
+  }
+
+  function fnv1a(str) {
+    var h = 0x811c9dc5;
+    str = String(str);
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return (h >>> 0).toString(16);
+  }
+
+  function brandHash() {
+    return fnv1a(String(cfg.BrandLogoUrl || '') + '|' + (cfg.BrandLogoSize | 0));
   }
 
   var JELLYFIN_MARK = 'data:image/svg+xml,' + encodeURIComponent(
@@ -586,13 +950,32 @@
      External images go through the plugin so their pixels are readable. */
   var trimmed = {};
   function logoSource(url) {
-    return /^https?:/i.test(url) ? base + 'Jellyflix/BrandLogo?u=' + encodeURIComponent(url).slice(0, 80) : url;
+    url = String(url || '');
+    var proxy = base + 'Jellyflix/BrandLogo';
+    var v = 'v=' + brandHash();
+    if (url === proxy || url.indexOf(proxy + '?') === 0) {
+      return proxy + '?' + v;
+    }
+    if (/^https?:/i.test(url)) {
+      var sameOrigin = false;
+      try {
+        sameOrigin = new URL(url, location.href).origin === location.origin;
+      } catch (e) {
+        sameOrigin = false;
+      }
+      if (sameOrigin) {
+        return url + (url.indexOf('?') < 0 ? '?' : '&') + v;
+      }
+      return proxy + '?' + v;
+    }
+    return url;
   }
   function trimLogo(url) {
-    if (trimmed[url]) {
-      return trimmed[url];
+    var src = logoSource(url);
+    if (trimmed[src]) {
+      return trimmed[src];
     }
-    trimmed[url] = new Promise(function (resolve) {
+    trimmed[src] = new Promise(function (resolve) {
       var im = new Image();
       im.crossOrigin = 'anonymous';
       im.onload = function () {
@@ -637,7 +1020,7 @@
       };
       im.src = logoSource(url);
     });
-    return trimmed[url];
+    return trimmed[src];
   }
   function setTrimmedLogo(img, url) {
     img.src = logoSource(url);
@@ -648,20 +1031,45 @@
     });
   }
 
-  /* Logo image, else the brand name as a red wordmark, else the Jellyfin
-     mark (the web client's own icon) with its name. */
+  /* A failed logo only falls back to the text brand for this render and is
+     retried later with backoff: the configured URL is never discarded. */
+  var logoFail = {};
+  function logoFailed(url) {
+    return !!(logoFail[url] && Date.now() < logoFail[url].until);
+  }
+  function noteLogoFailure(url) {
+    var st = logoFail[url] || { count: 0 };
+    st.count++;
+    var delay = Math.min(300000, 5000 * Math.pow(2, Math.min(6, st.count - 1)));
+    st.until = Date.now() + delay;
+    logoFail[url] = st;
+    setTimeout(function () {
+      if (logoFail[url] && Date.now() >= logoFail[url].until) {
+        delete logoFail[url];
+      }
+      document.querySelectorAll('.nf-brand, .nf-tv-brand, .amb-login-brand').forEach(function (n) {
+        n.removeAttribute('data-key');
+      });
+      schedule();
+    }, delay + 50);
+  }
+
   function buildBrand(a) {
     a.textContent = '';
     var logo = brandLogoUrl();
     var name = brandName();
     a.classList.remove('is-logo', 'is-text', 'is-jellyfin');
     a.setAttribute('aria-label', name || 'Jellyfin');
-    if (logo) {
+    if (logo && !logoFailed(logo)) {
       var img = el('img');
       setTrimmedLogo(img, logo);
       img.alt = name || '';
       img.addEventListener('error', function () {
-        cfg.BrandLogoUrl = '';
+        noteLogoFailure(logo);
+        if (a.isConnected) {
+          // Fall back to text for this render only, then retry with backoff.
+          buildBrand(a);
+        }
         a.removeAttribute('data-key');
         schedule();
       });
@@ -702,12 +1110,19 @@
 
   function signOut() {
     closeProfileMenu();
+    function afterSignOut() {
+      checkUserChange();
+      schedule();
+    }
     if (window.Dashboard && window.Dashboard.logout) {
       window.Dashboard.logout();
+      setTimeout(afterSignOut, 100);
+      setTimeout(afterSignOut, 900);
     } else if (api()) {
       api().logout().then(function () {
         location.hash = '#/login';
-      });
+        afterSignOut();
+      }, afterSignOut);
     }
   }
 
@@ -899,7 +1314,37 @@
   var tvTabs = [];
   function customTabs() {
     var found = Array.prototype.map.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
-      return { href: a.getAttribute('href') || '#/home', label: (a.textContent || '').trim(), key: a.id };
+      var href = a.getAttribute('href');
+      if (!href && a.querySelector) {
+        var inner = a.querySelector('a[href]');
+        if (inner) {
+          href = inner.getAttribute('href');
+        }
+      }
+      var c = { href: href || '', label: (a.textContent || '').trim(), key: a.id };
+      if (!c.href) {
+        // Custom Tabs also renders plain buttons without href: click the
+        // native control instead of inventing a #/home link.
+        c.click = function () {
+          var n = document.getElementById(c.key);
+          if (!n) {
+            var m = /^customTabButton_(\d+)$/.exec(c.key);
+            if (m) {
+              n = document.querySelector('[data-index="' + m[1] + '"]');
+            }
+          }
+          if (!n) {
+            return;
+          }
+          var h = n.getAttribute && n.getAttribute('href');
+          if (h) {
+            location.hash = h;
+          } else if (typeof n.click === 'function') {
+            n.click();
+          }
+        };
+      }
+      return c;
     }).filter(function (c) {
       return c.label;
     });
@@ -916,7 +1361,7 @@
   function navEntries() {
     var views = viewsCache.views;
     var order = ['movies', 'tvshows'];
-    var out = [{ href: '#/home', label: t('home'), key: 'home' }];
+    var out = [{ href: '#/home', label: jt('Home', 'home'), key: 'home' }];
     order.forEach(function (ct) {
       views.filter(function (v) {
         return v.CollectionType === ct;
@@ -926,7 +1371,7 @@
     });
     // My List opens a real list page (favorite movies and series) so it
     // looks and works like the Movies / TV Shows pages: sort, filter, grid.
-    out.push({ href: myListHref(), label: t('myList'), key: 'favorites' });
+    out.push({ href: myListHref(), label: jt('My List', 'myList'), key: 'favorites' });
     // Tabs added by the Custom Tabs plugin (anchors it puts in the stock
     // toolbar, which Jellyflix hides): list them in the nav too.
     customTabs().forEach(function (c) {
@@ -939,6 +1384,70 @@
       out.push({ href: viewHref(v), label: v.Name, key: v.Id });
     });
     return out;
+  }
+
+  /* Internal back stack: never rely on history.length (browser chrome and
+     previous sites count), and never leave the app on back. */
+  var navStack = [];
+  var lastNavHash = location.hash || '#/';
+  var replacedHashTarget = null;
+
+  function replaceHash(hash) {
+    replacedHashTarget = hash;
+    try {
+      location.replace(location.pathname + location.search + hash);
+    } catch (e) {
+      location.replace(hash);
+    }
+  }
+
+  function noteNavigation() {
+    var h = location.hash || '#/';
+    if (lastNavHash === null) {
+      lastNavHash = h;
+      replacedHashTarget = null;
+      return;
+    }
+    if (h === lastNavHash) {
+      replacedHashTarget = null;
+      return;
+    }
+    if (replacedHashTarget !== null && h === replacedHashTarget) {
+      replacedHashTarget = null;
+      lastNavHash = h;
+      return;
+    }
+    replacedHashTarget = null;
+    var idx = navStack.lastIndexOf(h);
+    if (idx >= 0) {
+      navStack.length = idx;
+      lastNavHash = h;
+      return;
+    }
+    navStack.push(lastNavHash);
+    if (navStack.length > 50) {
+      navStack.shift();
+    }
+    lastNavHash = h;
+  }
+
+  function goBack() {
+    var current = location.hash || '#/';
+    var target = null;
+    while (navStack.length) {
+      var t = navStack.pop();
+      if (t && t !== current) {
+        target = t;
+        break;
+      }
+    }
+    if (!target) {
+      target = '#/home';
+    }
+    if (target === current) {
+      return;
+    }
+    replaceHash(target);
   }
 
   function chromeOn() {
@@ -985,21 +1494,10 @@
     if (!back) {
       back = el('button', 'nf-back');
       back.type = 'button';
-      back.setAttribute('aria-label', t('back'));
+      back.setAttribute('aria-label', jt('Back', 'back'));
       back.appendChild(icon('arrow_back'));
       back.addEventListener('click', function () {
-        var before = location.hash;
-        if (history.length > 1) {
-          history.back();
-          // Nothing to go back to inside the app: fall back to home.
-          setTimeout(function () {
-            if (location.hash === before) {
-              goHome();
-            }
-          }, 400);
-        } else {
-          goHome();
-        }
+        goBack();
       });
     }
     // Order: back, brand. Only touch the DOM when it is wrong: moving a node on
@@ -1013,7 +1511,7 @@
     }
     back.hidden = isHomeTab0();
     var nav = tb.querySelector(':scope > .nf-nav');
-    var navKey = key + '|' + customTabs().map(function (c) { return c.key + ':' + c.label; }).join(',');
+    var navKey = key + '|' + customTabs().map(function (c) { return c.key + ':' + c.label + ':' + (c.href || ''); }).join(',');
     if (!nav || nav.getAttribute('data-key') !== navKey) {
       if (nav) {
         nav.remove();
@@ -1026,8 +1524,18 @@
         if (e.key === 'home') {
           return;
         }
-        var a = el('a', 'nf-nav-link', e.label);
-        a.href = e.href;
+        var a;
+        if (e.click && !e.href) {
+          a = el('button', 'nf-nav-link', e.label);
+          a.type = 'button';
+          a.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            e.click();
+          });
+        } else {
+          a = el('a', 'nf-nav-link', e.label);
+          a.href = e.href;
+        }
         a.setAttribute('data-key', e.key);
         nav.appendChild(a);
       });
@@ -1039,7 +1547,9 @@
     buildChips(tb.parentNode, navKey);
   }
 
-  /* Phone: "Series / Films / My List" chips under the bar, like the app. */
+  /* Phone: library chips under the bar. Every library stays reachable,
+     deduplicated by library id (not collection type), including music,
+     live TV, photos/books and a second movie or TV library. */
   function buildChips(bar, key) {
     var chips = bar.querySelector(':scope > .nf-chips');
     if (chips && chips.getAttribute('data-key') === key) {
@@ -1050,16 +1560,43 @@
     }
     chips = el('nav', 'nf-chips');
     chips.setAttribute('data-key', key);
-    chips.setAttribute('aria-label', t('libraries'));
+    chips.setAttribute('aria-label', jt('Libraries', 'libraries'));
+    var entries = navEntries();
+    var typeCount = {};
+    entries.forEach(function (e) {
+      if (e.ct) {
+        typeCount[e.ct] = (typeCount[e.ct] || 0) + 1;
+      }
+    });
     var seen = {};
-    navEntries().forEach(function (e) {
-      var label = e.ct === 'tvshows' ? t('series') : e.ct === 'movies' ? t('movies') : e.key === 'favorites' ? t('myList') : /^customTabButton_/.test(e.key) ? e.label : null;
-      if (!label || seen[e.ct || e.key]) {
+    entries.forEach(function (e) {
+      if (e.key === 'home' || seen[e.key]) {
         return;
       }
-      seen[e.ct || e.key] = 1;
-      var a = el('a', 'nf-chip', label);
-      a.href = e.href;
+      seen[e.key] = 1;
+      var label = e.label;
+      if (e.key === 'favorites') {
+        label = jt('My List', 'myList');
+      } else if (e.ct === 'tvshows' && typeCount.tvshows === 1) {
+        label = jt('Shows', 'series');
+      } else if (e.ct === 'movies' && typeCount.movies === 1) {
+        label = jt('Movies', 'movies');
+      }
+      if (!label) {
+        return;
+      }
+      var a;
+      if (e.click && !e.href) {
+        a = el('button', 'nf-chip', label);
+        a.type = 'button';
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          e.click();
+        });
+      } else {
+        a = el('a', 'nf-chip', label);
+        a.href = e.href;
+      }
       a.setAttribute('data-key', e.key);
       chips.appendChild(a);
     });
@@ -1098,9 +1635,9 @@
       }
       bar.appendChild(a);
     }
-    tab('#/home', 'home', t('home'), 'home');
-    tab('#/search', 'search', t('search'), 'search');
-    tab(myListHref(), 'check', t('myList'), 'favorites');
+    tab('#/home', 'home', jt('Home', 'home'), 'home');
+    tab('#/search', 'search', jt('Search', 'search'), 'search');
+    tab(myListHref(), 'check', jt('My List', 'myList'), 'favorites');
     var me = el('button', 'nf-tab nf-tab-profile');
     me.type = 'button';
     me.setAttribute('aria-haspopup', 'menu');
@@ -1136,7 +1673,8 @@
       key = 'favorites';
     }
     root.classList.toggle('nf-route-home', key === 'home');
-    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites');
+    var libraryRoute = /^\/(movies|tv|music|livetv|homevideos|books|musicvideos|list)/.test(r) || isMyListRoute();
+    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites' || libraryRoute);
     document.querySelectorAll('.nf-nav-link, .nf-chip, .nf-tab[data-key], .nf-tv-link').forEach(function (a) {
       var on = a.getAttribute('data-key') === key;
       a.classList.toggle('is-active', on);
@@ -1184,11 +1722,12 @@
       if (location.hash !== '#/home') {
         history.replaceState(history.state, '', '#/home');
       }
+      lastNavHash = '#/home';
       window.scrollTo(0, 0);
       schedule();
       return;
     }
-    location.hash = '#/home';
+    replaceHash('#/home');
   }
 
   function updateChrome() {
@@ -1197,6 +1736,7 @@
     if (!loggedIn) {
       viewsCache = null;
       viewsUser = null;
+      viewsLoading = false;
     } else if (!noChromeRoutes.test(r)) {
       loadViews();
     }
@@ -1234,6 +1774,7 @@
       input.tabIndex = -1;
       var timer = null;
       var open = function () {
+        searchEscapedHash = null;
         box.classList.add('is-open');
         input.tabIndex = 0;
         input.focus();
@@ -1247,28 +1788,43 @@
       });
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
+          e.preventDefault();
           goSearch(input.value);
         } else if (e.key === 'Escape') {
+          e.preventDefault();
+          clearTimeout(timer);
+          searchTypingUntil = 0;
+          searchEscapedHash = location.hash;
           input.value = '';
+          box.classList.remove('is-open');
+          input.tabIndex = -1;
           input.blur();
         }
       });
       input.addEventListener('input', function () {
+        searchEscapedHash = null;
         searchTypingUntil = Date.now() + 3000;
         clearTimeout(timer);
         timer = setTimeout(function () {
           if (input.value.trim().length >= 2 || route() === '/search') {
             goSearch(input.value);
           }
-        }, 300);
+        }, 500);
       });
       input.addEventListener('blur', function () {
+        if (searchEscapedHash && searchEscapedHash === location.hash) {
+          box.classList.remove('is-open');
+          input.tabIndex = -1;
+          return;
+        }
         // The search page mounts its own field (autofocus) and then hides
         // it, which drops the focus to <body> while the user is typing:
         // take it back.
         if (Date.now() < searchTypingUntil) {
           setTimeout(function () {
-            reclaimSearchFocus(input);
+            if (!(searchEscapedHash && searchEscapedHash === location.hash)) {
+              reclaimSearchFocus(input);
+            }
           }, 0);
           return;
         }
@@ -1284,35 +1840,45 @@
     var btn2 = box.querySelector('.amb-search-btn');
     if (box.getAttribute('data-lang') !== lang()) {
       box.setAttribute('data-lang', lang());
-      input2.placeholder = t('search');
-      input2.setAttribute('aria-label', t('search'));
-      btn2.setAttribute('aria-label', t('search'));
+      input2.placeholder = jt('Search', 'search');
+      input2.setAttribute('aria-label', jt('Search', 'search'));
+      btn2.setAttribute('aria-label', jt('Search', 'search'));
     }
     if (nav.nextElementSibling !== box) {
       nav.insertAdjacentElement('afterend', box);
     }
     var onSearch = route() === '/search';
-    if (onSearch && Date.now() < searchTypingUntil && document.activeElement !== input2) {
+    if (!onSearch) {
+      searchEscapedHash = null;
+    }
+    var dismissed = onSearch && searchEscapedHash === location.hash;
+    if (onSearch && !dismissed && Date.now() < searchTypingUntil && document.activeElement !== input2) {
       reclaimSearchFocus(input2);
     }
     if (document.activeElement !== input2) {
-      var q = onSearch ? (hashParams().get('query') || '') : '';
-      input2.value = q;
-      box.classList.toggle('is-open', onSearch);
-      input2.tabIndex = onSearch ? 0 : -1;
-      // Arriving on the search page: type straight into the header box.
-      if (onSearch && !searchFocused && !isPhone()) {
-        var act = document.activeElement;
-        if (!act || act === document.body || (act.closest && act.closest('.searchPage'))) {
-          input2.focus({ preventScroll: true });
+      if (dismissed) {
+        box.classList.remove('is-open');
+        input2.tabIndex = -1;
+      } else {
+        var q = onSearch ? (hashParams().get('query') || '') : '';
+        input2.value = q;
+        box.classList.toggle('is-open', onSearch);
+        input2.tabIndex = onSearch ? 0 : -1;
+        // Arriving on the search page: type straight into the header box.
+        if (onSearch && !searchFocused && !isPhone()) {
+          var act = document.activeElement;
+          if (!act || act === document.body || (act.closest && act.closest('.searchPage'))) {
+            input2.focus({ preventScroll: true });
+          }
         }
       }
     }
-    searchFocused = onSearch;
+    searchFocused = onSearch && !dismissed;
   }
 
   var searchFocused = false;
   var searchTypingUntil = 0;
+  var searchEscapedHash = null;
 
   /* "/" opens the header search from anywhere, as on most video sites. */
   document.addEventListener('keydown', function (e) {
@@ -1351,8 +1917,15 @@
 
   function goSearch(q) {
     q = (q || '').trim();
+    searchEscapedHash = null;
     var target = '#/search' + (q ? '?query=' + encodeURIComponent(q) : '');
-    if (location.hash !== target) {
+    if (location.hash === target) {
+      return;
+    }
+    if (route() === '/search') {
+      // Query updates replace the current entry: no history per debounce.
+      replaceHash(target);
+    } else {
       location.hash = target;
     }
   }
@@ -1361,7 +1934,13 @@
      Home: spotlight
      ======================================================================= */
 
-  var hero = { timer: null, node: null, slides: [], current: 0, trailerTimer: null };
+  var hero = {
+    timer: null, node: null, slides: [], current: 0, trailerTimer: null,
+    cleanupTimer: null, frame: null, onMessage: null, userPaused: false,
+    cfgRev: null, phone: false, top10Ids: null, mute: null, pauseBtn: null,
+    seg: null, rating: null, muted: true
+  };
+  var heroLoadGen = 0;
 
   function activeHomeTab() {
     var page = document.querySelector('.homePage:not(.hide)');
@@ -1373,11 +1952,87 @@
     return sections ? { page: page, tab: tab, sections: sections } : null;
   }
 
+  function heroPaused() {
+    return !!(hero.userPaused || reducedMotion);
+  }
+
+  function stopTrailer() {
+    clearTimeout(hero.trailerTimer);
+    clearTimeout(hero.cleanupTimer);
+    hero.trailerTimer = null;
+    hero.cleanupTimer = null;
+    if (hero.onMessage) {
+      window.removeEventListener('message', hero.onMessage);
+      hero.onMessage = null;
+    }
+    if (hero.frame) {
+      var frame = hero.frame;
+      hero.frame = null;
+      try {
+        ytCommand(frame, 'pauseVideo');
+      } catch (e) { /* frame may be gone */ }
+      try {
+        frame.src = 'about:blank';
+      } catch (e) { /* ignore */ }
+      try {
+        frame.remove();
+      } catch (e) { /* ignore */ }
+    }
+    if (hero.node) {
+      hero.node.querySelectorAll('.amb-hero-video').forEach(function (f) {
+        try {
+          ytCommand(f, 'pauseVideo');
+          f.src = 'about:blank';
+        } catch (e) { /* ignore */ }
+        f.remove();
+      });
+      hero.node.classList.remove('has-trailer');
+    }
+    if (hero.slides) {
+      hero.slides.forEach(function (s) {
+        s.classList.remove('is-trailer');
+      });
+    }
+  }
+
   function stopHero() {
     clearInterval(hero.timer);
-    clearTimeout(hero.trailerTimer);
     hero.timer = null;
-    hero.trailerTimer = null;
+    stopTrailer();
+  }
+
+  function updateHeroPause() {
+    var b = hero.pauseBtn;
+    if (!b) {
+      return;
+    }
+    var paused = heroPaused();
+    b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    b.setAttribute('aria-label', paused ? t('play') : t('pause'));
+    var ic = b.querySelector('.material-icons');
+    if (ic) {
+      ic.className = 'material-icons ' + (paused ? 'play_arrow' : 'pause');
+    }
+    b.disabled = !!reducedMotion;
+  }
+
+  function onReducedMotionChange(e) {
+    reducedMotion = !!(e && typeof e.matches === 'boolean' ? e.matches : (mqReduce && mqReduce.matches));
+    root.classList.toggle('amb-reduced-motion', reducedMotion);
+    updateHeroPause();
+    if (reducedMotion) {
+      stopHero();
+    } else if (hero.node && hero.node.isConnected) {
+      restartHero();
+    }
+  }
+
+  if (mqReduce) {
+    if (mqReduce.addEventListener) {
+      mqReduce.addEventListener('change', onReducedMotionChange);
+    } else if (mqReduce.addListener) {
+      mqReduce.addListener(onReducedMotionChange);
+    }
   }
 
   function ensureHome() {
@@ -1386,29 +2041,67 @@
       stopHero();
       return;
     }
+    var rev = String(cfgRev);
     var heroHere = cfg.ShowHero && !(isPhone() && !cfg.HeroOnPhone);
-    ctx.page.classList.toggle('amb-with-hero', heroHere);
-    if (heroHere && !ctx.tab.querySelector('.amb-hero')) {
-      var node = el('section', 'amb-hero amb-skeleton');
-      node.setAttribute('aria-roledescription', 'carousel');
-      node.setAttribute('aria-label', t('featured'));
-      ctx.sections.parentNode.insertBefore(node, ctx.sections);
-      ctx.page.classList.add('amb-with-hero');
-      loadHero(node);
+    var existingHero = ctx.tab.querySelector('.amb-hero');
+    if (!heroHere) {
+      if (existingHero) {
+        stopHero();
+        heroLoadGen++;
+        existingHero.remove();
+        hero.node = null;
+        hero.slides = [];
+        hero.current = 0;
+      }
+      ctx.page.classList.remove('amb-with-hero');
+    } else {
+      if (existingHero && existingHero.getAttribute('data-cfg-rev') !== rev) {
+        stopHero();
+        heroLoadGen++;
+        existingHero.remove();
+        hero.node = null;
+        hero.slides = [];
+        hero.current = 0;
+        existingHero = null;
+      }
+      if (!existingHero) {
+        var node = el('section', 'amb-hero amb-skeleton');
+        node.setAttribute('data-cfg-rev', rev);
+        node.setAttribute('aria-roledescription', 'carousel');
+        node.setAttribute('aria-label', jt('Featured', 'featured'));
+        ctx.sections.parentNode.insertBefore(node, ctx.sections);
+        ctx.page.classList.add('amb-with-hero');
+        loadHero(node);
+      } else {
+        ctx.page.classList.add('amb-with-hero');
+      }
     }
-    if (cfg.ShowTop10 && !ctx.tab.querySelector('.amb-top10')) {
-      var row = el('section', 'amb-top10');
-      row.hidden = true;
-      ctx.sections.parentNode.insertBefore(row, ctx.sections);
-      loadTop10(row);
+    var top10Row = ctx.tab.querySelector('.amb-top10');
+    if (!cfg.ShowTop10) {
+      if (top10Row) {
+        top10Row.remove();
+      }
+    } else {
+      if (top10Row && top10Row.getAttribute('data-cfg-rev') !== rev) {
+        top10Row.remove();
+        top10Row = null;
+      }
+      if (!top10Row) {
+        var row = el('section', 'amb-top10');
+        row.setAttribute('data-cfg-rev', rev);
+        row.hidden = true;
+        ctx.sections.parentNode.insertBefore(row, ctx.sections);
+        loadTop10(row);
+      }
     }
     if (hero.node && hero.node.isConnected) {
       if (hero.phone !== isPhone()) {
         showSlide(hero.current);
       }
-      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused')) {
+      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused') && !heroPaused()) {
         restartHero();
       }
+      updateHeroPause();
     }
   }
 
@@ -1437,23 +2130,44 @@
 
   function loadHero(node) {
     var client = api();
+    if (!client) {
+      return;
+    }
+    var gen = ++heroLoadGen;
+    var uk = userKey();
     client.getItems(client.getCurrentUserId(), heroQuery()).then(function (res) {
+      // A newer load, a user switch or a detached node wins: never render
+      // stale slides into the page.
+      if (gen !== heroLoadGen || !node.isConnected || userKey() !== uk) {
+        return;
+      }
       var items = ((res && res.Items) || []).filter(function (it) {
         // Thumbs down: never put forward.
         return !(it.UserData && it.UserData.Likes === false);
       });
-      node.classList.remove('amb-skeleton');
       if (!items.length) {
         node.remove();
+        if (hero.node === node) {
+          hero.node = null;
+          hero.slides = [];
+        }
         var ctx = activeHomeTab();
         if (ctx) {
           ctx.page.classList.remove('amb-with-hero');
         }
         return;
       }
-      renderHero(node, items);
+      node.classList.remove('amb-skeleton');
+      renderHero(node, items, gen);
     }).catch(function () {
+      if (gen !== heroLoadGen || !node.isConnected) {
+        return;
+      }
       node.remove();
+      if (hero.node === node) {
+        hero.node = null;
+        hero.slides = [];
+      }
     });
   }
 
@@ -1474,6 +2188,10 @@
   }
 
   /* StreamFlix style badge row: type chip, TOP 10 chip and today's rank. */
+  function rankLabel(n) {
+    return t('nfdRank', String(n));
+  }
+
   function paintHeroBadges(node, item) {
     if (!node) {
       return;
@@ -1484,7 +2202,7 @@
     var rank = ids.indexOf(item.Id);
     if (rank >= 0) {
       node.appendChild(el('span', 'amb-badge-top', 'TOP 10'));
-      node.appendChild(el('span', 'amb-badge-rank', 'N\u00b0' + (rank + 1)));
+      node.appendChild(el('span', 'amb-badge-rank', rankLabel(rank + 1)));
     }
   }
 
@@ -1497,7 +2215,13 @@
     });
   }
 
-  function renderHero(node, items) {
+  function renderHero(node, items, gen) {
+    if (gen != null && gen !== heroLoadGen) {
+      return;
+    }
+    if (!node || !node.isConnected) {
+      return;
+    }
     stopHero();
     // Same titles, new order on every visit: the newest title is not
     // always the one on top.
@@ -1511,6 +2235,12 @@
     hero.node = node;
     hero.slides = [];
     hero.current = 0;
+    hero.userPaused = false;
+    hero.muted = true;
+    hero.mute = null;
+    hero.pauseBtn = null;
+    hero.seg = null;
+    hero.rating = null;
     items.forEach(function (item) {
       var s = el('div', 'amb-hero-slide');
       s.setAttribute('role', 'group');
@@ -1568,14 +2298,14 @@
       var play = el('button', 'amb-btn amb-btn-primary focusable');
       play.type = 'button';
       play.appendChild(icon('play_arrow'));
-      play.appendChild(document.createTextNode(resumable ? t('resume') : t('play')));
+      play.appendChild(document.createTextNode(resumable ? jt('Resume', 'resume') : jt('Play', 'play')));
       play.addEventListener('click', function () {
         playVia(item);
       });
       var info = el('a', 'amb-btn amb-btn-ghost focusable');
       info.href = detailsHref(item);
       info.appendChild(icon('info_outline'));
-      info.appendChild(document.createTextNode(t('more')));
+      info.appendChild(document.createTextNode(jt('More', 'more')));
       actions.appendChild(play);
       actions.appendChild(info);
       if (cfg.MyListButton !== false) {
@@ -1591,17 +2321,41 @@
     });
 
     var side = el('div', 'amb-hero-side');
+    // WCAG 2.2.2: a persistent, keyboard and screen-reader operable
+    // Pause/Play control for the carousel; reduced motion stops rotation too.
+    var pauseBtn = el('button', 'amb-icon-btn amb-hero-pause');
+    pauseBtn.type = 'button';
+    pauseBtn.setAttribute('aria-pressed', heroPaused() ? 'true' : 'false');
+    pauseBtn.setAttribute('aria-label', heroPaused() ? t('play') : t('pause'));
+    pauseBtn.appendChild(icon(heroPaused() ? 'play_arrow' : 'pause'));
+    pauseBtn.addEventListener('click', function () {
+      if (reducedMotion) {
+        return;
+      }
+      hero.userPaused = !hero.userPaused;
+      updateHeroPause();
+      if (hero.userPaused) {
+        stopHero();
+      } else {
+        node.classList.remove('is-paused');
+        restartHero();
+      }
+    });
+    side.appendChild(pauseBtn);
+    hero.pauseBtn = pauseBtn;
     var mute = el('button', 'amb-icon-btn amb-hero-mute');
     mute.type = 'button';
-    mute.setAttribute('aria-label', t('mute'));
+    // Fixed toggle label ("Mute"), aria-pressed reflects whether it is muted.
+    mute.setAttribute('aria-label', t('unmute'));
+    mute.setAttribute('aria-pressed', 'true');
     mute.appendChild(icon('volume_off'));
     mute.addEventListener('click', function () {
-      var on = mute.getAttribute('aria-pressed') === 'true';
-      mute.setAttribute('aria-pressed', on ? 'false' : 'true');
-      mute.setAttribute('aria-label', on ? t('mute') : t('unmute'));
-      mute.querySelector('.material-icons').className = 'material-icons ' + (on ? 'volume_off' : 'volume_up');
-      var frame = node.querySelector('.amb-hero-slide.is-active iframe');
-      ytCommand(frame, on ? 'mute' : 'unMute');
+      hero.muted = !hero.muted;
+      var m = hero.muted;
+      mute.setAttribute('aria-pressed', m ? 'true' : 'false');
+      mute.querySelector('.material-icons').className = 'material-icons ' + (m ? 'volume_off' : 'volume_up');
+      var frame = hero.frame || node.querySelector('.amb-hero-slide.is-active iframe');
+      ytCommand(frame, m ? 'mute' : 'unMute');
     });
     side.appendChild(mute);
     hero.mute = mute;
@@ -1702,7 +2456,7 @@
     }
     hero.current = (i + slides.length) % slides.length;
     hero.phone = isPhone();
-    clearTimeout(hero.trailerTimer);
+    stopTrailer();
     slides.forEach(function (s, k) {
       var active = k === hero.current;
       var next = k === (hero.current + 1) % slides.length;
@@ -1740,13 +2494,15 @@
         target.focus({ preventScroll: true });
       }
     }
-    hero.node.classList.toggle('has-trailer', false);
+    if (hero.node) {
+      hero.node.classList.remove('has-trailer');
+    }
     if (hero.seg) {
       Array.prototype.forEach.call(hero.seg.children, function (d, k) {
         d.classList.toggle('is-on', k === hero.current);
       });
     }
-    if (slide._yt && trailersAllowed()) {
+    if (slide._yt && trailersAllowed() && !heroPaused() && hero.node && !hero.node.classList.contains('is-paused')) {
       hero.trailerTimer = setTimeout(function () {
         startTrailer(slide);
       }, 3000);
@@ -1754,29 +2510,45 @@
   }
 
   function startTrailer(slide) {
-    if (!slide.classList.contains('is-active') || !hero.node.isConnected || document.hidden) {
+    if (!slide || !slide.classList.contains('is-active') || !hero.node || !hero.node.isConnected
+      || document.hidden || !trailersAllowed() || heroPaused() || hero.node.classList.contains('has-trailer')) {
       return;
     }
-    var muted = hero.mute.getAttribute('aria-pressed') !== 'true';
+    if (hero.node.classList.contains('is-paused')) {
+      return;
+    }
+    stopTrailer();
+    var muted = hero.muted !== false;
     var f = el('iframe', 'amb-hero-video');
     f.title = slide._item.Name;
     f.allow = 'autoplay; encrypted-media';
     f.setAttribute('tabindex', '-1');
     f.setAttribute('aria-hidden', 'true');
-    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.referrerPolicy = 'no-referrer';
+    f.setAttribute('referrerpolicy', 'no-referrer');
     f.src = 'https://www.youtube-nocookie.com/embed/' + slide._yt
       + '?autoplay=1&mute=' + (muted ? 1 : 0) + '&controls=0&playsinline=1&loop=1&playlist=' + slide._yt
       + '&modestbranding=1&rel=0&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+    hero.frame = f;
     // Only reveal the video once YouTube reports it is really playing:
     // an error page, an age gate or a "confirm you're not a bot" screen
     // must never replace the artwork.
     f.addEventListener('load', function () {
-      if (f.contentWindow) {
+      if (f.contentWindow && hero.frame === f) {
         f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'jellyflix' }), '*');
       }
     });
-    function onMessage(e) {
-      if (e.source !== f.contentWindow || !/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname)) {
+    var onMessage = function (e) {
+      if (e.source !== f.contentWindow) {
+        return;
+      }
+      var host = '';
+      try {
+        host = new URL(e.origin).hostname;
+      } catch (err) {
+        return;
+      }
+      if (!/youtube(-nocookie)?\.com$/.test(host)) {
         return;
       }
       var data;
@@ -1789,29 +2561,34 @@
       // its title bar and start-up controls.
       var info = data && data.info;
       var playing = info && typeof info === 'object' && info.currentTime > 2.8;
-      if (playing && f.isConnected) {
+      if (playing && f.isConnected && hero.frame === f) {
         slide.classList.add('is-trailer');
         hero.node.classList.add('has-trailer');
         window.removeEventListener('message', onMessage);
+        if (hero.onMessage === onMessage) {
+          hero.onMessage = null;
+        }
       }
-    }
+    };
+    hero.onMessage = onMessage;
     window.addEventListener('message', onMessage);
-    setTimeout(function () {
-      // No playback after 12 s: drop the frame, keep the artwork.
-      if (!slide.classList.contains('is-trailer')) {
-        window.removeEventListener('message', onMessage);
-        f.remove();
-        if (slide.classList.contains('is-active')) {
-          hero.node.classList.remove('has-trailer');
+    hero.cleanupTimer = setTimeout(function () {
+      // No playback after 12 s: drop the frame, keep the artwork, resume rotation.
+      if (hero.frame === f && !slide.classList.contains('is-trailer')) {
+        stopTrailer();
+        if (slide.classList.contains('is-active') && hero.node && hero.node.isConnected) {
           restartHero();
         }
       }
     }, 12000);
     slide.insertBefore(f, slide.querySelector('.amb-hero-shade'));
     // Let the trailer play: hold the carousel for 40 s, then move on.
-    stopHero();
+    clearInterval(hero.timer);
+    hero.timer = null;
+    clearTimeout(hero.trailerTimer);
     hero.trailerTimer = setTimeout(function () {
-      if (!hero.node.classList.contains('is-paused')) {
+      if (!heroPaused() && hero.node && hero.node.isConnected
+        && !hero.node.classList.contains('is-paused')) {
         showSlide(hero.current + 1);
         restartHero();
       }
@@ -1821,14 +2598,24 @@
   function restartHero() {
     clearInterval(hero.timer);
     hero.timer = null;
-    // Phones keep one billboard, as the app does: no auto-advance.
-    if (isPhone()) {
+    updateHeroPause();
+    if (!hero.node || !hero.node.isConnected) {
       return;
     }
-    if (hero.slides.length > 1 && !(hero.node && hero.node.classList.contains('has-trailer'))) {
+    // Phones keep one billboard, as the app does: no auto-advance.
+    // Reduced motion and the explicit Pause control stop rotation too.
+    if (isPhone() || heroPaused() || hero.node.classList.contains('is-paused')
+      || hero.node.classList.contains('has-trailer')) {
+      return;
+    }
+    if (hero.slides.length > 1) {
       hero.timer = setInterval(function () {
         if (!hero.node || !hero.node.isConnected) {
           stopHero();
+          return;
+        }
+        if (heroPaused() || hero.node.classList.contains('is-paused')
+          || hero.node.classList.contains('has-trailer')) {
           return;
         }
         if (!document.hidden) {
@@ -1909,11 +2696,14 @@
      has the same rank everywhere. Kept ten minutes. */
   var top10Cache = null;
   function top10() {
-    var uid = api().getCurrentUserId();
-    if (!top10Cache || top10Cache.uid !== uid || Date.now() - top10Cache.at > 600000) {
-      top10Cache = { uid: uid, at: Date.now(), p: top10Items() };
-      top10Cache.p.catch(function () {
-        top10Cache = null;
+    var uk = userKey();
+    if (!top10Cache || top10Cache.key !== uk || Date.now() - top10Cache.at > 600000) {
+      var entry = { key: uk, at: Date.now(), p: top10Items() };
+      top10Cache = entry;
+      entry.p.catch(function () {
+        if (top10Cache === entry) {
+          top10Cache = null;
+        }
       });
     }
     return top10Cache.p;
@@ -1931,7 +2721,12 @@
   }
 
   function loadTop10(row) {
+    var uk = userKey();
+    var rev = String(cfgRev);
     top10().then(function (items) {
+      if (!row.isConnected || userKey() !== uk || row.getAttribute('data-cfg-rev') !== rev) {
+        return;
+      }
       items = items || [];
       if (items.length < 5) {
         row.remove();
@@ -1964,7 +2759,9 @@
       refreshHeroBadges();
       row.hidden = false;
     }).catch(function () {
-      row.remove();
+      if (row.isConnected) {
+        row.remove();
+      }
     });
   }
 
@@ -1974,33 +2771,59 @@
 
   var pendingLeft = new Set();
   var leftTimer = null;
+  var cardsDirty = true;
+  var lastCardsScope = null;
 
   function decorateCards() {
     var scope = document.querySelector('.page:not(.hide)');
     if (!scope) {
+      cardsDirty = true;
       return;
     }
+    if (!cardsDirty && scope === lastCardsScope) {
+      return;
+    }
+    cardsDirty = false;
+    lastCardsScope = scope;
+    // One progress-bar query per pass; each bar maps back to its card.
+    var progressCards = new Set();
+    scope.querySelectorAll('.itemProgressBar, .cardProgressBar').forEach(function (pb) {
+      var c = pb.closest && pb.closest('.card');
+      if (c) {
+        progressCards.add(c);
+      }
+    });
     if (cfg.UnwatchedDots) {
       scope.querySelectorAll('.card[data-type="Movie"]:not(.amb-dec), .card[data-type="Episode"]:not(.amb-dec)').forEach(function (card) {
         card.classList.add('amb-dec');
+        card.setAttribute('data-amb-card', 'seen');
         var ps = card.querySelector('[is="emby-playstatebutton"]');
-        var hasProgress = card.querySelector('.itemProgressBar, .cardProgressBar');
-        if (ps && ps.getAttribute('data-played') === 'false' && !hasProgress && !card.closest('.amb-login-card')) {
+        if (ps && ps.getAttribute('data-played') === 'false' && !progressCards.has(card) && !card.closest('.amb-login-card')) {
           var scal = card.querySelector('.cardScalable');
-          if (scal) {
+          if (scal && !scal.querySelector('.amb-unwatched-dot')) {
             scal.appendChild(el('span', 'amb-unwatched-dot'));
           }
         }
       });
     }
-    scope.querySelectorAll('.card:not(.amb-left)').forEach(function (card) {
-      if (!card.querySelector('.itemProgressBar, .cardProgressBar')) {
-        return;
+    progressCards.forEach(function (card) {
+      if (!card.classList.contains('amb-left')) {
+        card.classList.add('amb-left');
+        card.classList.remove('amb-noleft');
       }
-      card.classList.add('amb-left');
+      card.setAttribute('data-amb-card', 'progress');
       var id = card.getAttribute('data-id');
-      if (id) {
+      if (id && card._ambLeftId !== id && !card.querySelector('.amb-time-left')) {
+        card._ambLeftId = id;
         pendingLeft.add(id);
+      }
+    });
+    // Cards without progress are marked too, so they are not rescanned on
+    // every DOM mutation.
+    scope.querySelectorAll('.card:not(.amb-left):not(.amb-noleft)').forEach(function (card) {
+      card.classList.add('amb-noleft');
+      if (!card.hasAttribute('data-amb-card')) {
+        card.setAttribute('data-amb-card', 'none');
       }
     });
     if (pendingLeft.size && !leftTimer) {
@@ -2172,7 +2995,7 @@
     // label when the item changes, or a series' "Play S2:E2" sticks to a film.
     var id = hashParams().get('id') || '';
     page.querySelectorAll('.mainDetailButtons .btnPlay, .mainDetailButtons .btnResume').forEach(function (b) {
-      var text = b.classList.contains('btnResume') ? t('resume') : t('play');
+      var text = b.classList.contains('btnResume') ? jt('Resume', 'resume') : jt('Play', 'play');
       var lbl = b.querySelector('.amb-label');
       if (lbl && lbl.getAttribute('data-for') === id) {
         return;
@@ -2197,7 +3020,7 @@
       // The web client's Play button resumes a started title: say so.
       if (item.Type === 'Movie' || item.Type === 'Episode' || item.Type === 'Video') {
         var ud = item.UserData || {};
-        setPlayLabel(page, ud.PlaybackPositionTicks > 0 ? t('resume') : t('play'));
+        setPlayLabel(page, ud.PlaybackPositionTicks > 0 ? jt('Resume', 'resume') : jt('Play', 'play'));
       }
       return;
     }
@@ -2215,12 +3038,12 @@
       }
       if (!ep) {
         /* Nothing left (all watched): back to the plain label. */
-        setPlayLabel(page, t('play'));
+        setPlayLabel(page, jt('Play', 'play'));
         return;
       }
       var code = 'S' + (ep.ParentIndexNumber || 1) + ':' + t('episode', ep.IndexNumber || 1);
       var started = ep.UserData && ep.UserData.PlaybackPositionTicks > 0;
-      setPlayLabel(page, (started ? t('resume') : t('play')) + ' ' + code);
+      setPlayLabel(page, (started ? jt('Resume', 'resume') : jt('Play', 'play')) + ' ' + code);
     }).catch(function () {
       /* keep the plain label */
     });
@@ -2258,10 +3081,13 @@
     if (card) {
       card.classList.toggle('amb-login-profiles', !!(visual && !visual.classList.contains('hide')));
     }
+    var ownLang = hasOwnStrings(lang());
     var vTitle = visual && visual.querySelector('h1');
     if (vTitle && !vTitle.classList.contains('amb-who')) {
       vTitle.classList.add('amb-who');
-      vTitle.textContent = t('who');
+      if (ownLang) {
+        vTitle.textContent = t('who');
+      }
     }
     // Profiles without a picture get a coloured tile with their initial,
     // like streaming services, instead of the grey person icon.
@@ -2287,37 +3113,52 @@
     var manualBtn = page.querySelector('.btnManual:not(.hide)');
     if (manualBtn && !manualBtn.classList.contains('amb-manual')) {
       manualBtn.classList.add('amb-manual');
-      var span = manualBtn.querySelector('span');
-      if (span) {
-        span.textContent = t('manual');
+      if (ownLang) {
+        var span = manualBtn.querySelector('span');
+        if (span) {
+          span.textContent = t('manual');
+        }
       }
     }
-    if (card && !card.querySelector('.amb-login-brand')) {
-      var brand = el('div', 'amb-login-brand');
-      var name = el('span', 'amb-login-name', '');
-      brand.appendChild(name);
-      card.insertBefore(brand, card.firstChild);
+    if (card) {
+      var brand = card.querySelector('.amb-login-brand');
       var loginLogo = brandLogoUrl();
-      if (loginLogo) {
-        var limg = el('img', 'amb-login-logo');
-        setTrimmedLogo(limg, loginLogo);
-        limg.alt = String(cfg.BrandName || '').trim();
-        limg.addEventListener('load', function () {
-          brand.classList.add('has-logo');
-        });
-        limg.addEventListener('error', function () {
-          limg.remove();
-        });
-        brand.insertBefore(limg, name);
+      var useLogo = !!(loginLogo && !logoFailed(loginLogo));
+      var bkey = (loginLogo || '') + '|' + String(cfg.BrandName || '').trim() + '|' + (cfg.BrandLogoSize | 0) + '|' + (useLogo ? '1' : '0') + '|' + lang();
+      if (brand && brand.getAttribute('data-key') !== bkey) {
+        brand.remove();
+        brand = null;
       }
-      fetch(base + 'System/Info/Public').then(function (r) {
-        return r.ok ? r.json() : {};
-      }).then(function (info) {
-        var n = ((info && info.ServerName) || '').trim();
-        name.textContent = String(cfg.BrandName || '').trim() || (isMachineName(n) ? 'Jellyfin' : n);
-      }).catch(function () {
-        name.textContent = 'Jellyfin';
-      });
+      if (!brand) {
+        brand = el('div', 'amb-login-brand');
+        brand.setAttribute('data-key', bkey);
+        var name = el('span', 'amb-login-name', '');
+        brand.appendChild(name);
+        card.insertBefore(brand, card.firstChild);
+        if (useLogo) {
+          var limg = el('img', 'amb-login-logo');
+          setTrimmedLogo(limg, loginLogo);
+          limg.alt = String(cfg.BrandName || '').trim();
+          limg.addEventListener('load', function () {
+            brand.classList.add('has-logo');
+          });
+          limg.addEventListener('error', function () {
+            limg.remove();
+            noteLogoFailure(loginLogo);
+            brand.removeAttribute('data-key');
+            schedule();
+          });
+          brand.insertBefore(limg, name);
+        }
+        fetch(base + 'System/Info/Public').then(function (r) {
+          return r.ok ? r.json() : {};
+        }).then(function (info) {
+          var n = ((info && info.ServerName) || '').trim();
+          name.textContent = String(cfg.BrandName || '').trim() || (isMachineName(n) ? 'Jellyfin' : n);
+        }).catch(function () {
+          name.textContent = 'Jellyfin';
+        });
+      }
     }
     var mode = loginMode();
     document.body.classList.toggle('amb-login-own-bg', mode !== 'Jellyfin');
@@ -2450,7 +3291,6 @@
   function buildPosterWall(host, ids) {
     var wall = el('div', 'amb-login-wall');
     var cells = Math.max(48, ids.length);
-    var loaded = 0;
     for (var i = 0; i < cells; i++) {
       var id = ids[(i * 7) % ids.length];
       var s = el('span');
@@ -2497,6 +3337,18 @@
 
   var modules = [];
 
+  /* A.cfgRev() returns the revision; String(A.cfgRev) also works for
+     modules that interpolate it directly. */
+  function cfgRevGetter() {
+    return cfgRev;
+  }
+  cfgRevGetter.toString = function () {
+    return String(cfgRev);
+  };
+  cfgRevGetter.valueOf = function () {
+    return cfgRev;
+  };
+
   window.Jellyflix = {
     version: 2,
     base: base,
@@ -2521,7 +3373,18 @@
     isMouse: function () {
       return finePointer;
     },
-    reducedMotion: reducedMotion,
+    get reducedMotion() {
+      return reducedMotion;
+    },
+    cfgLoaded: function () {
+      return cfgLoaded;
+    },
+    cfgRev: cfgRevGetter,
+    userKey: userKey,
+    back: goBack,
+    translate: translate,
+    emit: emit,
+    rankLabel: rankLabel,
     duration: duration,
     isMyListRoute: isMyListRoute,
     myListHref: myListHref,
@@ -2566,7 +3429,7 @@
       mark: markActive
     },
     forgetItem: function (id) {
-      itemCache.delete(id);
+      itemCache.delete(cacheKey(id));
     },
     playVia: playVia,
     smartPlayLabel: smartPlayLabel,
@@ -2607,9 +3470,65 @@
      ======================================================================= */
 
   var scheduled = false;
-  var lastHash = null;
+  var lastRouteKey = null;
+  var lastRunCfgRev = null;
+  var lastUserKey = null;
+
+  function checkUserChange() {
+    var k = userKey();
+    if (lastUserKey === null) {
+      lastUserKey = k;
+      return false;
+    }
+    if (lastUserKey === k) {
+      return false;
+    }
+    lastUserKey = k;
+    itemCache.clear();
+    top10Cache = null;
+    viewsCache = null;
+    viewsUser = null;
+    viewsLoading = false;
+    adminCache.key = null;
+    adminCache.admin = null;
+    adminCache.pending = false;
+    clearAutoplay();
+    stopHero();
+    heroLoadGen++;
+    hero.node = null;
+    hero.slides = [];
+    hero.current = 0;
+    hero.top10Ids = null;
+    document.querySelectorAll('.amb-hero, .amb-top10').forEach(function (n) {
+      n.remove();
+    });
+    document.querySelectorAll('.page').forEach(function (p) {
+      p.classList.remove('amb-with-hero');
+    });
+    document.querySelectorAll('.itemDetailPage').forEach(function (p) {
+      p.removeAttribute('data-amb-id');
+      p.removeAttribute('data-nf-id');
+    });
+    if (profileMenu) {
+      profileMenu.remove();
+      profileMenu = null;
+    }
+    cardsDirty = true;
+    lastCardsScope = null;
+    lastRouteKey = null;
+    navStack.length = 0;
+    lastNavHash = location.hash || '#/';
+    replacedHashTarget = null;
+    var c = window.ApiClient;
+    emit('jellyflix:user', {
+      serverId: (c && c.serverId && c.serverId()) || '',
+      userId: (c && c.getCurrentUserId && c.getCurrentUserId()) || ''
+    });
+    return true;
+  }
 
   function schedule() {
+    checkUserChange();
     if (scheduled) {
       return;
     }
@@ -2619,11 +3538,21 @@
 
   function run() {
     scheduled = false;
+    checkUserChange();
+    if (!cfgLoaded) {
+      return;
+    }
     var changedRoute = false;
     try {
-      if (location.hash !== lastHash) {
-        lastHash = location.hash;
+      var rk = routeKey();
+      if (lastRouteKey === null || rk !== lastRouteKey) {
+        lastRouteKey = rk;
         changedRoute = true;
+        cardsDirty = true;
+      }
+      if (lastRunCfgRev !== cfgRev) {
+        lastRunCfgRev = cfgRev;
+        cardsDirty = true;
       }
       trackPlayer();
       updateChrome();
@@ -2667,8 +3596,20 @@
     root.classList.add('amb-ready');
   }, 2500);
 
-  document.addEventListener('viewshow', schedule, true);
-  window.addEventListener('hashchange', schedule);
+  document.addEventListener('viewshow', function () {
+    cardsDirty = true;
+    schedule();
+  }, true);
+  window.addEventListener('hashchange', function () {
+    noteNavigation();
+    closeProfileMenu();
+    schedule();
+  });
+  window.addEventListener('popstate', function () {
+    noteNavigation();
+    closeProfileMenu();
+    schedule();
+  });
   window.addEventListener('resize', schedule);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
@@ -2677,9 +3618,89 @@
     schedule();
   });
 
-  /* The web client builds the header, the drawer and the rows lazily;
-     a MutationObserver coalesced through requestAnimationFrame is enough. */
-  var mo = new MutationObserver(schedule);
+  /* The web client builds the header, the drawer and the rows lazily.
+     Ignore mutations inside our own injected nodes and coalesce bursts
+     into one trailing schedule so row building does not run per frame. */
+  var NATIVE_MARKER = /^amb-(dec$|left$|noleft$|with-hero$|has-|avatar|login|float$|manual$|forgot$|pw-field$|page-enter$|r-|nf$|nf-|nfb-|nfp-|ready$|size-|mouse$|reduced-motion$|hide-|no-preview$|hero-phone$|episodes$|spoiler|sr$|ep$|ep-|eps-|season-|ml$|ml-|mylist|count-|un-|paged$|je-|nb$|sheet|osd-|in-player$|player-skin$|pause-screen$|card-)/;
+  var PLUGIN_ROOTS = '.amb-hero, .amb-top10, .amb-search, .amb-rows, .amb-login-bg, .amb-login-wall, .amb-login-brand, .amb-detail-logo, .amb-detail-chips, .nf-brand, .nf-nav, .nf-chips, .nf-profile, .nf-profile-menu, .nf-tabbar, .nf-rows, .nf-row, .nf-card, .nf-tv-nav, .nf-tv-stage, .nf-tv-home, .nf-me, .jf-me';
+
+  function isPluginOwned(node) {
+    var e = node && node.nodeType === 1 ? node : (node && node.parentElement);
+    if (!e || !e.closest) {
+      return false;
+    }
+    if (e.closest('[data-jf]') || e.closest(PLUGIN_ROOTS)) {
+      return true;
+    }
+    for (var cur = e; cur && cur !== document.body; cur = cur.parentElement) {
+      if (cur.id && /^(amb|nf|jf)-/.test(cur.id)) {
+        return true;
+      }
+      if (cur.classList) {
+        for (var i = 0; i < cur.classList.length; i++) {
+          var tok = cur.classList[i];
+          if (/^(amb|nf|jf)-/.test(tok) && !NATIVE_MARKER.test(tok)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function hasCardish(node) {
+    if (!node || node.nodeType !== 1) {
+      return false;
+    }
+    if (node.matches && node.matches('.card, .itemProgressBar, .cardProgressBar')) {
+      return true;
+    }
+    return !!(node.querySelector && node.querySelector('.card, .itemProgressBar, .cardProgressBar'));
+  }
+
+  var moTimer = null;
+  function onMutations(records) {
+    var relevant = false;
+    for (var i = 0; i < records.length; i++) {
+      var rec = records[i];
+      if (isPluginOwned(rec.target)) {
+        continue;
+      }
+      var added = rec.addedNodes || [];
+      var removed = rec.removedNodes || [];
+      var hasNative = false;
+      var j;
+      for (j = 0; j < added.length; j++) {
+        if (!isPluginOwned(added[j])) {
+          hasNative = true;
+          if (hasCardish(added[j])) {
+            cardsDirty = true;
+          }
+        }
+      }
+      for (j = 0; j < removed.length; j++) {
+        if (!isPluginOwned(removed[j])) {
+          hasNative = true;
+          if (hasCardish(removed[j])) {
+            cardsDirty = true;
+          }
+        }
+      }
+      if (hasNative) {
+        relevant = true;
+      }
+    }
+    if (!relevant) {
+      return;
+    }
+    clearTimeout(moTimer);
+    moTimer = setTimeout(function () {
+      moTimer = null;
+      schedule();
+    }, 60);
+  }
+
+  var mo = new MutationObserver(onMutations);
   function observe() {
     if (document.body) {
       mo.observe(document.body, { childList: true, subtree: true });

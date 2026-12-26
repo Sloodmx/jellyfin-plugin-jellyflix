@@ -78,6 +78,33 @@ public class FrenchDubTests
     }
 
     [Fact]
+    public void Pick_OriginalUnknownLanguage_ComparesLanguageCodesCaseInsensitively()
+    {
+        var higher = Audio(3, "eng", null);
+        higher.Channels = 8;
+        var f = File(
+            "/x/a.mkv",
+            Audio(1, "fre", "VFF", true),
+            Audio(2, "ENg", null),
+            higher);
+
+        Assert.Equal(3, FrenchDub.Pick(f, "VO", null)!.Index);
+    }
+
+    [Fact]
+    public void NullMediaStreams_DoesNotThrow()
+    {
+        var source = new MediaSourceInfo { Path = "/x/a.mkv", MediaStreams = null! };
+        var audio = Audio(1, "fre", null);
+        var sub = Sub(2, "VFQ", false);
+
+        Assert.Equal(string.Empty, FrenchDub.Of(audio, source));
+        Assert.Equal("VFQ", FrenchDub.Of(sub, source));
+        Assert.Null(FrenchDub.Pick(source, "VFQ", null));
+        Assert.Null(FrenchDub.MatchSubtitle(source, "VFQ"));
+    }
+
+    [Fact]
     public void MatchSubtitle_KeepsTheRole()
     {
         var f = File("/x/a.mkv", Sub(1, "VFF Forced", true), Sub(2, "VFQ", false), Sub(3, "VFQ Forced", true));

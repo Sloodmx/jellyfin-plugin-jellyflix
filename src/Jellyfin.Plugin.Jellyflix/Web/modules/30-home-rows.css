@@ -151,8 +151,8 @@ html.jellyflix .nf-ribbon {
   bottom: 0;
   transform: translateX(-50%);
   padding: 2px 6px;
-  background: var(--amb-brand, #e50914);
-  color: #fff;
+  background: var(--amb-brand);
+  color: var(--amb-on-brand, #fff);
   font-size: clamp(9px, 0.65vw, 12px);
   font-weight: 700;
   line-height: 1.4;
@@ -168,7 +168,7 @@ html.jellyflix .nf-progress {
 }
 html.jellyflix .nf-progress-fill {
   height: 100%;
-  background: var(--amb-brand, #e50914);
+  background: var(--amb-brand);
 }
 html.jellyflix .nf-card-sub {
   margin: 6px 2px 0;
@@ -185,10 +185,12 @@ html.jellyflix.amb-mouse .nf-card:hover {
   transform: scale(1.08);
   z-index: 5;
 }
-html.jellyflix.amb-mouse .nf-card:first-child:hover {
+html.jellyflix.amb-mouse .nf-row-track > .nf-card-wrap:first-child > .nf-card:hover,
+html.jellyflix.amb-mouse .nf-row-track > .nf-card:first-child:hover {
   transform-origin: left center;
 }
-html.jellyflix.amb-mouse .nf-card:last-child:hover {
+html.jellyflix.amb-mouse .nf-row-track > .nf-card-wrap:last-child > .nf-card:hover,
+html.jellyflix.amb-mouse .nf-row-track > .nf-card:last-child:hover {
   transform-origin: right center;
 }
 html.jellyflix .nf-card:focus-visible {
@@ -226,17 +228,6 @@ html.jellyflix .nf-prev {
 html.jellyflix .nf-next {
   right: 0;
   border-radius: 4px 0 0 4px;
-}
-/* Always hint that a row scrolls; full strength on hover. */
-html.jellyflix.amb-mouse .nf-row.has-prev .nf-prev,
-html.jellyflix.amb-mouse .nf-row.has-next .nf-next {
-  opacity: 0.55;
-  pointer-events: auto;
-}
-html.jellyflix.amb-mouse .nf-row.has-prev:hover .nf-prev,
-html.jellyflix.amb-mouse .nf-row.has-next:hover .nf-next {
-  opacity: 1;
-  pointer-events: auto;
 }
 html.jellyflix .nf-row-arrow:hover {
   background: rgba(20, 20, 20, 0.7);
@@ -509,4 +500,203 @@ html.jellyflix .card .cardScalable > .amb-count-own {
   border-radius: 11px;
   padding: 0 6px;
   box-sizing: border-box;
+}
+
+
+/* ---------- card wrapper: link + sibling controls (no button inside <a>) ---------- */
+html.jellyflix .nf-card-wrap {
+  position: relative;
+  flex: 0 0 calc((100% - (var(--nf-per) - 1) * var(--nf-gap)) / var(--nf-per));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  scroll-snap-align: start;
+}
+html.jellyflix .nf-card-wrap > .nf-card {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+html.jellyflix .nf-card-wrap.is-leaving {
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+html.jellyflix .nf-card-wrap > .nf-card-remove,
+html.jellyflix .nf-card-wrap > .nf-card-thumb {
+  position: absolute;
+  top: 0;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+html.jellyflix .nf-card-wrap > .nf-card-remove {
+  right: 0;
+}
+html.jellyflix .nf-card-wrap > .nf-card-thumb {
+  left: 0;
+}
+html.jellyflix .nf-card-wrap > .nf-card-remove .material-icons {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+html.jellyflix .nf-card-wrap > .nf-card-thumb .material-icons {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+html.jellyflix .nf-card-wrap:hover > .nf-card-remove,
+html.jellyflix .nf-card-wrap:hover > .nf-card-thumb,
+html.jellyflix .nf-card-wrap:focus-within > .nf-card-remove,
+html.jellyflix .nf-card-wrap:focus-within > .nf-card-thumb,
+html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-remove,
+html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-thumb {
+  opacity: 1;
+}
+html.jellyflix .nf-card-wrap > .nf-card-remove:hover .material-icons,
+html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible .material-icons {
+  background: #141414;
+  border-color: #fff;
+}
+html.jellyflix .nf-card-wrap > .nf-card-thumb:hover .material-icons,
+html.jellyflix .nf-card-wrap > .nf-card-thumb:focus-visible .material-icons {
+  background: #fff;
+  border-color: #fff;
+  color: #141414;
+}
+html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible,
+html.jellyflix .nf-card-wrap > .nf-card-thumb:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+html.jellyflix .nf-card-wrap > .nf-card-remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+html.jellyflix.layout-tv .nf-card-wrap > .nf-card-remove,
+html.jellyflix.layout-tv .nf-card-wrap > .nf-card-thumb {
+  display: none !important;
+}
+
+/* ---------- toast (A.nfToast) ---------- */
+html.jellyflix .nf-toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(92vw, 560px);
+  pointer-events: none;
+}
+html.jellyflix .nf-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 6px 6px 16px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #2a2a2a;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  font-family: var(--amb-font);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+}
+html.jellyflix .nf-toast.is-error {
+  border-left: 3px solid var(--amb-brand);
+}
+html.jellyflix .nf-toast-msg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.jellyflix .nf-toast-action {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+html.jellyflix .nf-toast-action:hover,
+html.jellyflix .nf-toast-action:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+html.jellyflix .nf-toast-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #bfbfbf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+html.jellyflix .nf-toast-close:hover,
+html.jellyflix .nf-toast-close:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  outline: 0;
+}
+@media (max-width: 799px) {
+  html.jellyflix .nf-toasts {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+  }
+}
+html.jellyflix.layout-tv .nf-toasts {
+  bottom: 5vw;
+  font-size: 1.25vw;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.jellyflix .nf-card-wrap.is-leaving {
+    transition: none;
+  }
 }

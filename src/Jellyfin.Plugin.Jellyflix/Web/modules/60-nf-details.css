@@ -79,8 +79,8 @@ html.jellyflix .amb-nf-top10-badge {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: #e50914;
-  color: #fff;
+  background: var(--amb-brand);
+  color: var(--amb-on-brand, #fff);
 }
 html.jellyflix .amb-nf-rank {
   font-size: 14px;
@@ -111,7 +111,7 @@ html.jellyflix .amb-nf-progress-bar > span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: #e50914;
+  background: var(--amb-brand);
   transition: width 0.3s ease;
 }
 html.jellyflix .amb-nf-progress-txt {
@@ -677,14 +677,17 @@ html.jellyflix .itemDetailPage.amb-nf .amb-nf-badge-top {
   margin: 0 0 14px;
 }
 
-/* Our AUDIO / SUBTITLES pickers drive the native selects: hide the duplicates. */
-html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections {
+/* Our AUDIO / SUBTITLES pickers drive the native selects: hide the duplicate
+   audio/subtitle containers only. The source/version selector stays visible
+   and usable (it switches between 4K/1080p/edition files). */
+html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections .selectAudioContainer,
+html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections .selectSubtitlesContainer {
   display: none !important;
 }
 html.jellyflix .amb-nf-track-opt.is-on {
   color: #fff;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--amb-brand, #e50914);
+  box-shadow: inset 3px 0 0 var(--amb-brand);
 }
 
 /* Similar titles use the full content width: 4 columns on large screens. */
@@ -752,7 +755,7 @@ html.jellyflix .amb-nf-coll-bar {
 html.jellyflix .amb-nf-coll-bar > span {
   display: block;
   height: 100%;
-  background: var(--amb-brand, #e50914);
+  background: var(--amb-brand);
 }
 html.jellyflix .amb-nf-coll-list {
   border-top: 1px solid #404040;
@@ -814,7 +817,7 @@ html.jellyflix .amb-nf-coll-prog {
 html.jellyflix .amb-nf-coll-prog > span {
   display: block;
   height: 100%;
-  background: var(--amb-brand, #e50914);
+  background: var(--amb-brand);
 }
 html.jellyflix .amb-nf-coll-body {
   display: flex;

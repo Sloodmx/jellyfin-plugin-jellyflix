@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../schema.json
+#
+# Theme entry for https://github.com/awesome-jellyfin/awesome-jellyfin
+#
+# WHERE THIS FILE GOES
+#   Copy this file to `assets/themes/themes.d/jellyflix.yaml` in the
+#   awesome-jellyfin repository. Files in `themes.d/` are the source of truth;
+#   THEMES.md is generated from them - never edit THEMES.md directly.
+#
+# TIMING - DO NOT OPEN THE PR YET
+#   - Wait until 9 January 2027: awesome-jellyfin expects projects to be at
+#     least 4 weeks old, and the Jellyflix repository was created on
+#     12 December 2026 (4 weeks later = 9 January 2027).
+#   - Before submitting, make sure the CI and Visual GitHub Actions workflows
+#     are green on the default branch and the README/screenshots are current.
+#   - Check `assets/themes/schema.json` and `_template.yaml` in awesome-jellyfin
+#     again at submission time in case the schema changed.
+#
+# HOW TO SUBMIT
+#   - Conventional Commit / PR title: `feat: add Jellyflix theme`
+#   - Do not edit THEMES.md, README.md or any generated file by hand.
+#   - Fill in any new required fields if the schema has changed.
+#
+# Schema verified against awesome-jellyfin
+# assets/themes/schema.json and assets/themes/themes.d/_template.yaml
+# on 2026-12-26. `variants: []` is allowed because `requires_js: true`:
+# Jellyflix is a server plugin that injects JavaScript and has no standalone
+# CSS-only variant for the browser web client.
+
+owners:
+  - Sloodmx
+name: Jellyflix
+author: Sloodmx
+author_url: https://github.com/Sloodmx
+repo: https://github.com/Sloodmx/jellyfin-plugin-jellyflix
+versions:
+  - "12"
+requires_js: true
+note: Requires the Jellyflix server plugin to be installed.
+description: >-
+  A streaming-style skin for the Jellyfin web client: top navigation bar,
+  billboard, 16:9 rows with hover previews, Top 10, redesigned details and
+  episode pages, sign-in page and player skin.
+screenshots:
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/home.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/preview.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/top10.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/details.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/mylist.webp
+variants: []

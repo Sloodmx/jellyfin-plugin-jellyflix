@@ -1,6 +1,6 @@
 /* Jellyflix module: panels - pages Jellyflix adds itself (40-me, 42-history,
    43-chapters) and the thumbs. Sizes grow with the window. */
-html.nf-panel-open body { overflow: hidden; }
+html.jellyflix.nf-panel-open body { overflow: hidden; }
 html.jellyflix .nf-panel {
   --nf-p: clamp(14px, 0.95vw, 22px);
   position: fixed;
@@ -114,7 +114,7 @@ html.jellyflix .nf-ch {
 }
 html.jellyflix .nf-ch:hover { background: #333; }
 html.jellyflix .nf-ch.is-on { color: #fff; font-weight: 700; }
-html.jellyflix .nf-ch.is-on .nf-ch-time { color: #e50914; }
+html.jellyflix .nf-ch.is-on .nf-ch-time { color: var(--amb-brand); }
 html.jellyflix .nf-ch-pic { flex: none; width: 7em; height: 3.94em; border-radius: 0.2em; background: #2f2f2f center / cover no-repeat; }
 html.jellyflix .nf-ch-name { flex: 1 1 auto; min-width: 0; }
 html.jellyflix .nf-ch-time { flex: none; color: #a3a3a3; font-variant-numeric: tabular-nums; }
@@ -224,3 +224,81 @@ html.jellyflix.layout-tv .nf-panel .nf-ask-btn:focus { background: #fff !importa
   html.jellyflix .nf-ask-card { right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 76px); }
 }
 @media (prefers-reduced-motion: reduce) { html.jellyflix .nf-ask-card { animation: none; } }
+
+
+/* Not interested list in the preferences panel (40-me.js) */
+html.jellyflix .nf-me-disliked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  max-width: 58em;
+  margin: 0.2em 0 1.2em;
+}
+html.jellyflix .nf-me-disliked-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.35em 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+html.jellyflix .nf-me-disliked-pic {
+  flex: none;
+  width: 6.4em;
+  height: 3.6em;
+  border-radius: 0.25em;
+  background: #2f2f2f center / cover no-repeat;
+}
+html.jellyflix .nf-me-disliked-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+html.jellyflix .nf-me-disliked-txt b,
+html.jellyflix .nf-me-disliked-txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.jellyflix .nf-me-disliked-txt b {
+  font-weight: 600;
+}
+html.jellyflix .nf-me-disliked-txt small {
+  color: #a3a3a3;
+  font-size: 0.88em;
+}
+html.jellyflix .nf-me-restore {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 1em;
+  border: 0;
+  border-radius: 0.4em;
+  background: #3a3a3a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.jellyflix .nf-me-restore:hover,
+html.jellyflix .nf-me-restore:focus-visible {
+  background: #fff;
+  color: #141414;
+  outline: 0;
+}
+html.jellyflix .nf-me-restore:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  html.jellyflix .nf-me-disliked-pic {
+    width: 5.2em;
+    height: 2.9em;
+  }
+  html.jellyflix .nf-me-restore {
+    padding: 0 0.7em;
+    font-size: 0.86em;
+  }
+}

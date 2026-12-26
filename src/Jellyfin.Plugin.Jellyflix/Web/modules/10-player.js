@@ -11,6 +11,15 @@
     es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa' }
   });
 
+  /* Jellyfin's own translation when available, else our module string. */
+  function tr(jfKey, ourKey) {
+    var fb = (typeof A.t === 'function' ? A.t(ourKey) : '') || ourKey;
+    if (typeof A.translate === 'function') {
+      try { return A.translate(jfKey, fb); } catch (e) { /* fall back */ }
+    }
+    return fb;
+  }
+
   var root = document.documentElement;
   var state = {
     video: null,
@@ -29,6 +38,10 @@
 
   function cfg() {
     return A.cfg || {};
+  }
+
+  function enabled() {
+    return cfg().Enabled !== false;
   }
 
   function inPlayer() {
@@ -164,7 +177,7 @@
       start.classList.add('amb-un-start');
       start.textContent = '';
       start.appendChild(A.icon('play_arrow'));
-      start.appendChild(A.el('span', null, A.t('plPlayNow')));
+      start.appendChild(A.el('span', null, tr('Play', 'plPlayNow')));
     }
     var hide = dlg.querySelector('.btnHide');
     if (hide) { hide.classList.add('amb-un-hide'); }
@@ -187,18 +200,16 @@
 
   /* ---------------- Audio / subtitle sheets ----------------
      The native action sheets keep doing the switching; we only mark them so
-     the CSS can draw the Netflix panel, and drop codec noise from labels
-     ("English - Default - SUBRIP" becomes "English"). */
-  var NOISE = /^(default|forced|external|sdh|subrip|srt|ass|ssa|pgssub|pgs|dvdsub|dvbsub|vtt|webvtt|mov_text|ttml|aac|ac3|eac3|e-ac-3|dts|dts-hd ma|truehd|flac|opus|mp3|vorbis|pcm_s16le|pcm_s24le|stereo|mono|[0-9]\.[0-9]|[0-9]+ ?ch|[0-9]+ ?kbps)$/i;
+     the CSS can draw the Netflix panel. Known-language tracks get a readable
+     label from our stream metadata; the others keep Jellyfin's own cleaned
+     text as-is (no hardcoded word deletion). */
   var sheetWatch = null;
 
-  function cleanLabel(txt) {
-    var parts = String(txt || '').split(' - ');
-    var keep = parts.filter(function (p) { return !NOISE.test(p.trim()); });
-    if (!keep.length) { return txt; }
-    /* "English - English" from title + language: say it once */
-    keep = keep.filter(function (p, i) { return keep.indexOf(p) === i; });
-    return keep.join(' \u00b7 ');
+  function stopSheetWatch() {
+    if (sheetWatch) {
+      clearInterval(sheetWatch);
+      sheetWatch = null;
+    }
   }
 
   /* Several versions: only the one whose id is in the stream address. */
@@ -223,7 +234,7 @@
     if (container && container.classList.contains('dialogContainer') && !sheet.querySelector('.jf-sheet-close')) {
       var x = A.el('button', 'jf-sheet-close');
       x.type = 'button';
-      x.setAttribute('aria-label', A.t('close'));
+      x.setAttribute('aria-label', tr('Close', 'close'));
       x.appendChild(A.icon('close'));
       x.addEventListener('click', function (e) {
         e.preventDefault();
@@ -238,25 +249,25 @@
       sheet.querySelectorAll('.actionSheetItemText').forEach(function (t) {
         if (!t.getAttribute('title')) { t.setAttribute('title', t.textContent); }
         var row = t.closest('[data-id]');
-        t.textContent = (row && names[row.getAttribute('data-id')]) || cleanLabel(t.textContent);
+        var label = row && names[row.getAttribute('data-id')];
+        if (label) { t.textContent = label; }
       });
     }
     return true;
   }
 
   function watchSheet(kind) {
-    if (sheetWatch) { clearInterval(sheetWatch); }
+    stopSheetWatch();
     var n = 0;
     sheetWatch = setInterval(function () {
       if (decorateSheet(kind) || ++n > 40) {
-        clearInterval(sheetWatch);
-        sheetWatch = null;
+        stopSheetWatch();
       }
     }, 50);
   }
 
   document.addEventListener('click', function (e) {
-    if (!inPlayer() || !e.target || !e.target.closest) { return; }
+    if (!enabled() || !on(cfg().PlayerSkin) || !inPlayer() || !e.target || !e.target.closest) { return; }
     var b = e.target.closest('.videoOsdBottom button');
     if (!b) { return; }
     if (b.classList.contains('btnSubtitles')) { watchSheet('subs'); }
@@ -289,13 +300,13 @@
   function armPause() {
     clearTimer();
     var v = state.video;
-    if (!v || !v.paused || !on(cfg().PauseScreen)) { return; }
+    if (!v || !v.paused || !enabled() || !on(cfg().PauseScreen)) { return; }
     var d = parseInt(cfg().PauseScreenDelay, 10);
     if (isNaN(d) || d < 0) { d = 10; }
     state.timer = setTimeout(function () {
       state.timer = null;
       var vv = state.video;
-      if (!vv || !vv.paused || vv.seeking || vv.ended || !inPlayer() || menuOpen() || !on(cfg().PauseScreen)) { return; }
+      if (!vv || !vv.paused || vv.seeking || vv.ended || !inPlayer() || !enabled() || menuOpen() || !on(cfg().PauseScreen)) { return; }
       showPause();
     }, Math.max(1, d) * 1000);
   }
@@ -365,7 +376,7 @@
 
   function showPause() {
     var v = state.video;
-    if (!v || !state.item) { return; }
+    if (!v || !state.item || !enabled() || !on(cfg().PauseScreen)) { return; }
     var host = v.parentNode;
     if (!host) { return; }
     var ov = host.querySelector(':scope > .amb-pause');
@@ -376,6 +387,7 @@
   }
 
   function onInteract() {
+    if (!inPlayer() || !enabled()) { return; }
     if (!state.pause || !state.pause.classList.contains('is-on')) {
       if (state.timer && state.video && state.video.paused) { armPause(); }
       return;
@@ -409,11 +421,11 @@
 
   function syncOsd() {
     var b = osdNode;
-    root.classList.toggle('amb-osd-up', !!(b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide')));
+    root.classList.toggle('amb-osd-up', !!(enabled() && on(cfg().PlayerSkin) && b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide')));
   }
 
   function watchOsd() {
-    var b = inPlayer() ? document.querySelector('#videoOsdPage .videoOsdBottom') : null;
+    var b = (enabled() && inPlayer()) ? document.querySelector('#videoOsdPage .videoOsdBottom') : null;
     if (b === osdNode) { syncOsd(); return; }
     if (osdObs) { osdObs.disconnect(); }
     osdNode = b;
@@ -426,10 +438,103 @@
 
   /* ---------------- wiring ---------------- */
 
-  /* Quality menu: Jellyfin lists bare bitrates ("8 Mbps"). Prefix each with
-     the resolution it targets (Jellyfin's own bitrate ladder), capped at the
-     source height, e.g. "1080p - 8 Mbps". */
+  /* Quality menu: Jellyfin lists bare bitrates ("8 Mbps") in BOTH the video
+     and the audio quality sheet. Prefix each video option with the
+     resolution it targets, capped at the source height, e.g.
+     "1080p - 8 Mbps". Audio options have no maxHeight and use rates that
+     are not in the video ladder, so they are left untouched. */
   var LADDER = [[20000000, 2160], [10000000, 1440], [6000000, 1080], [1500000, 720], [720000, 480], [0, 360]];
+  /* Jellyfin 12.4 qualityOptions bitrate ladders, used when the web client
+     module cannot be loaded through AMD require(). */
+  var VIDEO_OPTIONS = [
+    [120000000, 2160], [80000000, 2160], [60000000, 2160], [40000000, 2160],
+    [20000000, 2160], [15000000, 1440], [10000000, 1440], [8000000, 1080],
+    [6000000, 1080], [4000000, 720], [3000000, 720], [1500000, 720],
+    [720000, 480], [420000, 360]
+  ];
+  var AUDIO_OPTIONS = [2000000, 1500000, 1000000, 320000, 256000, 192000, 128000, 96000, 64000];
+  var qualInfo = null;
+  var qualLoading = false;
+
+  function loadQualityOptions() {
+    if (qualLoading || qualInfo) { return; }
+    qualLoading = true;
+    qualInfo = { video: null, audio: null };
+    try {
+      var req = window.require || window.requirejs;
+      if (typeof req !== 'function') {
+        qualLoading = false;
+        qualInfo = null;
+        return;
+      }
+      req(['qualityOptions'], function (q) {
+        try {
+          var mod = q && q.getVideoQualityOptions ? q : (q && q.default) || q;
+          var v = mod && mod.getVideoQualityOptions ? mod.getVideoQualityOptions({ enableAuto: true }) : null;
+          var a = mod && mod.getAudioQualityOptions ? mod.getAudioQualityOptions({ enableAuto: true }) : null;
+          if (Array.isArray(v)) {
+            qualInfo.video = v.filter(function (o) { return o && isFinite(o.bitrate) && o.bitrate > 0; })
+              .map(function (o) { return { bitrate: Number(o.bitrate), maxHeight: Number(o.maxHeight) || 0 }; });
+          }
+          if (Array.isArray(a)) {
+            qualInfo.audio = a.filter(function (o) { return o && isFinite(o.bitrate); })
+              .map(function (o) { return Number(o.bitrate); });
+          }
+          if (inPlayer() && enabled() && on(cfg().PlayerSkin)) { labelQualityMenu(); }
+        } catch (e) { qualInfo = { video: null, audio: null }; }
+      }, function () { qualInfo = { video: null, audio: null }; });
+    } catch (e) { qualInfo = { video: null, audio: null }; }
+  }
+
+  function nearRate(rate, target) {
+    return Math.abs(rate - target) <= 1;
+  }
+
+  function inRates(map, bps) {
+    for (var k in map) {
+      if (Object.prototype.hasOwnProperty.call(map, k) && nearRate(Number(k), bps)) { return true; }
+    }
+    return false;
+  }
+
+  function isVideoQualityMenu(rates) {
+    var videoMap = {};
+    var audioMap = {};
+    var v = qualInfo && qualInfo.video && qualInfo.video.length ? qualInfo.video : null;
+    var a = qualInfo && qualInfo.audio && qualInfo.audio.length ? qualInfo.audio : null;
+    if (v) {
+      v.forEach(function (o) { videoMap[o.bitrate] = o.maxHeight || 0; });
+    } else {
+      VIDEO_OPTIONS.forEach(function (pair) { videoMap[pair[0]] = pair[1]; });
+    }
+    if (a) {
+      a.forEach(function (r) { audioMap[r] = 1; });
+    } else {
+      AUDIO_OPTIONS.forEach(function (r) { audioMap[r] = 1; });
+    }
+    var videoOnly = false;
+    for (var i = 0; i < rates.length; i++) {
+      if (!inRates(videoMap, rates[i])) { return false; }
+      if (!inRates(audioMap, rates[i])) { videoOnly = true; }
+    }
+    return videoOnly;
+  }
+
+  function videoHeightFor(bps) {
+    var v = qualInfo && qualInfo.video && qualInfo.video.length ? qualInfo.video : null;
+    if (v) {
+      for (var j = 0; j < v.length; j++) {
+        if (nearRate(v[j].bitrate, bps) && v[j].maxHeight > 0) { return v[j].maxHeight; }
+      }
+    }
+    for (var k = 0; k < VIDEO_OPTIONS.length; k++) {
+      if (nearRate(VIDEO_OPTIONS[k][0], bps)) { return VIDEO_OPTIONS[k][1]; }
+    }
+    for (var i = 0; i < LADDER.length; i++) {
+      if (bps >= LADDER[i][0]) { return LADDER[i][1]; }
+    }
+    return 360;
+  }
 
   /* Source class from the width, so letterboxed films (1920x800) still
      count as 1080p. Returns a height on the ladder, 0 when unknown. */
@@ -459,41 +564,65 @@
     if (!sheet) { return; }
     var texts = Array.prototype.slice.call(sheet.querySelectorAll('.actionSheetItemText'));
     var rx = /^\s*(\d+(?:\.\d+)?)\s*(Mbps|kbps)\s*$/;
-    var hits = texts.filter(function (t) { return rx.test(t.textContent); });
+    var hits = [];
+    texts.forEach(function (t) {
+      var m = rx.exec(t.textContent || '');
+      if (!m) { return; }
+      hits.push({ node: t, m: m, bps: parseFloat(m[1]) * (m[2] === 'Mbps' ? 1000000 : 1000) });
+    });
     if (hits.length < 2) { return; }
+    if (!isVideoQualityMenu(hits.map(function (h) { return h.bps; }))) { return; }
     sheet.setAttribute('data-amb-q', '1');
     var src = sourceHeight();
-    hits.forEach(function (t) {
-      var m = rx.exec(t.textContent);
-      var bps = parseFloat(m[1]) * (m[2] === 'Mbps' ? 1000000 : 1000);
-      var h = 360;
-      for (var i = 0; i < LADDER.length; i++) {
-        if (bps >= LADDER[i][0]) { h = LADDER[i][1]; break; }
-      }
-      if (src) { h = Math.min(h, src); }
-      t.textContent = resLabel(h) + ' \u00b7 ' + m[1] + ' ' + m[2];
+    hits.forEach(function (h) {
+      var height = videoHeightFor(h.bps);
+      if (src) { height = Math.min(height, src); }
+      h.node.textContent = resLabel(height) + ' \u00b7 ' + h.m[1] + ' ' + h.m[2];
     });
+  }
+
+  function resetPlayer() {
+    stopSheetWatch();
+    clearTimer();
+    hidePause();
+    state.pause = null;
+    state.video = null;
+    state.itemId = null;
+    state.item = null;
+    state.nextFor = null;
+    state.next = null;
+    state.countMax = 0;
   }
 
   A.playing = function () { return inPlayer() ? state.item : null; };
 
   A.module('player', {
     route: function () {
-      root.classList.toggle('amb-in-player', inPlayer());
+      root.classList.toggle('amb-in-player', enabled() && inPlayer());
       watchOsd();
-      if (!inPlayer()) {
-        hidePause();
-        state.video = null;
-      }
+      if (!inPlayer()) { resetPlayer(); }
     },
     run: function () {
-      if (inPlayer()) { labelQualityMenu(); }
       var c = cfg();
-      root.classList.toggle('amb-player-skin', on(c.PlayerSkin));
-      root.classList.toggle('amb-pause-screen', on(c.PauseScreen));
-      root.classList.toggle('amb-in-player', inPlayer());
+      var active = enabled();
+      var player = active && inPlayer();
+      root.classList.toggle('amb-player-skin', active && on(c.PlayerSkin));
+      root.classList.toggle('amb-pause-screen', active && on(c.PauseScreen));
+      root.classList.toggle('amb-in-player', player);
+      if (!active) {
+        resetPlayer();
+        watchOsd();
+        return;
+      }
+      if (inPlayer()) {
+        loadQualityOptions();
+        if (on(c.PlayerSkin)) { labelQualityMenu(); }
+      }
       watchOsd();
-      if (!inPlayer()) { return; }
+      if (!inPlayer()) {
+        if (state.itemId || state.item || state.video || state.timer || sheetWatch) { resetPlayer(); }
+        return;
+      }
       var v = document.querySelector('.videoPlayerContainer video, video.htmlvideoplayer');
       if (v) {
         state.video = v;

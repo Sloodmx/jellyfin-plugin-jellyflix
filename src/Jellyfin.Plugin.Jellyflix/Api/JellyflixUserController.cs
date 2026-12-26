@@ -39,12 +39,15 @@ public class JellyflixUserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<UserChoices>> Get()
     {
+        Response.Headers.CacheControl = "no-store";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
         return info.User is null ? Forbid() : new UserChoices { Audio = _store.GetAudio(info.User.Id) };
     }
 
     /// <summary>
-    /// Saves the choices.
+    /// Saves the choices. The audio version must be present (empty explicitly
+    /// means automatic); a missing or null <see cref="UserChoices.Audio"/> is
+    /// rejected instead of overwriting the administrator default.
     /// </summary>
     /// <param name="choices">New choices.</param>
     /// <returns>No content.</returns>
@@ -54,14 +57,14 @@ public class JellyflixUserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult> Set([FromBody] UserChoices choices)
     {
+        Response.Headers.CacheControl = "no-store";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
         if (info.User is null)
         {
             return Forbid();
         }
 
-        var audio = choices.Audio ?? string.Empty;
-        if (!UserPreferenceStore.IsValid(audio))
+        if (choices?.Audio is not { } audio || !UserPreferenceStore.IsValid(audio))
         {
             return BadRequest();
         }
@@ -76,7 +79,8 @@ public class JellyflixUserController : ControllerBase
     public class UserChoices
     {
         /// <summary>
-        /// Gets or sets the audio version: empty, VFQ, VFF or VO.
+        /// Gets or sets the audio version: empty (automatic), VFQ, VFF or VO.
+        /// A missing property is not the same as an explicit empty string.
         /// </summary>
         public string? Audio { get; set; }
     }

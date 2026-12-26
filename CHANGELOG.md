@@ -2,6 +2,48 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Added
+- Explicit, ordered asset manifest (`scripts/web-assets.json`) and a Node/esbuild build for `jellyflix.js`, `jellyflix.css` and the curated CSS-only `tv.css`, with a plain-concatenation fallback when esbuild is unavailable.
+- Unit tests for the web build, the manifest updater, changelog extraction and version checks.
+- Settings: optional TMDb API key for the Top 10 Trending source, explicit public libraries for the sign-in poster wall, and row toggles for Continue Watching, latest rows and the hand-picked row.
+- "Not interested" list in the playback panel with Undo for thumbs down.
+- TMDb attribution and logo (required by the TMDb API terms).
+
+### Changed
+- Each JavaScript module is wrapped in its own `try`/`catch` so one failing module cannot stop the modules after it.
+- TV stylesheet is now a small curated CSS-only bundle scoped to `html.layout-tv:not(.jellyflix)` instead of the full script bundle.
+- Reproducible builds: deterministic compiler settings, pinned .NET SDK (`global.json`), locked NuGet restores and deterministic ZIP packaging.
+- Lowered `targetAbi` to `12.0.0.0` after compiling and testing the plugin against Jellyfin 12.0.0 packages.
+- CI/release workflows pin GitHub Actions by commit SHA, use read-only default permissions and open visual baseline updates as a pull request.
+- Release changelog is extracted from `CHANGELOG.md`; the release ZIP includes `LICENSE`, `Inter-LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`.
+- User audio preferences are stored under `DataPath/jellyflix/users.json` (old location migrated once).
+- Hero trailers are off by default; the hero has a persistent pause/play control and honours reduced motion. The trailer iframe uses `no-referrer`.
+- Accent colour applies to all progress bars, badges and buttons, with a computed contrasting text colour; the login page order matches keyboard order.
+- Settings apply at the next page load including row toggles; the settings page has accessible labels, real row checkboxes, input validation and no more endless loading spinner on errors.
+- My List = Jellyfin favourites, with a + / ✓ state, full pagination and a real total count.
+- Continue Watching removal and season/series watched toggles can be undone/confirmed, with visible errors and focus restoration.
+- Back/forward, search history and play actions no longer duplicate history entries or leave Jellyfin.
+- Module observers, row listeners, TV timers and search suggestions are bounded/cleaned up; series prefetch is delayed and bounded.
+- Removed `85-reco-warm.js` (offscreen Jellyfin Enhanced/Seerr pre-render).
+
+### Fixed
+- Release manifest updates refuse corrupt manifests and re-tagged versions, read metadata from `build.yaml`, sort versions numerically and write atomically.
+- Changelog hygiene: merged duplicate headings, dated old unreleased sections and added the changelog section for release notes.
+- Series page no longer loops API requests or leaves an empty custom episode list hiding the native one; errors show a Retry button with backoff.
+- Per-user caches and undo state no longer leak between accounts; watched history keeps its original date.
+- Movie/episode version selector (4K/1080p/Director's Cut) is visible again; audio/subtitle pill labels resync with Jellyfin's native selects.
+- Audio quality menu no longer shows video resolutions ("720p · 2 Mbps").
+- Server clears stale subtitle scores after changing the preferred audio version; resume protection no longer depends on `AudioStreamIndex`.
+- Top 10 is filtered server-side by user library/age permissions; `/Jellyflix/Config` returns an explicit public DTO without secrets.
+- Brand logo proxy only serves raster images by magic bytes, with bounded reads, no redirects, backoff and stale-while-revalidate.
+- Avatar changes cannot bypass the lock with a trailing slash or casing; the guard is now an MVC action filter and works even when the skin is disabled.
+- Sign-in poster wall only uses explicitly selected libraries, skips unrated titles and caches its pool.
+- HTML injection compresses patched responses and keeps ETag/304; font CORS fixed for Tizen; `tv.css` respects the Enabled toggle.
+- `/Jellyflix/Me` rejects null audio values and sends `no-store`.
+- Accessibility: hidden preview buttons are no longer tabbable, episode card accessible names are distinct, and the client never overwrites the native login text for unsupported languages.
+
 ## [1.3.2.4] - 2026-12-22
 
 ### Added
@@ -49,17 +91,13 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ### Changed
 - Recently Added / New Episodes ribbons sit at the bottom left of every poster, on every page (phone and desktop).
 - Home rows: every series with unwatched episodes shows the episodes-left bubble (not only started ones), like the TV Shows library.
-
-### Fixed
-- Hover preview: un-checking a series you just checked puts it back as it was (episodes watched before stay watched) and the episodes-left bubble comes back on home and library cards.
-- Hover preview watched button: the check shows at once (optimistic, rolled back if the server fails). Marking a long series could take seconds, so the button and card looked unchanged until a refresh. Library cards (native) now get the check and lose the episodes-left bubble immediately too.
-
-### Changed
 - Desktop Top 10: the "10" numeral has the same size as the others; the poster covers part of its 0, as on phones.
 - Series hover preview: seasons, Next Up and the start season's episodes are fetched while the preview is open, so the series page shows its Episodes list sooner (kept 60 s, dropped when the watched state changes).
 - Hover preview watched button on a series: the episodes-left bubble on its home cards goes away with the check.
 
 ### Fixed
+- Hover preview: un-checking a series you just checked puts it back as it was (episodes watched before stay watched) and the episodes-left bubble comes back on home and library cards.
+- Hover preview watched button: the check shows at once (optimistic, rolled back if the server fails). Marking a long series could take seconds, so the button and card looked unchanged until a refresh. Library cards (native) now get the check and lose the episodes-left bubble immediately too.
 - Library cards with an episodes-left bubble: the bubble (3, 99+...) stays in its corner and the Recently Added ribbon moves to the bottom of the poster (the 99+ used to drop below the ribbon, and on phones the ribbon covered single-digit bubbles).
 
 ## [1.3.2.1] - 2026-12-16
@@ -281,7 +319,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - French strings: "Continuer à regarder", "Réalisation", season counts in lower case.
 - Season cards hidden when the episode list with the season picker is shown.
 
-## [1.0.0.0] - unreleased
+## [1.0.0.0] - 2026-12-12
 
 Netflix-style redesign of the whole web client, retuned to the StreamFlix visual language (badge row, text titles, inline progress, outlined Top 10 numerals) without its glass and motion effects.
 
@@ -304,7 +342,7 @@ Netflix-style redesign of the whole web client, retuned to the StreamFlix visual
 - `LoginBackdrops` setting (replaced by `Sign-in background` in 0.2).
 - Ambient colors and instant search experiments from 0.2.
 
-## [0.2.0.0] - unreleased
+## [0.2.0.0] - 2026-12-12
 
 ### Added
 - Module loader, sign-in options (background, forgot password link, account tiles).

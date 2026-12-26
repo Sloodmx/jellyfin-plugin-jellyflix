@@ -87,7 +87,7 @@ html.jellyflix.amb-episodes .amb-ep-bar {
 }
 html.jellyflix.amb-episodes .amb-ep-bar-fill {
   height: 100%;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 /* Text block */
 html.jellyflix.amb-episodes .amb-ep .listItemBody {
@@ -273,33 +273,94 @@ html.jellyflix.amb-episodes .itemDetailPage #nextUpItems .cardText-first {
   font-weight: 700;
 }
 
-/* ---------- Spoiler blur ---------- */
+/* ---------- Spoiler blur ----------
+   Direct filter blur on artwork and synopsis (works where backdrop-filter
+   does not); a plain dark veil stays as a fallback. Reveal only on hover or
+   focus of the row itself, never on :focus-within, so focusing the watched
+   button does not reveal the summary. */
+html.jellyflix.amb-spoiler .amb-ep-unwatched .amb-ep-thumb,
+html.jellyflix.amb-spoiler .amb-ep-unwatched .amb-ep-thumb img {
+  filter: blur(14px);
+  -webkit-filter: blur(14px);
+  transition: filter .2s ease;
+}
 html.jellyflix.amb-spoiler .amb-ep-unwatched .amb-ep-thumb::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  background: rgba(20, 20, 20, .2);
+  background: rgba(20, 20, 20, .35);
   transition: opacity .2s ease;
   pointer-events: none;
 }
 html.jellyflix.amb-spoiler-text .amb-ep-unwatched .listItem-overview,
 html.jellyflix.amb-spoiler-text .amb-ep-unwatched .listItem-bottomoverview {
   filter: blur(5px);
+  -webkit-filter: blur(5px);
   transition: filter .2s ease;
 }
+html.jellyflix.amb-spoiler .amb-ep-unwatched:hover .amb-ep-thumb,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus .amb-ep-thumb,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus-visible .amb-ep-thumb,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:hover .amb-ep-thumb img,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus .amb-ep-thumb img,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus-visible .amb-ep-thumb img {
+  filter: none;
+  -webkit-filter: none;
+}
 html.jellyflix.amb-spoiler .amb-ep-unwatched:hover .amb-ep-thumb::before,
-html.jellyflix.amb-spoiler .amb-ep-unwatched:focus-within .amb-ep-thumb::before,
-html.jellyflix.amb-spoiler .amb-ep-unwatched:focus .amb-ep-thumb::before {
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus .amb-ep-thumb::before,
+html.jellyflix.amb-spoiler .amb-ep-unwatched:focus-visible .amb-ep-thumb::before {
   opacity: 0;
 }
 html.jellyflix.amb-spoiler-text .amb-ep-unwatched:hover .listItem-overview,
-html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus-within .listItem-overview,
+html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus .listItem-overview,
+html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus-visible .listItem-overview,
 html.jellyflix.amb-spoiler-text .amb-ep-unwatched:hover .listItem-bottomoverview,
-html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus-within .listItem-bottomoverview {
+html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus .listItem-bottomoverview,
+html.jellyflix.amb-spoiler-text .amb-ep-unwatched:focus-visible .listItem-bottomoverview {
   filter: none;
+  -webkit-filter: none;
+}
+
+/* Series page: custom Netflix episode rows */
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played) .amb-eps-thumb img {
+  filter: blur(14px) brightness(0.85);
+  -webkit-filter: blur(14px) brightness(0.85);
+  transform: scale(1.08);
+  transition: filter .2s ease, transform .2s ease;
+}
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played) .amb-eps-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(20, 20, 20, .35);
+  transition: opacity .2s ease;
+  pointer-events: none;
+}
+html.jellyflix.amb-spoiler-text .amb-eps-row:not(.is-played) .amb-eps-ov {
+  filter: blur(5px);
+  -webkit-filter: blur(5px);
+  transition: filter .2s ease;
+}
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):hover .amb-eps-thumb img,
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):focus .amb-eps-thumb img,
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):focus-visible .amb-eps-thumb img {
+  filter: none;
+  -webkit-filter: none;
+  transform: none;
+}
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):hover .amb-eps-thumb::after,
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):focus .amb-eps-thumb::after,
+html.jellyflix.amb-spoiler .amb-eps-row:not(.is-played):focus-visible .amb-eps-thumb::after {
+  opacity: 0;
+}
+html.jellyflix.amb-spoiler-text .amb-eps-row:not(.is-played):hover .amb-eps-ov,
+html.jellyflix.amb-spoiler-text .amb-eps-row:not(.is-played):focus .amb-eps-ov,
+html.jellyflix.amb-spoiler-text .amb-eps-row:not(.is-played):focus-visible .amb-eps-ov {
+  filter: none;
+  -webkit-filter: none;
 }
 @media (prefers-reduced-motion: reduce) {
   html.jellyflix .amb-ep,
@@ -320,10 +381,52 @@ html.jellyflix .amb-eps {
 }
 html.jellyflix .amb-eps-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+}
+html.jellyflix .amb-eps-msg {
+  flex: 1 1 100%;
+  color: #ff9a9a;
+  font-size: 14px;
+  line-height: 1.4;
+}
+html.jellyflix .amb-eps-err,
+html.jellyflix .amb-eps-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 24px;
+  color: #d2d2d2;
+  font-size: 14px;
+}
+html.jellyflix .amb-eps-err-txt {
+  color: #ff9a9a;
+}
+html.jellyflix .amb-eps-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 16px;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, .5);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html.jellyflix .amb-eps-retry:hover,
+html.jellyflix .amb-eps-retry:focus-visible {
+  border-color: #fff;
+  background: rgba(255, 255, 255, .16);
+  outline: none;
 }
 html.jellyflix .itemDetailPage .amb-eps .amb-eps-h {
   margin: 0 !important;
@@ -489,6 +592,7 @@ html.jellyflix .amb-eps-thumb img {
 }
 html.jellyflix .amb-eps-play {
   position: absolute;
+  z-index: 2;
   left: 50%; top: 50%;
   width: 40px; height: 40px;
   margin: -20px 0 0 -20px;
@@ -520,7 +624,7 @@ html.jellyflix .amb-eps-row.is-played .amb-eps-thumb img {
 }
 html.jellyflix .amb-eps-bar-fill {
   height: 100%;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 html.jellyflix .amb-eps-top {
   display: flex;
@@ -721,7 +825,7 @@ html.jellyflix .amb-eps-opt-bar {
 html.jellyflix .amb-eps-opt-fill {
   display: block;
   height: 100%;
-  background: #e50914;
+  background: var(--amb-brand);
 }
 html.jellyflix .amb-eps-season-seen {
   width: auto;

@@ -14,28 +14,28 @@
       meAuto: 'Automatic', meAutoSub: 'Jellyfin\u2019s language settings', meVfq: 'Quebec French', meVff: 'France French', meVo: 'Original version', meVoSub: 'The language the title was made in',
       meStill: 'Are you still watching?', meStillHint: 'Asks before the next episode when nobody has touched anything for a long time. This device only.',
       meOff: 'Never', meStill3: 'After 3 episodes', meStill5: 'After 5 episodes', meStill3Sub: 'and at least 1 h 30', meStill5Sub: 'and at least 2 h 30', meSaved: 'Saved', meFailed: 'Could not be saved. Try again.',
-      like: 'I like this', dislike: 'Not for me'
+      like: 'I like this', dislike: 'Not for me', meNotInterested: 'Not interested', meUndo: 'Undo', meDislikedTitle: 'Not interested', meDislikedHint: 'Titles you marked with a thumbs down. Remove the dislike to show them in suggestions again.', meDislikedEmpty: 'No titles marked as not interested.', meDislikedLoading: 'Loading\u2026', meDislikedRestore: 'Remove thumbs down', meDislikedRestored: 'Restored to suggestions', meDislikedToast: 'Marked as not interested', meDislikeFail: 'Could not update your rating. Try again.'
     },
     fr: {
       meMenu: 'Langue et lecture', meAudio: 'Version audio', meAudioHint: 'Utilis\u00e9e pour tous les films et \u00e9pisodes, sur tous vos appareils. Si un fichier ne l\u2019a pas, la plus proche est choisie.',
       meAuto: 'Automatique', meAutoSub: 'Les r\u00e9glages de langue de Jellyfin', meVfq: 'Fran\u00e7ais du Qu\u00e9bec', meVff: 'Fran\u00e7ais de France', meVo: 'Version originale', meVoSub: 'La langue d\u2019origine du titre',
       meStill: 'Toujours l\u00e0\u00a0?', meStillHint: 'Demande avant l\u2019\u00e9pisode suivant quand personne n\u2019a rien touch\u00e9 depuis longtemps. Sur cet appareil seulement.',
       meOff: 'Jamais', meStill3: 'Apr\u00e8s 3 \u00e9pisodes', meStill5: 'Apr\u00e8s 5 \u00e9pisodes', meStill3Sub: 'et au moins 1 h 30', meStill5Sub: 'et au moins 2 h 30', meSaved: 'Enregistr\u00e9', meFailed: 'Pas enregistr\u00e9. R\u00e9essayez.',
-      like: 'J\u2019aime', dislike: 'Pas pour moi'
+      like: 'J\u2019aime', dislike: 'Pas pour moi', meNotInterested: 'Pas int\u00e9ress\u00e9', meUndo: 'Annuler', meDislikedTitle: 'Pas int\u00e9ress\u00e9s', meDislikedHint: 'Titres marqu\u00e9s d\u2019un pouce vers le bas. Retirez le pouce vers le bas pour les revoir dans les suggestions.', meDislikedEmpty: 'Aucun titre marqu\u00e9 comme pas int\u00e9ress\u00e9.', meDislikedLoading: 'Chargement\u2026', meDislikedRestore: 'Retirer le pouce vers le bas', meDislikedRestored: 'De retour dans les suggestions', meDislikedToast: 'Marqu\u00e9 comme pas int\u00e9ress\u00e9', meDislikeFail: 'Impossible de mettre \u00e0 jour votre note. R\u00e9essayez.'
     },
     de: {
       meMenu: 'Sprache und Wiedergabe', meAudio: 'Tonfassung', meAudioHint: 'Gilt f\u00fcr alle Filme und Folgen auf allen Ger\u00e4ten. Fehlt sie, wird die \u00e4hnlichste gew\u00e4hlt.',
       meAuto: 'Automatisch', meAutoSub: 'Spracheinstellungen von Jellyfin', meVfq: 'Franz\u00f6sisch (Qu\u00e9bec)', meVff: 'Franz\u00f6sisch (Frankreich)', meVo: 'Originalfassung', meVoSub: 'Die Originalsprache des Titels',
       meStill: 'Noch da?', meStillHint: 'Fragt vor der n\u00e4chsten Folge nach, wenn lange nichts bedient wurde. Nur auf diesem Ger\u00e4t.',
       meOff: 'Nie', meStill3: 'Nach 3 Folgen', meStill5: 'Nach 5 Folgen', meStill3Sub: 'und mindestens 1,5 Std.', meStill5Sub: 'und mindestens 2,5 Std.', meSaved: 'Gespeichert', meFailed: 'Nicht gespeichert. Bitte erneut versuchen.',
-      like: 'Gef\u00e4llt mir', dislike: 'Nichts f\u00fcr mich'
+      like: 'Gef\u00e4llt mir', dislike: 'Nichts f\u00fcr mich', meNotInterested: 'Nicht interessiert', meUndo: 'R\u00fcckg\u00e4ngig', meDislikedTitle: 'Nicht interessiert', meDislikedHint: 'Titel, die du mit Daumen runter markiert hast. Entferne die Markierung, um sie wieder in Vorschl\u00e4gen zu sehen.', meDislikedEmpty: 'Keine Titel als nicht interessiert markiert.', meDislikedLoading: 'Wird geladen\u2026', meDislikedRestore: 'Daumen runter entfernen', meDislikedRestored: 'Wieder in den Vorschl\u00e4gen', meDislikedToast: 'Als nicht interessiert markiert', meDislikeFail: 'Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.'
     },
     es: {
       meMenu: 'Idioma y reproducci\u00f3n', meAudio: 'Versi\u00f3n de audio', meAudioHint: 'Para todas las pel\u00edculas y episodios, en todos tus dispositivos. Si un archivo no la tiene, se elige la m\u00e1s cercana.',
       meAuto: 'Autom\u00e1tica', meAutoSub: 'Los ajustes de idioma de Jellyfin', meVfq: 'Franc\u00e9s de Quebec', meVff: 'Franc\u00e9s de Francia', meVo: 'Versi\u00f3n original', meVoSub: 'El idioma original del t\u00edtulo',
       meStill: '\u00bfSigues ah\u00ed?', meStillHint: 'Pregunta antes del siguiente episodio si nadie ha tocado nada en mucho tiempo. Solo en este dispositivo.',
       meOff: 'Nunca', meStill3: 'Tras 3 episodios', meStill5: 'Tras 5 episodios', meStill3Sub: 'y al menos 1 h 30', meStill5Sub: 'y al menos 2 h 30', meSaved: 'Guardado', meFailed: 'No se pudo guardar. Int\u00e9ntalo de nuevo.',
-      like: 'Me gusta', dislike: 'No es para m\u00ed'
+      like: 'Me gusta', dislike: 'No es para m\u00ed', meNotInterested: 'No me interesa', meUndo: 'Deshacer', meDislikedTitle: 'No me interesa', meDislikedHint: 'T\u00edtulos que marcaste con un pulgar abajo. Quita la marca para volver a verlos en las sugerencias.', meDislikedEmpty: 'No hay t\u00edtulos marcados como no interesados.', meDislikedLoading: 'Cargando\u2026', meDislikedRestore: 'Quitar pulgar abajo', meDislikedRestored: 'De vuelta en las sugerencias', meDislikedToast: 'Marcado como no interesado', meDislikeFail: 'No se pudo actualizar tu valoraci\u00f3n. Int\u00e9ntalo de nuevo.'
     }
   });
 
@@ -148,9 +148,11 @@
       if (e.target === node) { closePanel(); return; }
       var a = e.target.closest('a[href]');
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
-        e.preventDefault();
-        var to = a.getAttribute('href').replace(/^.*#/, '#');
-        A.leavePanel(function () { window.location.hash = to; });
+        var rawHref = a.getAttribute('href') || '';
+        if (rawHref.charAt(0) === '#') {
+          e.preventDefault();
+          leavePanelTo(rawHref);
+        }
       }
     });
     document.body.appendChild(node);
@@ -164,17 +166,42 @@
     return { node: node, body: body, close: closePanel, isOpen: function () { return !!panel && panel.node === node; } };
   }
 
-  /* The panel owns one history entry with the same address, so the Back
-     button of a phone or browser closes it instead of leaving the page. The
-     web client's router never hears about that entry. */
+  /* The panel owns at most one history entry, tagged with a unique token and
+     keeping the same address, so the Back button of a phone or browser
+     closes it instead of leaving the page. The entry is removed on close
+     (history.back()) or replaced when a title inside the panel is opened,
+     never left behind as a duplicate step in the browser history. */
   var after = null;
   var swallow = false;
   var pushed = false;
+  var pushedToken = null;
+  var panelSeq = 0;
+
+  function cleanHistoryState(state) {
+    if (!state || typeof state !== 'object' || !('__jellyflixPanel' in state)) {
+      return state;
+    }
+    var copy = Object.assign({}, state);
+    delete copy.__jellyflixPanel;
+    return copy;
+  }
 
   function pushEntry() {
     if (pushed) { return; }
-    pushed = true;
-    window.history.pushState(window.history.state, '', window.location.href);
+    try {
+      var prev = window.history.state;
+      var base = prev && typeof prev === 'object' ? cleanHistoryState(prev) : prev;
+      panelSeq++;
+      pushedToken = '__nf_' + Date.now() + '_' + panelSeq;
+      var state = base && typeof base === 'object'
+        ? Object.assign({}, base, { __jellyflixPanel: pushedToken })
+        : { __jellyflixPanel: pushedToken };
+      window.history.pushState(state, '', window.location.href);
+      pushed = true;
+    } catch (e) {
+      pushed = false;
+      pushedToken = null;
+    }
   }
 
   function dropEntry(then) {
@@ -182,10 +209,47 @@
       if (then) { then(); }
       return;
     }
+    var token = pushedToken;
     pushed = false;
+    pushedToken = null;
+    var cur = window.history.state;
+    if (!token || !cur || cur.__jellyflixPanel !== token) {
+      if (then) { then(); }
+      return;
+    }
     swallow = true;
     after = then || null;
-    window.history.back();
+    try {
+      window.history.back();
+    } catch (e) {
+      swallow = false;
+      after = null;
+      if (then) { then(); }
+    }
+  }
+
+  function leavePanelTo(target) {
+    closePanel(true);
+    if (pushed) {
+      // Replace the panel's history entry with the destination: no stale
+      // same-address entry is left behind to press Back through.
+      pushed = false;
+      pushedToken = null;
+      try {
+        window.location.replace(target);
+      } catch (e) {
+        window.location.hash = target;
+      }
+      setTimeout(function () {
+        try {
+          if (window.history.state && window.history.state.__jellyflixPanel) {
+            window.history.replaceState(cleanHistoryState(window.history.state), '', window.location.href);
+          }
+        } catch (e) { /* state is optional */ }
+      }, 0);
+    } else {
+      window.location.hash = target;
+    }
   }
 
   window.addEventListener('popstate', function (e) {
@@ -195,8 +259,10 @@
       var f = after;
       after = null;
       if (f) { f(); }
+      if (typeof A.schedule === 'function') { A.schedule(); }
     } else if (panel && pushed) {
       pushed = false;
+      pushedToken = null;
       e.stopImmediatePropagation();
       closePanel();
     }
@@ -210,8 +276,17 @@
 
   window.addEventListener('hashchange', function () {
     if (panel) {
-      pushed = false;
+      if (pushed) {
+        pushed = false;
+        pushedToken = null;
+        try {
+          if (window.history.state && window.history.state.__jellyflixPanel) {
+            window.history.replaceState(cleanHistoryState(window.history.state), '', window.location.href);
+          }
+        } catch (e) { /* state is optional */ }
+      }
       closePanel(true);
+      if (typeof A.schedule === 'function') { A.schedule(); }
     }
   });
 
@@ -281,9 +356,135 @@
     try { window.localStorage.setItem(key, v); } catch (e) { /* private mode */ }
   }
 
-  /* The web client has this prompt but leaves it off: on unless refused. */
+  /* The web client has this prompt but leaves it off: on unless refused.
+     Only checked when the signed-in user changes, not on every run(). */
   function stillDefault() {
     if (read(stillKey()) === null) { write(stillKey(), 'default'); }
+  }
+
+  var stillUser = null;
+  function ensureStillDefault() {
+    var c = A.api();
+    if (!c) { return; }
+    var uid = c.getCurrentUserId();
+    if (!uid || uid === stillUser) { return; }
+    stillUser = uid;
+    stillDefault();
+  }
+
+  function toast(message, opts) {
+    if (typeof A.nfToast === 'function') {
+      return A.nfToast(message, opts);
+    }
+    if (typeof A.toast === 'function') {
+      try { return A.toast(message, opts); } catch (e) { /* ignore */ }
+    }
+    return null;
+  }
+
+  function typeLabel(it) {
+    if (it.Type === 'Series') {
+      return typeof A.translate === 'function' ? A.translate('typeSeries', 'TV Shows') : A.t('typeSeries');
+    }
+    return typeof A.translate === 'function' ? A.translate('typeFilm', 'Movie') : A.t('typeFilm');
+  }
+
+  /* "Not interested" list in the panel: native Dislikes filter, so every
+     accidental thumbs down can be reviewed and undone. */
+  function dislikedList(node, sectionEl) {
+    var box = A.el('div', 'nf-me-disliked');
+    sectionEl.appendChild(box);
+    var seq = 0;
+
+    function restoreRow(it, row, btn) {
+      if (btn.disabled) { return; }
+      btn.disabled = true;
+      setLike(it, null).then(function () {
+        delete dislikedNow[it.Id];
+        row.remove();
+        if (!box.querySelector('.nf-me-disliked-row')) {
+          box.textContent = '';
+          box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedEmpty')));
+        }
+        toast(A.t('meDislikedRestored'), { duration: 3000 });
+      }, function () {
+        btn.disabled = false;
+      });
+    }
+
+    function render(items) {
+      box.textContent = '';
+      if (!items.length) {
+        box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedEmpty')));
+        return;
+      }
+      items.forEach(function (it) {
+        dislikedNow[it.Id] = true;
+        var row = A.el('div', 'nf-me-disliked-row');
+        var pic = A.el('span', 'nf-me-disliked-pic');
+        var url = A.backdropOf ? A.backdropOf(it, 240) : null;
+        if (!url && it.ImageTags && it.ImageTags.Primary) {
+          url = A.imageUrl(it.Id, 'Primary', it.ImageTags.Primary, 240);
+        }
+        if (url) {
+          pic.style.backgroundImage = 'url("' + url + '")';
+        }
+        row.appendChild(pic);
+        var txt = A.el('span', 'nf-me-disliked-txt');
+        txt.appendChild(A.el('b', null, it.Name || ''));
+        var sub = [typeLabel(it), it.ProductionYear].filter(Boolean).join(' \u00b7 ');
+        if (sub) {
+          txt.appendChild(A.el('small', null, sub));
+        }
+        row.appendChild(txt);
+        var btn = A.el('button', 'nf-me-restore', A.t('meDislikedRestore'));
+        btn.type = 'button';
+        btn.setAttribute('aria-label', A.t('meDislikedRestore') + (it.Name ? ' \u2014 ' + it.Name : ''));
+        btn.addEventListener('click', function () { restoreRow(it, row, btn); });
+        row.appendChild(btn);
+        box.appendChild(row);
+      });
+    }
+
+    function load() {
+      seq++;
+      var mine = seq;
+      var c = A.api();
+      if (!c) {
+        box.appendChild(A.el('p', 'nf-me-hint', A.t('meFail')));
+        return;
+      }
+      box.textContent = '';
+      box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedLoading')));
+      var all = [];
+      function page() {
+        return c.getItems(c.getCurrentUserId(), {
+          Filters: 'Dislikes', Recursive: true, IncludeItemTypes: 'Movie,Series',
+          SortBy: 'SortName', SortOrder: 'Ascending', StartIndex: all.length, Limit: 100,
+          Fields: 'PrimaryImageAspectRatio,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb',
+          ImageTypeLimit: 1, EnableTotalRecordCount: true
+        }).then(function (r) {
+          if (mine !== seq || !node.isConnected) { return; }
+          var batch = (r && r.Items) || [];
+          all = all.concat(batch);
+          var total = r && typeof r.TotalRecordCount === 'number' ? r.TotalRecordCount : all.length;
+          if (batch.length && all.length < total && all.length < 500) {
+            return page();
+          }
+          render(all);
+        });
+      }
+      page().catch(function () {
+        if (mine === seq && node.isConnected) {
+          box.textContent = '';
+          box.appendChild(A.el('p', 'nf-me-hint', A.t('meFail')));
+        }
+      });
+    }
+
+    // Refreshing after an undo elsewhere in the panel just calls load again.
+    box._reload = load;
+    load();
   }
 
   function openChoices() {
@@ -312,6 +513,8 @@
           write(stillKey(), v);
           note.textContent = A.t('meSaved');
         }));
+        var disliked = section(A.t('meDislikedTitle'), A.t('meDislikedHint'));
+        dislikedList(node, disliked);
         body.appendChild(note);
         c.getJSON(url).then(function (me) {
           if (!node.isConnected) { return; }
@@ -342,54 +545,232 @@
 
   /* ---------------- thumbs ----------------
      Jellyfin's own per-user rating (likes: true / false / none), so nothing
-     new is stored. */
+     new is stored. Disliking hides the title from recommendation rows,
+     search/library cards in the current session and lists it in the panel
+     above; Undo (or the panel button) restores the previous rating via the
+     native DELETE / POST Rating endpoint. */
   A.isDisliked = function (it) {
     return !!(it && it.UserData && it.UserData.Likes === false);
   };
 
+  var hiddenCards = {};
+  var dislikedNow = {};
+
+  A.isDislikedId = function (id) {
+    return !!dislikedNow[id];
+  };
+
+  function syncThumbs(id) {
+    document.querySelectorAll('.nf-thumb[data-thumb-id="' + id + '"]').forEach(function (b) {
+      if (typeof b._paintThumb === 'function') {
+        b._paintThumb();
+      }
+    });
+  }
+
+  function hideFocusTarget(node) {
+    var row = node.closest && node.closest('.nf-row');
+    if (row) {
+      var wraps = Array.prototype.slice.call(row.querySelectorAll('.nf-card-wrap, .nf-row-track > .nf-card'));
+      var i = wraps.indexOf(node);
+      if (i >= 0) {
+        return wraps[i + 1] || wraps[i - 1] || row.querySelector('.nf-row-title');
+      }
+    }
+    var container = node.closest && node.closest('.itemsContainer, .searchResults, .verticalSection, .listView');
+    if (container) {
+      var cards = Array.prototype.slice.call(container.querySelectorAll('.card[data-id]:not(.nf-disliked-hidden), .amb-nf-card'));
+      var card = node.closest && node.closest('.card[data-id]');
+      var j = cards.indexOf(card || node);
+      if (j >= 0) {
+        return cards[j + 1] || cards[j - 1];
+      }
+    }
+    return null;
+  }
+
+  function focusNodeEl(node) {
+    if (!node || !node.isConnected) { return; }
+    var target = node.matches && node.matches('.nf-card-wrap') ? node.querySelector('.nf-card') : node;
+    if (!target) { return; }
+    if (/^H[1-6]$/.test(target.tagName || '')) {
+      target.setAttribute('tabindex', '-1');
+    }
+    try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+  }
+
+  function hideDislikedCards(id) {
+    if (!hiddenCards[id]) {
+      hiddenCards[id] = [];
+    }
+    var sel = '.nf-row:not([data-row="continue"]):not([data-row="mylist"]) .nf-card[data-id="' + id + '"], ' +
+      '.amb-top10-item[data-id="' + id + '"], ' +
+      '.card[data-id="' + id + '"]:not(.nf-card):not(.amb-login-card)';
+    var focusTarget = null;
+    Array.prototype.forEach.call(document.querySelectorAll(sel), function (node) {
+      var hide = node.closest('.nf-card-wrap') || node;
+      if (hide.classList.contains('nf-disliked-hidden')) {
+        return;
+      }
+      if (hide.contains(document.activeElement)) {
+        focusTarget = hideFocusTarget(hide) || focusTarget;
+      }
+      hide.classList.add('nf-disliked-hidden');
+      if (hiddenCards[id].indexOf(hide) < 0) {
+        hiddenCards[id].push(hide);
+      }
+    });
+    if (focusTarget) {
+      focusNodeEl(focusTarget);
+    }
+  }
+
+  function restoreDislikedCards(id) {
+    var nodes = hiddenCards[id] || [];
+    nodes.forEach(function (n) {
+      if (n && n.classList) {
+        n.classList.remove('nf-disliked-hidden');
+      }
+    });
+    delete hiddenCards[id];
+  }
+
   function setLike(item, value) {
     var c = A.api();
+    if (!c || !item || !item.Id) {
+      toast(A.t('meDislikeFail'), { error: true });
+      return Promise.reject(new Error('no item'));
+    }
+    var id = item.Id;
+    var prev = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
+    if (!item.UserData) { item.UserData = {}; }
+    function apply(v) {
+      if (v === null) {
+        delete item.UserData.Likes;
+      } else {
+        item.UserData.Likes = v;
+      }
+      syncThumbs(id);
+    }
+    apply(value);
     var q = { userId: c.getCurrentUserId() };
     if (value !== null) { q.likes = value; }
-    return c.ajax({ type: value === null ? 'DELETE' : 'POST', url: c.getUrl('UserItems/' + item.Id + '/Rating', q) }).then(function () {
+    return c.ajax({ type: value === null ? 'DELETE' : 'POST', url: c.getUrl('UserItems/' + id + '/Rating', q) }).then(function () {
+      A.forgetItem(id);
       if (value === false) {
-        // Gone from the suggestions at once; other rows are the user's own.
-        document.querySelectorAll('.nf-row[data-row="because"] .nf-card[data-id="' + item.Id + '"], .nf-row[data-row="liked"] .nf-card[data-id="' + item.Id + '"], .nf-row[data-row="genre"] .nf-card[data-id="' + item.Id + '"]').forEach(function (n) { n.remove(); });
+        dislikedNow[id] = true;
+        hideDislikedCards(id);
+        toast(A.t('meDislikedToast'), {
+          actionLabel: A.t('meUndo'),
+          duration: 8000,
+          onAction: function () {
+            setLike(item, prev).then(function () {
+              A.schedule();
+              toast(A.t('meDislikedRestored'), { duration: 3000 });
+            }, function () { /* setLike already showed the error */ });
+          }
+        });
+      } else {
+        delete dislikedNow[id];
+        restoreDislikedCards(id);
       }
-      A.forgetItem(item.Id);
       document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'liked' } }));
+      if (typeof A.schedule === 'function') {
+        A.schedule();
+      }
+      return value;
+    }, function (err) {
+      apply(prev);
+      toast(A.t('meDislikeFail'), { error: true });
+      throw err;
     });
   }
 
   A.setLike = setLike;
 
+  /* Small card control (home rows, search results, libraries): a sibling of
+     the card link, 44px hit area, stops navigation. */
+  A.cardThumbButton = function (item, opts) {
+    opts = opts || {};
+    var c = A.api();
+    if (!c || !A.setLike) {
+      return null;
+    }
+    var itemObj = null;
+    var id = null;
+    if (item && typeof item === 'object') {
+      itemObj = item;
+      id = item.Id;
+    } else if (typeof item === 'string') {
+      id = item;
+    }
+    if (!id) {
+      return null;
+    }
+    var b = A.el('button', 'nf-card-thumb');
+    b.type = 'button';
+    var label = A.t('meNotInterested');
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.appendChild(A.icon('thumb_down'));
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (b._busy) { return; }
+      b._busy = true;
+      b.disabled = true;
+      var p = itemObj ? Promise.resolve(itemObj) : A.getItem(id);
+      p.then(function (full) {
+        if (!full) {
+          full = { Id: id, UserData: {} };
+        }
+        var cur = full.UserData && typeof full.UserData.Likes === 'boolean' ? full.UserData.Likes : null;
+        var target = cur === false ? null : false;
+        return setLike(full, target).then(function () {
+          b._busy = false;
+          b.disabled = false;
+        }, function () {
+          b._busy = false;
+          b.disabled = false;
+        });
+      }).catch(function () {
+        b._busy = false;
+        b.disabled = false;
+        toast(A.t('meDislikeFail'), { error: true });
+      });
+    });
+    return b;
+  };
+
   A.thumbs = function (item) {
-    var now = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
     var btns = [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].map(function (d) {
       var b = A.el('button', 'button-flat detailButton emby-button show-focus focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));
       b.type = 'button';
       b.title = A.t(d[2]);
       b.setAttribute('aria-label', b.title);
+      b.setAttribute('data-thumb-id', item.Id);
       var i = A.icon(d[1]);
       i.classList.add('detailButton-icon');
       b.appendChild(i);
       b.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var old = now;
-        now = now === d[0] ? null : d[0];
-        paint();
-        setLike(item, now).catch(function () { now = old; paint(); });
+        if (b._busy) { return; }
+        var current = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
+        var next = current === d[0] ? null : d[0];
+        setLike(item, next).catch(function () { /* rolled back in setLike */ });
       });
       b._is = d[0];
       return b;
     });
     function paint() {
+      var now = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
       btns.forEach(function (b) {
         b.classList.toggle('is-on', now === b._is);
         b.setAttribute('aria-pressed', String(now === b._is));
       });
     }
+    btns.forEach(function (b) { b._paintThumb = paint; });
     paint();
     return btns;
   };
@@ -408,10 +789,23 @@
     }).catch(function () { bar.removeAttribute('data-thumbs'); });
   }
 
+  document.addEventListener('jellyflix:user', function () {
+    genreCache = {};
+    stillUser = null;
+    hiddenCards = {};
+    dislikedNow = {};
+    if (panel) {
+      closePanel();
+    }
+    if (typeof A.schedule === 'function') {
+      A.schedule();
+    }
+  });
+
   A.module('me', {
     run: function (route) {
       if (!A.api()) { return; }
-      stillDefault();
+      ensureStillDefault();
       if (route === '/details') { placeThumbs(); }
     }
   });

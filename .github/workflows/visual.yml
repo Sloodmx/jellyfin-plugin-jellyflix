@@ -3,7 +3,8 @@ name: Visual
 # Builds Jellyflix, starts a throwaway Jellyfin with a local test library,
 # screenshots every page (desktop, phone, TV) and compares them with
 # tests/visual/baseline. Also records load timings in the job summary.
-# Run manually with "update baseline" to accept the current screenshots.
+# Run manually with "update baseline" to open a pull request with the current
+# screenshots as the new baseline (the default job stays read-only).
 on:
   push:
     branches: [main, dev]
@@ -11,12 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       update:
-        description: "Accept current screenshots as the new baseline"
+        description: "Accept current screenshots as the new baseline (opens a PR)"
         type: boolean
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: visual-${{ github.ref }}
@@ -25,45 +26,133 @@ concurrency:
 jobs:
   visual:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: "10.0.x"
-      - uses: actions/setup-node@v5
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - name: Build
-        run: dotnet build src/Jellyfin.Plugin.Jellyflix -c Release -o out
-      - name: Start Jellyfin with test library
-        run: bash tests/visual/setup.sh out/Jellyfin.Plugin.Jellyflix.dll
-      - name: Install Playwright
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tests/visual/package-lock.json
+
+      - name: Build plugin
+        run: bash scripts/build.sh --skip-checks --skip-dotnet-tests --skip-package
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install visual test dependencies
         working-directory: tests/visual
         run: |
-          npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund
+          npm run test:unit
           npx playwright install --with-deps chromium
+
+      - name: Start Jellyfin with test library
+        run: bash tests/visual/setup.sh src/Jellyfin.Plugin.Jellyflix/bin/Release/net10.0/Jellyfin.Plugin.Jellyflix.dll
+
       - name: Screenshots and compare
-        id: shoot
+        env:
+          UPDATE_BASELINE: ${{ github.event_name == 'workflow_dispatch' && inputs.update == true }}
         working-directory: tests/visual
-        run: node shoot.mjs ${{ inputs.update && '--update' || '' }}
+        run: |
+          if [ "${UPDATE_BASELINE:-false}" = "true" ]; then
+            node shoot.mjs --update
+          else
+            node shoot.mjs
+          fi
+
       - name: Job summary
         if: always()
-        run: cat tests/visual/out/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        run: |
+          if [ -f tests/visual/out/summary.md ]; then
+            cat tests/visual/out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Server log on failure
         if: failure()
-        run: docker logs jf-vt 2>&1 | tail -80
-      - uses: actions/upload-artifact@v4
+        run: docker logs jf-vt 2>&1 | tail -80 || true
+
+      - name: Upload visual results
         if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-${{ github.sha }}
+          name: visual-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             tests/visual/out
             tests/visual/baseline
-      - name: Commit new baseline
-        if: success() && github.event_name == 'workflow_dispatch' && inputs.update
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Clean up throwaway Jellyfin
+        if: always()
+        run: bash tests/visual/cleanup.sh || true
+
+  baseline-pr:
+    if: success() && github.event_name == 'workflow_dispatch' && inputs.update == true
+    needs: visual
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download visual results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visual-${{ github.sha }}-${{ github.run_attempt }}
+          path: downloaded
+
+      - name: Open baseline update pull request
+        env:
+          BASE_BRANCH: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
+          BASELINE_DIR=$(find downloaded -type d -name baseline | head -n1)
+          if [ -z "$BASELINE_DIR" ] || [ ! -d "$BASELINE_DIR" ]; then
+            echo "::error::baseline artifact is missing"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="visual-baseline-${RUN_ID}-${RUN_ATTEMPT}"
+          git checkout -b "$BRANCH"
+          rm -rf tests/visual/baseline
+          mkdir -p tests/visual/baseline
+          cp -R "$BASELINE_DIR/." tests/visual/baseline/
+          if git diff --quiet -- tests/visual/baseline; then
+            echo "No baseline changes to propose."
+            exit 0
+          fi
           git add tests/visual/baseline
-          git diff --cached --quiet || git commit -m "Update visual baseline"
-          git push
+          git commit -m "Update visual baseline (run ${RUN_ID})"
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin "HEAD:refs/heads/${BRANCH}"
+          gh pr create \
+            --base "$BASE_BRANCH" \
+            --head "$BRANCH" \
+            --title "Update visual baseline (run ${RUN_ID})" \
+            --body "Automated baseline update from visual workflow run ${RUN_ID} at ${COMMIT_SHA}. Review the screenshots before merging."

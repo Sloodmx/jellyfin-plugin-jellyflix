@@ -3,33 +3,44 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Jellyfin.Plugin.Jellyflix</RootNamespace>
-    <AssemblyVersion>1.3.2.4</AssemblyVersion>
-    <FileVersion>1.3.2.4</FileVersion>
+    <Version>1.3.2.4</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <ProductVersion>$(Version)</ProductVersion>
+    <InformationalVersion>$(Version)</InformationalVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <WebAssetsOutputPath>$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/web/</WebAssetsOutputPath>
+    <WebAssetsScript>$(MSBuildThisFileDirectory)../../scripts/build-web.mjs</WebAssetsScript>
+    <WebAssetsManifest>$(MSBuildThisFileDirectory)../../scripts/web-assets.json</WebAssetsManifest>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Jellyfin.Controller" Version="12.4.0">
+    <PackageReference Include="Jellyfin.Controller" Version="12.0.0">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
-    <PackageReference Include="Jellyfin.Model" Version="12.4.0">
+    <PackageReference Include="Jellyfin.Model" Version="12.0.0">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Configuration\configPage.html" />
-    <EmbeddedResource Include="Web\jellyflix.css" />
-    <EmbeddedResource Include="Web\jellyflix.js" />
-    <EmbeddedResource Include="Web\tv-extra.css" />
-    <EmbeddedResource Include="Web\fonts\InterVariable.woff2" />
-    <EmbeddedResource Include="Web\modules\*.js" />
-    <EmbeddedResource Include="Web\modules\*.css" />
+    <EmbeddedResource Include="Configuration\configPage.html" LogicalName="Jellyfin.Plugin.Jellyflix.Configuration.configPage.html" />
+    <EmbeddedResource Include="Web\fonts\InterVariable.woff2" LogicalName="Jellyfin.Plugin.Jellyflix.Web.fonts.InterVariable.woff2" />
+    <EmbeddedResource Include="$(WebAssetsOutputPath)jellyflix.js" LogicalName="Jellyfin.Plugin.Jellyflix.Web.jellyflix.js" />
+    <EmbeddedResource Include="$(WebAssetsOutputPath)jellyflix.css" LogicalName="Jellyfin.Plugin.Jellyflix.Web.jellyflix.css" />
+    <EmbeddedResource Include="$(WebAssetsOutputPath)tv.css" LogicalName="Jellyfin.Plugin.Jellyflix.Web.tv.css" />
   </ItemGroup>
+
+  <!-- Build the web bundles before resources are named/embedded. Node is a
+       prerequisite; the script falls back to plain concatenation when esbuild
+       is not installed. -->
+  <Target Name="BuildWebAssets" BeforeTargets="PrepareResources;AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="node &quot;$(WebAssetsScript)&quot; --out &quot;$(WebAssetsOutputPath)&quot; --manifest &quot;$(WebAssetsManifest)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)../.." />
+  </Target>
 
 </Project>

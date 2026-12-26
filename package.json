@@ -1,0 +1,23 @@
+{
+  "name": "jellyflix-build",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build and lint tooling for the Jellyflix Jellyfin plugin web assets.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "check:web": "node scripts/check-web.mjs",
+    "lint": "eslint .",
+    "test:web": "node --test tests/js/*.test.mjs",
+    "test:manifest": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "test": "npm run test:web && npm run test:manifest"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  }
+}
