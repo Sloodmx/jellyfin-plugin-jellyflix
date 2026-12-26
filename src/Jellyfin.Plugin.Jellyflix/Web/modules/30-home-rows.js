@@ -317,12 +317,6 @@
       });
       wrap.appendChild(rm);
     }
-    if (opts.thumb !== false && typeof A.cardThumbButton === 'function') {
-      var tb = A.cardThumbButton(item, { item: item, card: a });
-      if (tb) {
-        wrap.appendChild(tb);
-      }
-    }
     return wrap;
   }
 

@@ -688,60 +688,8 @@
 
   A.setLike = setLike;
 
-  /* Small card control (home rows, search results, libraries): a sibling of
-     the card link, 44px hit area, stops navigation. */
-  A.cardThumbButton = function (item, opts) {
-    opts = opts || {};
-    var c = A.api();
-    if (!c || !A.setLike) {
-      return null;
-    }
-    var itemObj = null;
-    var id = null;
-    if (item && typeof item === 'object') {
-      itemObj = item;
-      id = item.Id;
-    } else if (typeof item === 'string') {
-      id = item;
-    }
-    if (!id) {
-      return null;
-    }
-    var b = A.el('button', 'nf-card-thumb');
-    b.type = 'button';
-    var label = A.t('meNotInterested');
-    b.title = label;
-    b.setAttribute('aria-label', label);
-    b.appendChild(A.icon('thumb_down'));
-    b.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (b._busy) { return; }
-      b._busy = true;
-      b.disabled = true;
-      var p = itemObj ? Promise.resolve(itemObj) : A.getItem(id);
-      p.then(function (full) {
-        if (!full) {
-          full = { Id: id, UserData: {} };
-        }
-        var cur = full.UserData && typeof full.UserData.Likes === 'boolean' ? full.UserData.Likes : null;
-        var target = cur === false ? null : false;
-        return setLike(full, target).then(function () {
-          b._busy = false;
-          b.disabled = false;
-        }, function () {
-          b._busy = false;
-          b.disabled = false;
-        });
-      }).catch(function () {
-        b._busy = false;
-        b.disabled = false;
-        toast(A.t('meDislikeFail'), { error: true });
-      });
-    });
-    return b;
-  };
-
+  /* Rating buttons live on the movie/series details page (A.thumbs); cards
+     stay clean and never show a hover-only thumb control. */
   A.thumbs = function (item) {
     var btns = [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].map(function (d) {
       var b = A.el('button', 'button-flat detailButton emby-button show-focus focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));

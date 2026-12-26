@@ -675,45 +675,6 @@
     box.appendChild(foot);
   }
 
-  /* Add the Not interested control to native cards on search / library /
-     My List pages. Native nodes are never removed; a dislike hides the card
-     for the session and Undo brings it back. Missing legacy structures are
-     simply skipped. */
-  function enhanceNativeThumbs(scope) {
-    if (!scope || typeof A.cardThumbButton !== 'function') {
-      return;
-    }
-    var cards = scope.querySelectorAll('.card[data-id]:not(.nf-card)');
-    for (var i = 0; i < cards.length; i++) {
-      var card = cards[i];
-      if (card.closest('.amb-login-card') || card.closest('.nf-panel')) {
-        continue;
-      }
-      var type = card.getAttribute('data-type');
-      if (type && type !== 'Movie' && type !== 'Series' && type !== 'Episode') {
-        continue;
-      }
-      if (card.querySelector('.nf-card-thumb')) {
-        continue;
-      }
-      var scal = card.querySelector('.cardScalable');
-      if (!scal) {
-        continue;
-      }
-      var id = card.getAttribute('data-id');
-      var btn = A.cardThumbButton(id, { card: card });
-      if (!btn) {
-        continue;
-      }
-      btn.classList.add('nf-native-card-thumb');
-      scal.classList.add('nf-has-thumb');
-      scal.appendChild(btn);
-      if (typeof A.isDislikedId === 'function' && A.isDislikedId(id)) {
-        card.classList.add('nf-disliked-hidden');
-      }
-    }
-  }
-
   var lastSearchQ = null;
   var searchTimers = [];
   function clearSearchTimers() {
@@ -786,12 +747,6 @@
         window.location.replace(A.myListHref());
       } else if (A.isMyListRoute()) {
         runMyListPage();
-      }
-      if (route === '/search' || root.classList.contains('amb-r-library') || A.isMyListRoute()) {
-        var page = activePage();
-        if (page) {
-          enhanceNativeThumbs(page);
-        }
       }
     }
   });
