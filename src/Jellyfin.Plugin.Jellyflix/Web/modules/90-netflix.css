@@ -89,16 +89,16 @@ html.jellyflix .nf-brand-text {
   white-space: nowrap;
   text-shadow: none;
 }
-html.jellyflix .nf-brand.is-jellyfin img {
-  width: 26px;
-  height: 26px;
-  margin-right: 8px;
-}
-html.jellyflix .nf-brand.is-jellyfin .nf-brand-text {
-  color: #fff;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+html.jellyflix .nf-brand.is-jellyfin .nf-brand-default {
+  display: block;
+  flex: none;
+  width: 104px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 html.jellyflix .nf-brand:focus-visible {
   outline: 2px solid #fff;
@@ -1002,6 +1002,10 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
   }
   html.jellyflix .nf-brand img {
     max-height: 26px;
+  }
+  html.jellyflix .nf-brand.is-jellyfin .nf-brand-default {
+    width: 90px;
+    height: 26px;
   }
 
   /* Phone chips */

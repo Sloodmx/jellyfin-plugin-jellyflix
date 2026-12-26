@@ -938,12 +938,6 @@
     return fnv1a(String(cfg.BrandLogoUrl || '') + '|' + (cfg.BrandLogoSize | 0));
   }
 
-  var JELLYFIN_MARK = 'data:image/svg+xml,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="97.5" y1="308.5" x2="522" y2="63" gradientUnits="userSpaceOnUse">'
-    + '<stop offset="0" stop-color="#aa5cc3"/><stop offset="1" stop-color="#00a4dc"/></linearGradient></defs>'
-    + '<path fill="url(#g)" d="M256 196.2c-11.2 0-47.3 65.6-41.8 76.6s78.1 10.9 83.6 0-30.6-76.6-41.8-76.6z"/>'
-    + '<path fill="url(#g)" d="M256 0C188.3 0-29.8 395.4 3.4 462.2s472.3 66 505.2 0S323.8 0 256 0zm165.6 404.3c-21.6 43.2-309.3 43.6-331.1 0S211.7 101.4 256 101.4s187.2 259.6 165.6 302.9z"/></svg>');
-
   /* Logos are often drawn in the middle of a large transparent canvas
      (1920x1080 with the mark in the centre): at header height the mark
      itself would be a few pixels tall. Crop the transparent margins once.
@@ -1079,12 +1073,12 @@
       a.appendChild(el('span', 'nf-brand-text', name));
       a.classList.add('is-text');
     } else {
-      var mark = el('img', 'nf-brand-mark');
-      mark.alt = '';
+      // No logo and no brand name: reuse Jellyfin's own default header logo
+      // (the stock .pageTitleWithDefaultLogo background asset) instead of a
+      // hand-drawn or data: URI image that can be blocked or render badly.
+      var mark = el('span', 'nf-brand-default pageTitle pageTitleWithLogo pageTitleWithDefaultLogo');
       mark.setAttribute('aria-hidden', 'true');
-      mark.src = JELLYFIN_MARK;
       a.appendChild(mark);
-      a.appendChild(el('span', 'nf-brand-text', 'Jellyfin'));
       a.classList.add('is-jellyfin');
     }
   }

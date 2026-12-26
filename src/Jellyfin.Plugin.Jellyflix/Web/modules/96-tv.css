@@ -65,6 +65,17 @@ html.jellyflix .nf-tv-brand img {
   max-width: 14vw;
   object-fit: contain;
 }
+html.jellyflix .nf-tv-brand .nf-brand-default {
+  display: block;
+  flex: none;
+  width: 8.6vw;
+  height: 2.5vw;
+  margin: 0;
+  padding: 0;
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
 html.jellyflix .nf-tv-item {
   display: flex;
   align-items: center;
