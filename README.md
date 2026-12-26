@@ -6,27 +6,27 @@
 
 Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin project.
 
-![Home](assets/home.webp)
+![Home](assets/screens/home.webp)
 
 | Hover preview | Top 10 |
 |---|---|
-| ![Hover preview](assets/preview.webp) | ![Top 10](assets/top10.webp) |
+| ![Hover preview](assets/screens/preview.webp) | ![Top 10](assets/screens/top10.webp) |
 
 | Details | My List |
 |---|---|
-| ![Details](assets/details.webp) | ![My List](assets/mylist.webp) |
+| ![Details](assets/screens/details.webp) | ![My List](assets/screens/mylist.webp) |
 
 | Library | Sign-in |
 |---|---|
-| ![Library](assets/library.webp) | ![Sign-in](assets/login.webp) |
+| ![Library](assets/screens/library.webp) | ![Sign-in](assets/screens/login.webp) |
 
 | Player (paused) | Phone |
 |---|---|
-| ![Player paused](assets/player.webp) | ![Phone](assets/phone.webp) |
+| ![Player paused](assets/screens/player.webp) | ![Phone](assets/screens/phone.webp) |
 
 | Settings |
 |---|
-| ![Settings](assets/settings.webp) |
+| ![Settings](assets/screens/settings.webp) |
 
 ## Features
 

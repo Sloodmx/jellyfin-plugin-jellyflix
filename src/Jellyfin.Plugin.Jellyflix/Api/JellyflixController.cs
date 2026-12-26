@@ -133,6 +133,27 @@ public class JellyflixController : ControllerBase
     public ActionResult GetJs() => Asset("jellyflix.js", "application/javascript");
 
     /// <summary>
+    /// Gets Jellyfin's default banner logo (mark and wordmark), used when the
+    /// administrator configured neither a brand logo nor a brand name.
+    /// Served from this plugin so it stays self-origin (CSP-safe) and looks
+    /// the same on desktop, mobile, TV and the sign-in page.
+    /// </summary>
+    /// <returns>The png file.</returns>
+    [HttpGet("jellyfin-logo.png")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult GetJellyfinLogo()
+    {
+        var stream = WebAssets.Open("jellyfin-logo.png");
+        if (stream is null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = Request.Query.ContainsKey("v") ? AssetImmutableCacheControl : "public, max-age=3600";
+        return File(stream, "image/png");
+    }
+
+    /// <summary>
     /// Gets the bundled Inter font (SIL Open Font License). Cross-origin
     /// requests are allowed because TV stylesheets may live on another origin;
     /// only versioned requests are cached as immutable.

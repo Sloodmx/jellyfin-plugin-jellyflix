@@ -2006,13 +2006,20 @@ html.jellyflix .nf-brand.is-logo img {
     max-width: 60vw;
   }
 }
-html.jellyflix .amb-login-brand .amb-login-logo {
+html.jellyflix .amb-login-brand .amb-login-logo,
+html.jellyflix .amb-login-default {
   display: block;
   width: auto;
   height: var(--nf-logo-h, 44px);
   max-width: 100%;
   margin: 0 auto;
   object-fit: contain;
+}
+html.jellyflix .amb-login-default {
+  width: calc(var(--nf-logo-h, 44px) * 3.444);
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 html.jellyflix .amb-login-brand.has-logo .amb-login-name {
   display: none;

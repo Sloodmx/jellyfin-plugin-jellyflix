@@ -6,27 +6,27 @@
 
 Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfin.
 
-![Accueil](assets/home.webp)
+![Accueil](assets/screens/home.webp)
 
 | Aperçu au survol | Top 10 |
 |---|---|
-| ![Aperçu au survol](assets/preview.webp) | ![Top 10](assets/top10.webp) |
+| ![Aperçu au survol](assets/screens/preview.webp) | ![Top 10](assets/screens/top10.webp) |
 
 | Détails | Ma liste |
 |---|---|
-| ![Détails](assets/details.webp) | ![Ma liste](assets/mylist.webp) |
+| ![Détails](assets/screens/details.webp) | ![Ma liste](assets/screens/mylist.webp) |
 
 | Bibliothèque | Connexion |
 |---|---|
-| ![Bibliothèque](assets/library.webp) | ![Connexion](assets/login.webp) |
+| ![Bibliothèque](assets/screens/library.webp) | ![Connexion](assets/screens/login.webp) |
 
 | Lecteur (en pause) | Téléphone |
 |---|---|
-| ![Lecteur en pause](assets/player.webp) | ![Téléphone](assets/phone.webp) |
+| ![Lecteur en pause](assets/screens/player.webp) | ![Téléphone](assets/screens/phone.webp) |
 
 | Réglages |
 |---|
-| ![Réglages](assets/settings.webp) |
+| ![Réglages](assets/screens/settings.webp) |
 
 ## Fonctionnalités
 

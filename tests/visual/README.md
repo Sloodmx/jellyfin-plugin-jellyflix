@@ -303,7 +303,7 @@ The summary reports `SKIP` rows instead of hiding gaps:
 ```bash
 # after setup.sh, same JF_URL as the tests
 cd tests/visual
-npm run readme                 # writes assets/*.png and *.webp
+npm run readme                 # writes assets/screens/*.png and *.webp
 npm run readme -- --out=/tmp/assets --no-webp   # preview somewhere else
 ```
 

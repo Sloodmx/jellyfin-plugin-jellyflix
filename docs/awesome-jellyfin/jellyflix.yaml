@@ -42,9 +42,9 @@ description: >-
   billboard, 16:9 rows with hover previews, Top 10, redesigned details and
   episode pages, sign-in page and player skin.
 screenshots:
-  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/home.webp
-  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/preview.webp
-  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/top10.webp
-  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/details.webp
-  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/mylist.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/screens/home.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/screens/preview.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/screens/top10.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/screens/details.webp
+  - https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/screens/mylist.webp
 variants: []

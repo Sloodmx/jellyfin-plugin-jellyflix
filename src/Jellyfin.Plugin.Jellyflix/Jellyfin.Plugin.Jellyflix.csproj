@@ -31,6 +31,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Configuration\configPage.html" LogicalName="Jellyfin.Plugin.Jellyflix.Configuration.configPage.html" />
     <EmbeddedResource Include="Web\fonts\InterVariable.woff2" LogicalName="Jellyfin.Plugin.Jellyflix.Web.fonts.InterVariable.woff2" />
+    <EmbeddedResource Include="Web\jellyfin-logo.png" LogicalName="Jellyfin.Plugin.Jellyflix.Web.jellyfin-logo.png" />
     <EmbeddedResource Include="$(WebAssetsOutputPath)jellyflix.js" LogicalName="Jellyfin.Plugin.Jellyflix.Web.jellyflix.js" />
     <EmbeddedResource Include="$(WebAssetsOutputPath)jellyflix.css" LogicalName="Jellyfin.Plugin.Jellyflix.Web.jellyflix.css" />
     <EmbeddedResource Include="$(WebAssetsOutputPath)tv.css" LogicalName="Jellyfin.Plugin.Jellyflix.Web.tv.css" />

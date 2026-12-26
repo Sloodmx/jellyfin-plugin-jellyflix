@@ -63,8 +63,8 @@ More detail: [CONTRIBUTING.md](../CONTRIBUTING.md#release-and-branch-policy).
         6. 25-30 s: sign-in page + end card: "Jellyflix - free, open source
            (GPLv3), Jellyfin 12.4+, install from ...".
       **Status: follow-up task - video/GIF not yet recorded in this repo.**
-- [ ] Optional short post images: `assets/home.webp`, `assets/details.webp`,
-      `assets/preview.webp`, `assets/top10.webp`, `assets/phone.webp`.
+- [ ] Optional short post images: `assets/screens/home.webp`, `assets/screens/details.webp`,
+      `assets/screens/preview.webp`, `assets/screens/top10.webp`, `assets/screens/phone.webp`.
 - [ ] A maintainer is available to answer comments for 48 hours after each post.
 - [ ] Stable release notes and a short "What's new in this release" summary are
       ready to paste.

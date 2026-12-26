@@ -14,6 +14,10 @@
 
   var script = document.currentScript;
   var base = script && script.src ? script.src.replace(/Jellyflix\/jellyflix\.js.*$/, '') : '/';
+  var assetV = ((script && script.src && /[?&]v=([^&]+)/.exec(script.src)) || [])[1] || '';
+  function defaultJellyfinLogoUrl() {
+    return base + 'Jellyflix/jellyfin-logo.png' + (assetV ? '?v=' + encodeURIComponent(assetV) : '');
+  }
   var root = document.documentElement;
   var defaults = {
     Enabled: true,
@@ -1073,11 +1077,11 @@
       a.appendChild(el('span', 'nf-brand-text', name));
       a.classList.add('is-text');
     } else {
-      // No logo and no brand name: reuse Jellyfin's own default header logo
-      // (the stock .pageTitleWithDefaultLogo background asset) instead of a
-      // hand-drawn or data: URI image that can be blocked or render badly.
-      var mark = el('span', 'nf-brand-default pageTitle pageTitleWithLogo pageTitleWithDefaultLogo');
+      // No logo and no brand name: reuse Jellyfin's own default banner logo
+      // (bundled by the plugin, so it stays self-origin and CSP-safe).
+      var mark = el('span', 'nf-brand-default');
       mark.setAttribute('aria-hidden', 'true');
+      mark.style.backgroundImage = 'url("' + defaultJellyfinLogoUrl() + '")';
       a.appendChild(mark);
       a.classList.add('is-jellyfin');
     }
@@ -3144,13 +3148,31 @@
           });
           brand.insertBefore(limg, name);
         }
+        function paintLoginName(serverName) {
+          var custom = String(cfg.BrandName || '').trim();
+          var text = custom || (isMachineName(serverName) ? 'Jellyfin' : serverName);
+          if (!useLogo && text === 'Jellyfin') {
+            // Same default Jellyfin banner logo as the header, top-left.
+            brand.classList.add('has-default-logo');
+            name.remove();
+            var def = brand.querySelector('.amb-login-default');
+            if (!def) {
+              def = el('span', 'amb-login-default');
+              def.setAttribute('role', 'img');
+              def.setAttribute('aria-label', 'Jellyfin');
+              def.style.backgroundImage = 'url("' + defaultJellyfinLogoUrl() + '")';
+              brand.appendChild(def);
+            }
+          } else {
+            name.textContent = text;
+          }
+        }
         fetch(base + 'System/Info/Public').then(function (r) {
           return r.ok ? r.json() : {};
         }).then(function (info) {
-          var n = ((info && info.ServerName) || '').trim();
-          name.textContent = String(cfg.BrandName || '').trim() || (isMachineName(n) ? 'Jellyfin' : n);
+          paintLoginName(((info && info.ServerName) || '').trim());
         }).catch(function () {
-          name.textContent = 'Jellyfin';
+          paintLoginName('');
         });
       }
     }

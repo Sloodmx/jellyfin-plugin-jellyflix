@@ -3,9 +3,9 @@
 // shoot.mjs: run tests/visual/setup.sh first.
 //
 // Usage: node readme-shots.mjs [--out=DIR] [--no-webp]
-// Default output: <repo>/assets (home, preview, top10, details, mylist,
+// Default output: <repo>/assets/screens (home, preview, top10, details, mylist,
 // library, login, player, phone, settings as .png and .webp). Only those ten
-// names are touched: icon.* and tmdb-logo.* are left alone.
+// names are touched, and only the .webp files are linked from the READMEs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ const JF = (process.env.JF_URL || 'http://localhost:8096').replace(/\/+$/, '');
 const args = process.argv.slice(2);
 const NO_WEBP = args.includes('--no-webp');
 const outArg = args.find((a) => a.startsWith('--out='));
-const OUT = outArg ? path.resolve(outArg.slice(6)) : path.join(REPO, 'assets');
+const OUT = outArg ? path.resolve(outArg.slice(6)) : path.join(REPO, 'assets', 'screens');
 const unknown = args.filter((a) => a !== '--no-webp' && !a.startsWith('--out='));
 if (unknown.length) {
   console.error(`unknown argument(s): ${unknown.join(' ')}\nUsage: node readme-shots.mjs [--out=DIR] [--no-webp]`);
