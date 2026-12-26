@@ -2343,6 +2343,20 @@ html.jellyflix body .je-recommendations-category-header::after {
   display: none !important;
 }
 
+/* Phone: the fixed bottom tab bar overlapped the last rows of Jellyfin
+   Enhanced's Recommendations page. Its plugin page sets padding: 0 on the
+   content wrapper, and the outer .page has a fixed height, so bottom padding
+   must live on the scrolling content itself (standalone page, Custom Tabs
+   container and plugin page). */
+@media (max-width: 799px) {
+  html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container,
+  html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container-tab,
+  html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-category-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+  }
+}
+
 /* "Recently Added" / "New Episode" ribbons sit at the bottom left of every
    poster (home rows, libraries, search...), clear of the watched check and
    the episodes-left bubble in the top right corner. */
