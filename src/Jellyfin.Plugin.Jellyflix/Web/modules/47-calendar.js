@@ -14,28 +14,28 @@
         calTitle: 'Calendar', calMenu: 'Calendar', calPrev: 'Previous week', calNext: 'Next week',
         calToday: 'Today', calFollowing: 'Following', calTrending: 'Trending', calAll: 'All',
         calLibrary: 'Library', calAllLibraries: 'All libraries',
-        calEmpty: 'No episodes scheduled this week.', calError: 'Could not load the calendar.',
+        calEmpty: 'No episodes scheduled this week.', calTrendingOff: 'Trending needs a TMDb API key in the Jellyflix settings. Showing local suggestions instead.', calError: 'Could not load the calendar.',
         calRetry: 'Retry', calLoading: 'Loading\u2026'
       },
       fr: {
         calTitle: 'Calendrier', calMenu: 'Calendrier', calPrev: 'Semaine pr\u00e9c\u00e9dente', calNext: 'Semaine suivante',
         calToday: 'Aujourd\u2019hui', calFollowing: 'Abonnements', calTrending: 'Tendances', calAll: 'Tout',
         calLibrary: 'Biblioth\u00e8que', calAllLibraries: 'Toutes les biblioth\u00e8ques',
-        calEmpty: 'Aucun \u00e9pisode pr\u00e9vu cette semaine.', calError: 'Impossible de charger le calendrier.',
+        calEmpty: 'Aucun \u00e9pisode pr\u00e9vu cette semaine.', calTrendingOff: 'Tendances n\u00e9cessite une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.', calError: 'Impossible de charger le calendrier.',
         calRetry: 'R\u00e9essayer', calLoading: 'Chargement\u2026'
       },
       de: {
         calTitle: 'Kalender', calMenu: 'Kalender', calPrev: 'Vorherige Woche', calNext: 'N\u00e4chste Woche',
         calToday: 'Heute', calFollowing: 'Abonniert', calTrending: 'Im Trend', calAll: 'Alle',
         calLibrary: 'Mediathek', calAllLibraries: 'Alle Mediatheken',
-        calEmpty: 'Diese Woche sind keine Folgen geplant.', calError: 'Der Kalender konnte nicht geladen werden.',
+        calEmpty: 'Diese Woche sind keine Folgen geplant.', calTrendingOff: 'Im Trend ben\u00f6tigt einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.', calError: 'Der Kalender konnte nicht geladen werden.',
         calRetry: 'Erneut versuchen', calLoading: 'Wird geladen\u2026'
       },
       es: {
         calTitle: 'Calendario', calMenu: 'Calendario', calPrev: 'Semana anterior', calNext: 'Semana siguiente',
         calToday: 'Hoy', calFollowing: 'Siguiendo', calTrending: 'Tendencias', calAll: 'Todo',
         calLibrary: 'Biblioteca', calAllLibraries: 'Todas las bibliotecas',
-        calEmpty: 'No hay episodios programados esta semana.', calError: 'No se pudo cargar el calendario.',
+        calEmpty: 'No hay episodios programados esta semana.', calTrendingOff: 'Tendencias necesita una clave API de TMDb en los ajustes de Jellyflix.', calError: 'No se pudo cargar el calendario.',
         calRetry: 'Reintentar', calLoading: 'Cargando\u2026'
       }
     });
@@ -165,7 +165,6 @@
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.filter === filter));
       b.addEventListener('click', function () {
-        if (filter === 'trending' && !tmdbAvailable) { return; }
         if (state.filter === filter || state.closed || !node.isConnected) { return; }
         state.filter = filter;
         paintFilters();
@@ -177,10 +176,8 @@
     var follow = chip('following', A.t('calFollowing'));
     var trending = chip('trending', A.t('calTrending'));
     if (!tmdbAvailable) {
-      trending.hidden = true;
-      trending.disabled = true;
-      trending.setAttribute('aria-disabled', 'true');
-      if (state.filter === 'trending') { state.filter = 'following'; }
+      trending.title = A.t('calTrendingOff');
+      trending.setAttribute('aria-description', A.t('calTrendingOff'));
     }
     var all = chip('all', A.t('calAll'));
     filters.appendChild(follow);
@@ -420,6 +417,9 @@
       });
 
       if (!total) {
+        empty.textContent = state.filter === 'trending' && !tmdbAvailable
+          ? A.t('calTrendingOff')
+          : A.t('calEmpty');
         grid.hidden = true;
         empty.hidden = false;
       } else {
