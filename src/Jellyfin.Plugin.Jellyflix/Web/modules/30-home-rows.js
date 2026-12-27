@@ -16,9 +16,9 @@
 
   A.addStrings({
     en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching for {0}', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching', hrWatched: 'watched', hrUndo: 'Undo', hrClose: 'Close', hrRemoved: 'Removed from Continue Watching', hrRemoveFail: 'Could not remove it. Try again.', hrRestored: 'Restored to Continue Watching', hrRestoreFail: 'Could not restore it. Try again.' },
-    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder pour {0}', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de \u00ab Continuer \u00e0 regarder \u00bb', hrWatched: 'vu', hrUndo: 'Annuler', hrClose: 'Fermer', hrRemoved: 'Retir\u00e9 de \u00ab Continuer \u00e0 regarder \u00bb', hrRemoveFail: 'Impossible de le retirer. R\u00e9essayez.', hrRestored: 'Remis dans \u00ab Continuer \u00e0 regarder \u00bb', hrRestoreFail: 'Impossible de le remettre. R\u00e9essayez.' },
+    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder pour {0}', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouv. \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de \u00ab Continuer \u00e0 regarder \u00bb', hrWatched: 'vu', hrUndo: 'Annuler', hrClose: 'Fermer', hrRemoved: 'Retir\u00e9 de \u00ab Continuer \u00e0 regarder \u00bb', hrRemoveFail: 'Impossible de le retirer. R\u00e9essayez.', hrRestored: 'Remis dans \u00ab Continuer \u00e0 regarder \u00bb', hrRestoreFail: 'Impossible de le remettre. R\u00e9essayez.' },
     de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen f\u00fcr {0}', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen', hrWatched: 'gesehen', hrUndo: 'R\u00fcckg\u00e4ngig', hrClose: 'Schlie\u00dfen', hrRemoved: 'Aus Weiterschauen entfernt', hrRemoveFail: 'Konnte nicht entfernt werden. Bitte erneut versuchen.', hrRestored: 'Wieder in Weiterschauen', hrRestoreFail: 'Konnte nicht wiederhergestellt werden. Bitte erneut versuchen.' },
-    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo para {0}', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
+    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo para {0}', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Reci\u00e9n agregado', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
   });
 
   A.addStrings({
@@ -38,6 +38,13 @@
       hrComingSoon: 'Pr\u00f3ximamente esta semana', hrSeeAll: 'Ver todo', hrToday: 'Hoy', hrTomorrow: 'Ma\u00f1ana', hrTba: 'TBA', hrNextEpisode: 'Pr\u00f3ximo episodio: {0}',
       hrRec4k: '4K y HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Joyas ocultas', hrRecShort: 'Corto y dulce', hrRecReturning: 'Series que regresan', hrRecNewMonth: 'Novedades del mes', hrRecAcclaimed: 'Aclamado por la cr\u00edtica', hrRecTrending: 'Tendencias de la semana'
     }
+  });
+
+  A.addStrings({
+    en: { hrEmptyTitle: 'Nothing to show here yet', hrEmptyText: 'Open a library from the menu to browse your titles.', hrRowFail: 'Could not load this row.', hrRetry: 'Try again' },
+    fr: { hrEmptyTitle: 'Rien \u00e0 afficher ici pour le moment', hrEmptyText: 'Ouvrez une biblioth\u00e8que depuis le menu pour parcourir vos titres.', hrRowFail: 'Impossible de charger cette rang\u00e9e.', hrRetry: 'R\u00e9essayer' },
+    de: { hrEmptyTitle: 'Hier gibt es noch nichts zu sehen', hrEmptyText: '\u00d6ffne eine Bibliothek \u00fcber das Men\u00fc, um deine Titel zu durchst\u00f6bern.', hrRowFail: 'Diese Reihe konnte nicht geladen werden.', hrRetry: 'Erneut versuchen' },
+    es: { hrEmptyTitle: 'Todav\u00eda no hay nada que mostrar', hrEmptyText: 'Abre una biblioteca desde el men\u00fa para explorar tus t\u00edtulos.', hrRowFail: 'No se pudo cargar esta fila.', hrRetry: 'Reintentar' }
   });
 
   function cfgReady() {
@@ -245,7 +252,8 @@
       return String(value || '');
     }
     var opts = { day: 'numeric', month: 'short' };
-    if (d.getFullYear() !== new Date().getFullYear()) {
+    // "16 Jan" is clear in December: the year only for far away dates.
+    if (Math.abs(dayDiff(value)) > 300) {
       opts.year = 'numeric';
     }
     try {
@@ -428,6 +436,8 @@
     a.setAttribute('data-id', sid);
     a.setAttribute('data-type', 'Series');
     a.setAttribute('data-serverid', serverId);
+    // Enough of an item for the TV layout to show the series above the rows.
+    a._item = { Id: sid, ServerId: serverId, Type: 'Series', Name: ev.SeriesName || '' };
     var art = A.el('div', 'cardScalable nf-card-art nf-coming-art');
     if (sid && ev.SeriesPrimaryImageTag) {
       var url = A.imageUrl(sid, 'Primary', ev.SeriesPrimaryImageTag, 480);
@@ -456,6 +466,30 @@
     return wrap;
   }
 
+  function openCalendar() {
+    if (typeof A.openCalendar === 'function') {
+      try {
+        A.openCalendar();
+      } catch (err) { /* panel handles its own errors */ }
+    }
+  }
+
+  /* TV: the remote only walks the cards of a row, so "See all" is its last
+     card there. */
+  function seeAllCard() {
+    var wrap = A.el('div', 'nf-card-wrap');
+    var b = A.el('button', 'card nf-card nf-coming-more focusable');
+    b.type = 'button';
+    var art = A.el('span', 'cardScalable nf-card-art');
+    art.appendChild(A.icon('event'));
+    art.appendChild(A.el('span', 'nf-coming-more-label', A.t('hrSeeAll')));
+    b.appendChild(art);
+    b.addEventListener('click', openCalendar);
+    wrap.appendChild(b);
+    wrap._cardLink = b;
+    return wrap;
+  }
+
   function addComingAction(sec) {
     var head = sec && sec.querySelector ? sec.querySelector('.nf-row-head') : null;
     if (!head || head.querySelector('.nf-coming-all')) {
@@ -466,11 +500,7 @@
     btn.hidden = typeof A.openCalendar !== 'function';
     btn.addEventListener('click', function (e) {
       e.preventDefault();
-      if (typeof A.openCalendar === 'function') {
-        try {
-          A.openCalendar();
-        } catch (err) { /* panel handles its own errors */ }
-      }
+      openCalendar();
     });
     var dots = head.querySelector('.nf-row-pages');
     head.insertBefore(btn, dots || null);
@@ -495,6 +525,90 @@
     });
   }
 
+  /* ---------------- failed requests ----------------
+     A request lost to the network or to a server error is tried again: a few
+     times with growing delays, then only when the connection comes back, on
+     the next visit or on "Try again". Nothing runs while the home page is
+     not on screen. */
+  var RETRY_MAX = 5;
+  var retries = new Set();
+
+  function transient(err) {
+    var status = err && Number(err.status);
+    return !status || status >= 500 || status === 408 || status === 429;
+  }
+
+  function makeRetry(owner, run, onGiveUp) {
+    return { owner: owner, run: run, onGiveUp: onGiveUp, fails: 0, timer: null, gaveUp: false };
+  }
+
+  function dropRetry(task) {
+    if (task) {
+      clearTimeout(task.timer);
+      task.timer = null;
+      retries.delete(task);
+    }
+  }
+
+  function runRetry(task) {
+    clearTimeout(task.timer);
+    task.timer = null;
+    if (task.owner._ambDisposed || !task.owner.isConnected) {
+      retries.delete(task);
+      return;
+    }
+    // Left waiting: resumeRetries() picks it up when home is shown again.
+    if (!onHome() || document.hidden) {
+      return;
+    }
+    retries.delete(task);
+    calls = 0;
+    task.run();
+  }
+
+  function scheduleRetry(task) {
+    clearTimeout(task.timer);
+    task.timer = null;
+    retries.add(task);
+    if (navigator.onLine === false) {
+      return;
+    }
+    task.fails++;
+    if (task.fails > RETRY_MAX) {
+      task.gaveUp = true;
+      if (task.onGiveUp) {
+        task.onGiveUp();
+      }
+      return;
+    }
+    task.timer = setTimeout(function () {
+      runRetry(task);
+    }, Math.min(30000, 2000 * Math.pow(2, task.fails - 1)));
+  }
+
+  function resumeRetries(fresh) {
+    Array.from(retries).forEach(function (task) {
+      if (fresh) {
+        task.fails = 0;
+        task.gaveUp = false;
+      }
+      if (fresh || (!task.timer && !task.gaveUp && navigator.onLine !== false)) {
+        runRetry(task);
+      }
+    });
+  }
+
+  function pauseRetries() {
+    retries.forEach(function (task) {
+      clearTimeout(task.timer);
+      task.timer = null;
+    });
+  }
+
+  window.addEventListener('online', function () {
+    resumeRetries(true);
+  });
+
   /* Every listener/timer created for one row is released by disposeRow():
      removed rows must not keep a window resize listener, an observer entry
      or a running glide animation alive. */
@@ -503,6 +617,7 @@
       return;
     }
     node._ambDisposed = true;
+    dropRetry(node._ambRetry);
     try {
       if (node._ambIoUnobserve) {
         node._ambIoUnobserve();
@@ -807,6 +922,42 @@
     sec.appendChild(wrap);
     var paint = attachPaging(sec, track, dots);
 
+    var failBox = null;
+    function clearFail() {
+      if (!failBox) {
+        return;
+      }
+      var hadFocus = failBox.contains(document.activeElement);
+      failBox.remove();
+      failBox = null;
+      wrap.hidden = false;
+      if (hadFocus) {
+        focusNode(h);
+      }
+    }
+    sec._ambRetry = makeRetry(sec, function () {
+      clearFail();
+      sec._ambStarted = null;
+      sec._ambLoad();
+    }, function () {
+      if (failBox) {
+        return;
+      }
+      if (!h.textContent.trim()) {
+        h.textContent = opts.fallbackTitle || '';
+      }
+      failBox = A.el('div', 'nf-row-fail');
+      failBox.appendChild(A.el('span', null, A.t('hrRowFail')));
+      var again = A.el('button', 'nf-row-fail-btn', A.t('hrRetry'));
+      again.type = 'button';
+      again.addEventListener('click', function () {
+        resumeRetries(true);
+      });
+      failBox.appendChild(again);
+      wrap.hidden = true;
+      sec.appendChild(failBox);
+    });
+
     sec._ambLoad = function () {
       if (sec._ambDisposed) {
         return Promise.resolve('empty');
@@ -844,6 +995,9 @@
             }
           }
         });
+        if (typeof opts.lastCard === 'function') {
+          track.appendChild(opts.lastCard());
+        }
         sec.classList.remove('is-loading');
         paint();
         if (typeof A.applyNextBadges === 'function') {
@@ -851,9 +1005,13 @@
         }
         A.schedule();
         return 'ok';
-      }).catch(function () {
+      }).catch(function (err) {
         if (!sec._ambDisposed) {
-          removeRow(sec);
+          if (transient(err)) {
+            scheduleRetry(sec._ambRetry);
+          } else {
+            removeRow(sec);
+          }
         }
         return 'error';
       });
@@ -1223,8 +1381,6 @@
         return String(a.Date).localeCompare(String(b.Date));
       });
       return { items: list, min: 1 };
-    }).catch(function () {
-      return { items: [], min: 1 };
     });
   }
 
@@ -1237,7 +1393,6 @@
       SortOrder: 'Descending',
       Limit: 20,
       ImageTypeLimit: 1,
-      EnableImageTypes: 'Primary',
       Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
     }).then(function (r) {
       return { items: wanted(r), min: 1 };
@@ -1254,7 +1409,6 @@
       SortOrder: 'Descending',
       Limit: 24,
       ImageTypeLimit: 1,
-      EnableImageTypes: 'Primary',
       Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
     }).then(function (r) {
       return { items: wanted(r), min: 1 };
@@ -1324,7 +1478,6 @@
       SortOrder: 'Descending',
       Limit: 120,
       ImageTypeLimit: 1,
-      EnableImageTypes: 'Primary',
       Fields: 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo,Genres,CommunityRating,OfficialRating,MediaStreams'
     }).then(function (r) {
       var list = wanted(r).filter(function (it) {
@@ -1350,8 +1503,7 @@
         IncludeItemTypes: 'Movie,Series',
         Limit: wantedIds.length,
         Fields: 'PrimaryImageAspectRatio,ProductionYear,DateCreated,DateLastMediaAdded,UserData,RunTimeTicks,SeriesInfo',
-        ImageTypeLimit: 1,
-        EnableImageTypes: 'Primary'
+        ImageTypeLimit: 1
       }).then(function (r) {
         var byId = {};
         wanted(r).forEach(function (it) { byId[String(it.Id)] = it; });
@@ -1370,7 +1522,6 @@
       SortOrder: 'Descending',
       Limit: 20,
       ImageTypeLimit: 1,
-      EnableImageTypes: 'Primary',
       Fields: 'Genres,ProductionYear,CommunityRating,OfficialRating'
     }).then(function (r) {
       return { items: wanted(r), min: 1 };
@@ -1571,6 +1722,7 @@
     var host = A.el('div', 'amb-rows nf-rows');
     host.setAttribute('data-cfg-rev', rev);
     host._ambCfgSig = sig;
+    host._ambBusy = 1;
     ctx.sections.insertAdjacentElement('afterend', host);
     calls = 0;
     /* Row order comes from the RowOrder setting: one hidden slot per row
@@ -1601,31 +1753,57 @@
       host._ambLive[key] = make;
       add(make(), key);
     };
-    var rest = function (views) {
+    /* One of the lists the rows are made from; asked for again after a
+       network or server error. */
+    var fetchList = function (ask, done) {
+      host._ambBusy++;
+      var task = makeRetry(host, function () {
+        ask().then(function (list) {
+          if (host._ambDisposed || !host.isConnected) {
+            return;
+          }
+          host._ambBusy--;
+          done(list);
+          syncEmpty(host);
+        }).catch(function (err) {
+          if (host._ambDisposed || !host.isConnected) {
+            return;
+          }
+          if (transient(err)) {
+            scheduleRetry(task);
+            return;
+          }
+          host._ambBusy--;
+          syncEmpty(host);
+        });
+      });
+      task.run();
+    };
+    var latest = function (views) {
+      var libs = views.filter(function (v) {
+        return v.CollectionType === 'movies' || v.CollectionType === 'tvshows';
+      }).sort(function (x, y) {
+        return (x.CollectionType === 'movies' ? 0 : 1) - (y.CollectionType === 'movies' ? 0 : 1);
+      });
+      libs.forEach(function (v) {
+        // "New Movies" / "New TV Shows"; the library name only when two
+        // libraries of the same kind would share a title.
+        var twins = libs.filter(function (o) {
+          return o.CollectionType === v.CollectionType;
+        }).length > 1;
+        var title = twins ? A.t('hrLatest', v.Name) : A.t(v.CollectionType === 'tvshows' ? 'hrNewShows' : 'hrNewMovies');
+        add(makeRow('latest-' + v.Id, title, function () {
+          return loadLatest(v);
+        }), 'latest');
+      });
+    };
+    var rest = function () {
       if (host._ambDisposed || !host.isConnected) {
         return;
       }
       if (cfg.RowContinue !== false) {
         live('continue', function () {
-          return makeRow('continue', '', loadContinue, { progress: true, thumb: false });
-        });
-      }
-      if (cfg.RowLatest !== false) {
-        var libs = views.filter(function (v) {
-          return v.CollectionType === 'movies' || v.CollectionType === 'tvshows';
-        }).sort(function (x, y) {
-          return (x.CollectionType === 'movies' ? 0 : 1) - (y.CollectionType === 'movies' ? 0 : 1);
-        });
-        libs.forEach(function (v) {
-          // "New Movies" / "New TV Shows"; the library name only when two
-          // libraries of the same kind would share a title.
-          var twins = libs.filter(function (o) {
-            return o.CollectionType === v.CollectionType;
-          }).length > 1;
-          var title = twins ? A.t('hrLatest', v.Name) : A.t(v.CollectionType === 'tvshows' ? 'hrNewShows' : 'hrNewMovies');
-          add(makeRow('latest-' + v.Id, title, function () {
-            return loadLatest(v);
-          }), 'latest');
+          return makeRow('continue', '', loadContinue, { progress: true, thumb: false, fallbackTitle: A.t('hrContinuePlain') });
         });
       }
       var season = cfg.RowSeasonal !== false ? currentSeason() : null;
@@ -1663,7 +1841,10 @@
         }
       }
       if (cfg.RowComing !== false) {
-        var comingRow = makeRow('coming', A.t('hrComingSoon'), loadComing, { renderItem: comingCard });
+        var comingRow = makeRow('coming', A.t('hrComingSoon'), loadComing, {
+          renderItem: comingCard,
+          lastCard: A.isTv() && typeof A.openCalendar === 'function' ? seeAllCard : null
+        });
         addComingAction(comingRow);
         add(comingRow, 'coming');
       }
@@ -1677,16 +1858,15 @@
       var nRaw = cfg.GenreRowCount == null ? 3 : (cfg.GenreRowCount | 0);
       var n = Math.max(0, Math.min(8, nRaw));
       if (cfg.RowGenres !== false && n) {
-        topGenres(n).then(function (genres) {
-          if (host._ambDisposed || !host.isConnected) {
-            return;
-          }
+        fetchList(function () {
+          return topGenres(n);
+        }, function (genres) {
           genres.forEach(function (g) {
             add(makeRow('genre', g, function () {
               return loadGenre(g);
             }), 'genres');
           });
-        }).catch(function () {});
+        });
       }
       placeTop10(ctx, host);
     };
@@ -1695,11 +1875,78 @@
     if (!client) {
       return;
     }
-    client.getUserViews({}, uid()).then(function (r) {
-      rest((r && r.Items) || []);
-    }).catch(function () {
-      rest([]);
+    // Rows show up as they are taken out, hidden or added: look again then.
+    if ('MutationObserver' in window) {
+      host._ambWatch = new MutationObserver(function () {
+        syncEmpty(host);
+      });
+      host._ambWatch.observe(host, { childList: true });
+      host._ambWatch.observe(host.parentNode, { childList: true });
+    }
+    var first = true;
+    var start = function () {
+      if (first) {
+        first = false;
+        host._ambBusy--;
+        rest();
+      }
+    };
+    if (cfg.RowLatest === false) {
+      start();
+      syncEmpty(host);
+      return;
+    }
+    fetchList(function () {
+      return Promise.resolve(client.getUserViews({}, uid())).then(function (r) {
+        return (r && r.Items) || [];
+      }).catch(function (err) {
+        // The other rows do not need the libraries.
+        start();
+        throw err;
+      });
+    }, function (views) {
+      start();
+      latest(views);
     });
+  }
+
+  /* ---------------- nothing to show ----------------
+     Once every row and the billboard have answered and none is left, say so
+     instead of leaving a black page. */
+  function hasContent(host) {
+    if (host.querySelector(':scope > .nf-row:not([hidden]), :scope > .amb-top10:not([hidden])')) {
+      return true;
+    }
+    return Array.prototype.some.call(host.parentNode.children, function (n) {
+      if (n === host || n.matches('.homeSectionsContainer, .nf-tv-stage, .amb-hero.amb-skeleton, .amb-top10[hidden]')) {
+        return false;
+      }
+      // The billboard, or something another plugin put on the page.
+      return n.offsetHeight > 1 && !!(n.textContent.trim() || n.querySelector('img, canvas, video, iframe, .card'));
+    });
+  }
+
+  function syncEmpty(host) {
+    if (!host || host._ambDisposed || !host.isConnected) {
+      return;
+    }
+    var box = host.querySelector(':scope > .nf-home-empty');
+    if (host._ambBusy > 0 || hasContent(host)) {
+      if (box) {
+        box.remove();
+      }
+      return;
+    }
+    // First answer still on its way. Later on the core asks again on every
+    // pass: the message then stays.
+    if (box || host.parentNode.querySelector(':scope > .amb-hero.amb-skeleton, :scope > .amb-top10[hidden]')) {
+      return;
+    }
+    box = A.el('div', 'nf-home-empty');
+    box.setAttribute('role', 'status');
+    box.appendChild(A.el('h2', 'nf-home-empty-title', A.t('hrEmptyTitle')));
+    box.appendChild(A.el('p', 'nf-home-empty-text', A.t('hrEmptyText')));
+    host.appendChild(box);
   }
 
   /* The home page stays in memory while a title is played, so Continue
@@ -1834,6 +2081,15 @@
       return;
     }
     host._ambDisposed = true;
+    if (host._ambWatch) {
+      host._ambWatch.disconnect();
+      host._ambWatch = null;
+    }
+    retries.forEach(function (task) {
+      if (task.owner === host) {
+        dropRetry(task);
+      }
+    });
     // The Top 10 row belongs to the core: move it out before the host goes
     // so a rebuild can put it back in the right slot.
     var top = host.querySelector(':scope > .amb-top10');
@@ -1878,6 +2134,8 @@
         ctx.sections.insertAdjacentElement('afterend', host);
       }
       refreshStaleRows(host);
+      resumeRetries(false);
+      syncEmpty(host);
     } else {
       stale = {};
       build(ctx, rev, sig);
@@ -2384,6 +2642,7 @@
     resetNextCache();
     clearNextBadges();
     stale = {};
+    pauseRetries();
     var h = document.querySelector('.amb-rows');
     if (h) {
       h._ambCfgSig = null;
@@ -2399,6 +2658,11 @@
         restoreScroll();
       }
       backNav = false;
+      if (onHome()) {
+        resumeRetries(true);
+      } else {
+        pauseRetries();
+      }
     },
     run: function (r) {
       prunePaging();
