@@ -1302,6 +1302,13 @@ async function captureSearch(page, tracker, size) {
     await settle(page, 800);
     const n = await page.locator('.page:not(.hide) .card[data-id]').count();
     check(n >= 1, 'search page has no result cards');
+    // Wait for the NEW ribbon pass, otherwise screenshots can race the badge
+    // decorate step (3 fixture titles match "a" and are recent enough).
+    await page.waitForFunction(() => document.querySelectorAll('.page:not(.hide) .card .nf-ribbon').length >= 3, null, { timeout: 15000 })
+      .catch(async () => {
+        const got = await page.locator('.page:not(.hide) .card .nf-ribbon').count();
+        throw new Error(`search page expected >=3 NEW ribbons, got ${got}`);
+      });
     await scrollThrough(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await waitImages(page);
