@@ -72,7 +72,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 ### Player
 - Restyled controls, skip button, chapters and next-episode card.
 - Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution, with audio tracks labelled correctly (no mismatched audio labels).
-- Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time.
+- Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time. It never overrides a quality you picked yourself, and needs an account allowed to transcode video.
 - Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Cancel.
 - French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
 - Pause screen with the title logo, summary and end time.
@@ -273,7 +273,7 @@ endpoint it adds.
   `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`
   (empty unless the poster wall is enabled).
 - **Signed-in endpoints:** `GET /Jellyflix/Top10`, `GET /Jellyflix/Upcoming/{seriesId}`, `GET /Jellyflix/Calendar` and `GET /Jellyflix/NextEpisodes` require a signed-in user; the browser then loads the matched library items with that user's Jellyfin token, so Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a signed-in user and only reads/updates that user's own audio-version choice. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` additionally require a Jellyfin administrator.
-- **Buffering quality limit:** stored only in the browser's `localStorage` (`jellyflix-buffer-limit-v1`) with the user id, target bitrate and a 2-hour expiry; no personal data or tokens.
+- **Buffering quality limit:** stored only in the browser's `localStorage` (`jellyflix-buffer-limit-v1`) with the user id, target bitrate, previous bitrate, network type (local or remote) and a 2-hour expiry; no personal data or tokens. While it applies, Jellyfin's own saved quality setting in this browser holds the limited bitrate; it goes back to automatic when the limit is restored or expires.
 - **Per-user data:** the audio-version choice is stored in
   `DataPath/jellyflix/users.json` on the server (not in the browser, not in a
   shared file) and caches are isolated per user. No passwords or tokens are
