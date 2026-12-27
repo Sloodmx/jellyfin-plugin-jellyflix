@@ -221,6 +221,9 @@ html.jellyflix .nf-ask-card {
 html.jellyflix .nf-ask-card.is-closing { opacity: 0; transition: opacity 0.18s ease; }
 @keyframes nf-ask-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 html.jellyflix .nf-ask-title { margin: 0 32px 14px 0; font-size: 1.1em; font-weight: 700; line-height: 1.35; }
+html.jellyflix .nf-ask-card .nf-ask-title {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 html.jellyflix .nf-ask-close {
   position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; color: #bcbcbc; display: flex; align-items: center; justify-content: center; cursor: pointer;
@@ -244,10 +247,12 @@ html.jellyflix.layout-tv .nf-panel .nf-ask-btn:focus { background: #fff !importa
 @media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-ask-card {
     right: max(12px, env(safe-area-inset-right, 0px));
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
     max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
-  html.jellyflix .nf-ask-close { width: 44px; height: 44px; }
+  html.jellyflix .nf-ask-card { padding: 10px 12px 12px; font-size: 14px; }
+  html.jellyflix .nf-ask-title { margin-bottom: 8px; }
+  html.jellyflix .nf-ask-close { top: 4px; right: 4px; width: 44px; height: 44px; }
   html.jellyflix .nf-ask-btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { html.jellyflix .nf-ask-card { animation: none; } }
