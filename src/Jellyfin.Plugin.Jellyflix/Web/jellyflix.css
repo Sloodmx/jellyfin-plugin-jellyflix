@@ -304,6 +304,9 @@ html.jellyflix .sectionTitle-cards {
   letter-spacing: -0.2px;
   margin: 0;
 }
+html.jellyflix.amb-r-prefs .perLibrarySettings .sectionTitle {
+  margin-bottom: 18px;
+}
 html.jellyflix .sectionTitleTextButton {
   display: inline-flex;
   align-items: center;
@@ -1681,4 +1684,14 @@ html.jellyflix.amb-hide-avatar-edit #userProfilePage #uploadImage {
 }
 html.jellyflix.amb-hide-avatar-edit #userProfilePage .imagePlaceHolder {
   pointer-events: none;
+}
+
+/* Phone profile sheet: transparent layer just under the menu (z-index 1200).
+   The sheet's own shadow does the dimming. */
+.nf-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1199;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
