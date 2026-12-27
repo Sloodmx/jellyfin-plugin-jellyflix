@@ -2,10 +2,20 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.4.0.3] - 2026-12-27
 
 ### Changed
 - Compatibility: raised `targetAbi` from `12.0.0.0` to `12.4.0.0`, matching the Jellyfin 12.4 NuGet packages the plugin is compiled against and the Jellyfin 12.4 visual test server. Jellyfin 12.4+ is now required (see `build.yaml`); version checks enforce that `targetAbi` matches the Jellyfin.Controller/Jellyfin.Model package versions.
+- Phone navigation surfaces plugin pages such as Jellyfin Enhanced Recommendations through the top navigation and library chips; chips remain available on plugin and native Home tabs.
+- Refreshed visual regression baselines for the updated desktop, phone and TV layouts.
+
+### Fixed
+- Backend and security: plugin updates validate a dedicated plugin folder before deleting anything, avoid overwriting a loaded DLL in place on Windows, apply the redirect allowlist with auto-redirect disabled, verify `build-info.json` before release uploads, enforce manifest immutability, prevent `q=0` being overwritten by a wildcard encoding, validate stored audio preferences, revalidate brand logos with ETags, and harden the poster wall cache and update workflows.
+- TMDb and calendar: per-key single-flight requests replace the global lock, request concurrency and time budgets are bounded, partial failures use a short cache TTL, cache keys include the day and API key fingerprint, network `IOException` falls back to local data, extreme dates and `IndexNumberEnd` values cannot overflow, and client timezone offset keeps air dates aligned.
+- Frontend: fixes multi-user Ask/Taste Seed/Undo actions leaking across profile changes, serializes likes/favorites/audio choices, removes empty live rows, retries failed details/player/hero/explore requests, cancels orphaned search timers, fixes billboard Pause, keyboard access to cards and the preview dialog, MUI modal guards, config save error visibility, version badge refresh, picker menus, calendar library filtering, and the Trending empty-state message when no TMDb key is configured.
+- Seerr search: Jellyflix's library-only empty state no longer covers or hides Jellyfin Enhanced / Seerr search results.
+- Mobile and TV: unified phone breakpoints and landscape handling, fixed the mobile player OSD overflow, search-clear padding, swipe handling over overlays, profile sheet scroll lock, 44 px touch targets, safe-area insets, details skeleton timeout, TV remote Back handling on pickers and Playing Next, hidden TV navigation, track label legibility and 10-foot scaling, and included the native TV module in `tv.css`.
+- Tooling: fixed calendar/coming-soon and playback visual checks, deterministic packaging docs, CI release checks, visual baseline update staging, and visual test server loopback binding.
 
 ## [1.4.0.2] - 2026-12-27
 

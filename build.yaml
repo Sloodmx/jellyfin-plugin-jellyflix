@@ -1,7 +1,7 @@
 ---
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
-version: "1.4.0.2"
+version: "1.4.0.3"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
@@ -17,6 +17,7 @@ owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"
 changelog: >
+  1.4.0.3: Full audit hardening and UX fixes. Requires Jellyfin 12.4+. Safer plugin updates and release workflow, TMDb/calendar caching and timezone fixes, multi-user privacy and keyboard accessibility, responsive phone/TV fixes, phone plugin tabs (Recommendations), Seerr search coexistence and refreshed visual baselines.
   1.4.0.2: Every new title/episode keeps its NEW ribbon (including New Movies / New TV Shows and New Episodes rows), new-series recency uses the latest of DateCreated/DateLastMediaAdded; Jellyfin Enhanced Similar/Recommended rows on details pages stay contained on phones and get Jellyflix paging.
   1.4.0.1: Mobile next-episode date badge moved to the bottom of posters (above the NEW ribbon when present) so it no longer overlaps the episode count; search screenshot tolerance stabilised.
   1.4.0.0: Calendar, missing episodes and multi-episode labels, next-episode badges and Coming Soon row, home-row recipes, Taste Seed, buffering-aware quality and full-screen Playing Next; admin in-plugin updates (latest/dev), current TMDb trends in the Top 10; real-film README screenshots.
