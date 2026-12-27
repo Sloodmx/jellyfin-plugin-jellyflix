@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "1.4.0.2",
+        "changelog": "### Fixed\n- NEW ribbons now appear on every new card (including the New Movies / New TV Shows and New Episodes rows) instead of being capped at two per row or skipped once per page; a newly added series is considered new from whichever is newer, `DateCreated` or `DateLastMediaAdded`, and new episodes keep their own ribbon label.\n- Jellyfin Enhanced Similar/Recommended rows on item details pages stay inside the phone viewport (no page-level horizontal overflow), get Jellyflix row paging/wrapping, and keep clear space above the bottom tab bar.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.4.0.2/jellyflix_1.4.0.2.zip",
+        "checksum": "90dcb93cfe604e5a7ab33b791cedb132",
+        "timestamp": "2026-12-27T03:09:06Z"
+      },
+      {
         "version": "1.4.0.1",
         "changelog": "### Fixed\n- On phones, the next-episode date badge now sits at the bottom of posters instead of overlapping the top-right episode count bubble, and lifts above the centred NEW ribbon when a card has both.\n- Visual regression checks allow the small font-antialiasing noise on dense search-page screenshots without relaxing the other screenshots.",
         "targetAbi": "12.0.0.0",
