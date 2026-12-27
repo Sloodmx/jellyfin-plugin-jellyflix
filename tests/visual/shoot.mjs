@@ -176,8 +176,18 @@ async function waitImages(page, timeout = 8000) {
     }))), timeout).catch(() => {});
   // Wait for the Inter web font: TV/native layouts can screenshot with the
   // fallback font otherwise, shifting text antialiasing past the pixel budget.
-  await page.evaluate(() => {
-    if (document.fonts && document.fonts.ready) return document.fonts.ready.then(() => true);
+  await page.evaluate(async () => {
+    if (!document.fonts) return true;
+    try {
+      await Promise.all([
+        document.fonts.load('400 16px "Jellyflix Inter"'),
+        document.fonts.load('500 16px "Jellyflix Inter"'),
+        document.fonts.load('700 16px "Jellyflix Inter"'),
+        document.fonts.load('900 16px "Jellyflix Inter"')
+      ]);
+      if (document.fonts.ready) await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    } catch { /* fonts optional */ }
     return true;
   }).catch(() => {});
 }
