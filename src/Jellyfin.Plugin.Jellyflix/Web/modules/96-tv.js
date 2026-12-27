@@ -106,12 +106,37 @@
     return document.activeElement === n;
   }
 
+  function dialogVisible(node) {
+    if (!node || node.classList.contains('MuiModal-hidden') || node.closest('.MuiModal-hidden')) {
+      return false;
+    }
+    if (node.getAttribute('aria-hidden') === 'true') {
+      return false;
+    }
+    if (!node.getClientRects || !node.getClientRects().length) {
+      return false;
+    }
+    try {
+      var cs = window.getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden') {
+        return false;
+      }
+    } catch (e) { /* ignore */ }
+    return true;
+  }
+
   function dialogOpen() {
-    return !!document.querySelector(
+    var nodes = document.querySelectorAll(
       '.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root, ' +
-      '.MuiMenu-root, .MuiMenu-paper, .nf-panel:not(.is-closing), .amb-nf-track-menu:not([hidden]), ' +
+      '.MuiModal-root, .MuiMenu-paper, .nf-panel:not(.is-closing), .amb-nf-track-menu:not([hidden]), ' +
       '.amb-eps-menu:not([hidden]), .actionSheet.opened, .amb-next-screen, .nf-ask-card:not(.is-closing)'
     );
+    for (var i = 0; i < nodes.length; i++) {
+      if (dialogVisible(nodes[i])) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /* ---------------- top navigation ---------------- */

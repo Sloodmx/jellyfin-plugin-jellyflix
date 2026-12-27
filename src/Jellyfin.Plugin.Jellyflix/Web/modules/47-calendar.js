@@ -268,7 +268,7 @@
           var t = String(v.CollectionType || '').toLowerCase();
           return !t || t === 'tvshows' || t === 'mixed';
         });
-        if (items.length <= 1) {
+        if (items.length === 0) {
           library.hidden = true;
           return;
         }

@@ -2042,7 +2042,7 @@
       return;
     }
     var b = document.querySelector('.amb-search-btn');
-    if (b && b.offsetParent !== null && !document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiModal-root, [role="dialog"][aria-modal="true"]')) {
+    if (b && b.offsetParent !== null && !document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root:not(.MuiModal-hidden), .MuiModal-root:not(.MuiModal-hidden), [role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')) {
       e.preventDefault();
       if (!b.parentNode.classList.contains('is-open')) {
         b.click();
