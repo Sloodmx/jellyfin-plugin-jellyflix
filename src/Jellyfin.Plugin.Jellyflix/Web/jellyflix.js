@@ -3372,10 +3372,17 @@
      ======================================================================= */
 
   var loginBg = null;
+  var loginTiles = null;
+  var loginTilesObserver = null;
 
   function ensureLogin() {
     var page = document.querySelector('#loginPage:not(.hide)');
     if (!page) {
+      if (loginTilesObserver) {
+        loginTilesObserver.disconnect();
+        loginTilesObserver = null;
+        loginTiles = null;
+      }
       if (loginBg) {
         loginBg.remove();
         loginBg = null;
@@ -3397,7 +3404,20 @@
     }
     document.body.classList.toggle('amb-no-profiles', !cfg.ShowProfilePicker);
     if (card) {
-      card.classList.toggle('amb-login-profiles', !!(visual && !visual.classList.contains('hide')));
+      var showTiles = function () {
+        card.classList.toggle('amb-login-profiles', !!(visual && !visual.classList.contains('hide')));
+      };
+      showTiles();
+      // Picking a tile or going back only flips a class on the form, which the
+      // page observer does not report.
+      if (visual && loginTiles !== visual) {
+        loginTiles = visual;
+        if (loginTilesObserver) {
+          loginTilesObserver.disconnect();
+        }
+        loginTilesObserver = new MutationObserver(showTiles);
+        loginTilesObserver.observe(visual, { attributes: true, attributeFilter: ['class'] });
+      }
     }
     var ownLang = hasOwnStrings(lang());
     var vTitle = visual && visual.querySelector('h1');
@@ -3421,7 +3441,8 @@
         for (var k = 0; k < label.length; k++) {
           h = (h * 31 + label.charCodeAt(k)) >>> 0;
         }
-        box.style.backgroundColor = palette[h % palette.length];
+        // The card theme paints this box with !important.
+        box.style.setProperty('background-color', palette[h % palette.length], 'important');
         box.style.position = 'absolute';
         box.style.inset = '0';
         iconNode.remove();
@@ -3485,6 +3506,7 @@
             }
           } else {
             name.textContent = text;
+            name.title = text;
           }
         }
         fetch(base + 'System/Info/Public').then(function (r) {
@@ -3626,9 +3648,17 @@
 
   function buildPosterWall(host, ids) {
     var wall = el('div', 'amb-login-wall');
-    var cells = Math.max(48, ids.length);
-    for (var i = 0; i < cells; i++) {
-      var id = ids[(i * 7) % ids.length];
+    // Same geometry as .amb-login-wall: 124% of the screen, columns of at
+    // least 150px, 6px gaps, 2:3 posters. Sized for the whole screen, so
+    // enlarging the window later leaves no hole.
+    var w = Math.max(window.innerWidth, window.screen.width || 0) * 1.24;
+    var h = Math.max(window.innerHeight, window.screen.height || 0) * 1.24;
+    var cols = Math.max(1, Math.floor((w + 6) / 156));
+    var rows = Math.ceil(h / (((w + 6) / cols - 6) * 1.5 + 6)) + 1;
+    // Each row starts further in the list: repeats never line up.
+    var shift = Math.max(1, Math.round(ids.length * 0.38));
+    for (var i = 0; i < cols * rows; i++) {
+      var id = ids[(i % cols + Math.floor(i / cols) * shift) % ids.length];
       var s = el('span');
       s.style.backgroundImage = 'url("' + base + 'Items/' + encodeURIComponent(id) + '/Images/Primary?maxWidth=300&quality=80")';
       wall.appendChild(s);

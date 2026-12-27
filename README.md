@@ -169,7 +169,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | **Brand** | | |
 | Brand name | empty | Text shown top left and on the sign-in page. Empty uses the server name. |
 | Brand logo URL | empty | Optional image (https://... or /path) shown instead of the brand name. Absolute http(s) URLs are fetched and cached server-side by the plugin (see [Privacy](#privacy)). |
-| Logo height (px) | `44` | Height of the logo in the top bar; the sign-in page shows it twice as large. |
+| Logo height (px) | `44` | Height of the logo in the top bar and on the sign-in page (phones cap it to fit). |
 | Accent color | `#e50914` | Accent used everywhere: buttons, progress bars, focus, highlights. |
 | Poster size | Medium | Size of the cards in rows and libraries. |
 | **Home** | | |

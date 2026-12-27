@@ -169,7 +169,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | **Marque** | | |
 | Nom de la marque | vide | Texte affiché en haut à gauche et sur la page de connexion. Vide = nom du serveur. |
 | URL du logo | vide | Image optionnelle (https://... ou /chemin) affichée à la place du nom. Les URL http(s) absolues sont récupérées et mises en cache côté serveur par le plugin (voir [Confidentialité](#confidentialité)). |
-| Hauteur du logo (px) | `44` | Hauteur du logo dans la barre du haut ; la page de connexion l'affiche deux fois plus grand. |
+| Hauteur du logo (px) | `44` | Hauteur du logo dans la barre du haut et sur la page de connexion (plafonnée sur téléphone). |
 | Couleur d'accent | `#e50914` | Couleur d'accent utilisée partout : boutons, barres de progression, focus, surbrillances. |
 | Taille des affiches | Moyenne | Taille des cartes dans les rangées et les bibliothèques. |
 | **Accueil** | | |
