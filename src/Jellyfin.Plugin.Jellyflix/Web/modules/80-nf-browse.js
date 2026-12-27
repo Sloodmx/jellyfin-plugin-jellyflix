@@ -478,8 +478,15 @@
     var query = ((input && input.value) || A.hashParams().get('query') || '').trim();
     var msg = page.querySelector('.noItemsMessage');
     var results0 = page.querySelector('.searchResults');
+    // Jellyfin Enhanced / Seerr owns its own results section and no-results
+    // message on the search page. Never cover its results with Jellyflix's
+    // library-only empty state (searches for titles not in the library are
+    // common when the user wants to request them through Seerr).
+    var seerrOwnsSearch = !!(page.querySelector(
+      '.jellyseerr-section, .jellyseerr-no-results-message, #jellyseerr-search-icon.is-active'
+    ));
     var empty = msg && !msg.classList.contains('hide') && msg.textContent.trim() && query &&
-      !(results0 && results0.querySelector('.card'));
+      !(results0 && results0.querySelector('.card')) && !seerrOwnsSearch;
     page.classList.toggle('amb-nfb-noresults', !!empty);
     if (empty) {
       emptyState(page, query);

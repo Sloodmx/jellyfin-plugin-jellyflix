@@ -567,7 +567,11 @@ html.jellyflix .amb-nfb-explore-link:focus-visible {
 }
 
 /* No results */
-html.jellyflix .amb-nfb-search.amb-nfb-noresults .noItemsMessage {
+html.jellyflix .amb-nfb-search.amb-nfb-noresults .noItemsMessage:not(.jellyseerr-no-results-message) {
+  display: none !important;
+}
+/* Never let Jellyflix's library-only empty state cover Seerr results. */
+html.jellyflix #searchPage:has(.jellyseerr-section) .amb-nfb-empty {
   display: none !important;
 }
 html.jellyflix .amb-nfb-empty {

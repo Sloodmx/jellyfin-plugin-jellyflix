@@ -1445,7 +1445,26 @@
 
   var tvTabs = [];
   function customTabs() {
-    var found = Array.prototype.map.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
+    var found = [];
+    var seen = {};
+    function cleanLabel(n) {
+      return n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    }
+    function addEntry(entry) {
+      if (!entry || !entry.label) {
+        return;
+      }
+      var labelKey = 'label:' + entry.label.toLowerCase();
+      var sig = entry.key || entry.href || labelKey;
+      if (seen[sig] || seen[labelKey]) {
+        return;
+      }
+      seen[sig] = 1;
+      seen[labelKey] = 1;
+      found.push(entry);
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
       var href = a.getAttribute('href');
       if (!href && a.querySelector) {
         var inner = a.querySelector('a[href]');
@@ -1453,7 +1472,7 @@
           href = inner.getAttribute('href');
         }
       }
-      var c = { href: href || '', label: (a.textContent || '').trim(), key: a.id };
+      var c = { href: href || '', label: cleanLabel(a), key: a.id };
       if (!c.href) {
         // Custom Tabs also renders plain buttons without href: click the
         // native control instead of inventing a #/home link.
@@ -1476,10 +1495,66 @@
           }
         };
       }
-      return c;
-    }).filter(function (c) {
-      return c.label;
+      addEntry(c);
     });
+
+    // Native Home tabs added by other plugins (for example Jellyfin Enhanced's
+    // Recommendations tab). Their buttons live in Jellyfin's own tab strip,
+    // which Jellyflix hides on desktop but still exposes in the DOM.
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.emby-tabs-slider .emby-tab-button[data-index], .emby-tabs-slider .emby-tab-button[id]'),
+      function (btn) {
+        var idx = parseInt(btn.getAttribute('data-index') || '', 10);
+        var id = btn.id || '';
+        if (isNaN(idx) || idx < 2 || /^customTabButton_/.test(id)) {
+          return;
+        }
+        var label = cleanLabel(btn.querySelector('.emby-button-foreground') || btn);
+        if (!label) {
+          return;
+        }
+        var click = function () {
+          try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + idx; }
+        };
+        addEntry({
+          key: id || ('nativeTab_' + idx),
+          label: label,
+          click: click
+        });
+      }
+    );
+
+    // Plugin pages exposed as sidebar entries (Jellyfin Enhanced standalone
+    // pages, Plugin Pages links). Jellyflix hides the stock drawer, so surface
+    // those pages in the top navigation and phone chips as well.
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.jellyfinEnhancedSection a.navMenuOption, .jellyfinEnhancedSection button.navMenuOption, .mainDrawer-scrollContainer a[data-itemid^="Jellyfin.Plugin."]'),
+      function (n) {
+        if (n.hidden || (n.style && n.style.display === 'none')) {
+          return;
+        }
+        try {
+          var cs = window.getComputedStyle(n);
+          if (cs.display === 'none' || cs.visibility === 'hidden') {
+            return;
+          }
+        } catch (e) { /* ignore */ }
+        var label = cleanLabel(n.querySelector('.sectionName') || n);
+        if (!label) {
+          return;
+        }
+        var id = n.id || n.getAttribute('data-itemid') || n.getAttribute('href') || label;
+        var key = /^customTabButton_/.test(id) ? id : ('pluginTab_' + id);
+        addEntry({
+          key: key,
+          label: label,
+          click: function () {
+            try { n.click(); } catch (e) { /* ignore */ }
+          }
+        });
+      }
+    );
+
     // The TV header only holds these buttons while home is open.
     if (isTv()) {
       if (found.length) {
@@ -1489,7 +1564,6 @@
     }
     return found;
   }
-
   function navEntries() {
     var views = viewsCache.views;
     var order = ['movies', 'tvshows'];
@@ -1797,7 +1871,13 @@
       key = parent;
     } else if (/^\/home/.test(r) || r === '/') {
       var tabN = parseInt(params.get('tab') || '0', 10) || 0;
-      key = tabN === 1 ? 'favorites' : tabN >= 2 ? 'customTabButton_' + (tabN - 2) : 'home';
+      var activeTabBtn = document.querySelector('.emby-tabs-slider .emby-tab-button-active[data-index]');
+      if (!tabN && activeTabBtn) {
+        tabN = parseInt(activeTabBtn.getAttribute('data-index') || '0', 10) || 0;
+      }
+      key = tabN === 1 ? 'favorites' : tabN >= 2
+        ? ((activeTabBtn && activeTabBtn.id) || ('customTabButton_' + (tabN - 2)))
+        : 'home';
     } else if (/^\/search/.test(r)) {
       key = 'search';
     }
@@ -1806,7 +1886,8 @@
     }
     root.classList.toggle('nf-route-home', key === 'home');
     var libraryRoute = /^\/(movies|tv|music|livetv|homevideos|books|musicvideos|list)/.test(r) || isMyListRoute();
-    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites' || libraryRoute);
+    var pluginTab = !!(key && (/^(customTabButton_|nativeTab_|pluginTab_)/.test(key) || /^je-native-tab-btn-/.test(key)));
+    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites' || libraryRoute || pluginTab);
     document.querySelectorAll('.nf-nav-link, .nf-chip, .nf-tab[data-key], .nf-tv-link').forEach(function (a) {
       var on = a.getAttribute('data-key') === key;
       a.classList.toggle('is-active', on);
@@ -2042,7 +2123,7 @@
       return;
     }
     var b = document.querySelector('.amb-search-btn');
-    if (b && b.offsetParent !== null && !document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiModal-root, [role="dialog"][aria-modal="true"]')) {
+    if (b && b.offsetParent !== null && !document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root:not(.MuiModal-hidden), .MuiModal-root:not(.MuiModal-hidden), [role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')) {
       e.preventDefault();
       if (!b.parentNode.classList.contains('is-open')) {
         b.click();

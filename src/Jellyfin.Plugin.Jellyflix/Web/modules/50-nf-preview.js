@@ -87,11 +87,39 @@
     return t && t.closest ? t.closest('.card[data-id], .amb-top10-item[data-id]') : null;
   }
 
-  function modalBlocked(el) {
-    if (el && el.closest && el.closest('.MuiDialog-root, [role="dialog"]:not(.amb-nfp), .MuiModal-root, .dialog.opened, .MuiMenu-root, .MuiMenu-paper, .actionSheet')) {
-      return true;
+  function overlayVisible(node) {
+    if (!node || node.classList.contains('MuiModal-hidden') || node.closest('.MuiModal-hidden')) {
+      return false;
     }
-    return !!document.querySelector('.MuiDialog-root, .MuiModal-root, .dialogContainer .dialog.opened');
+    if (node.getAttribute('aria-hidden') === 'true') {
+      return false;
+    }
+    if (!node.getClientRects || !node.getClientRects().length) {
+      return false;
+    }
+    try {
+      var cs = window.getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden') {
+        return false;
+      }
+    } catch (e) { /* ignore */ }
+    return true;
+  }
+
+  function modalBlocked(el) {
+    if (el && el.closest) {
+      var anc = el.closest('.MuiDialog-root, [role="dialog"]:not(.amb-nfp), .MuiModal-root, .dialog.opened, .MuiMenu-root, .MuiMenu-paper, .actionSheet');
+      if (anc && overlayVisible(anc)) {
+        return true;
+      }
+    }
+    var nodes = document.querySelectorAll('.MuiDialog-root, .MuiModal-root, .dialogContainer .dialog.opened, dialog[open]');
+    for (var i = 0; i < nodes.length; i++) {
+      if (overlayVisible(nodes[i])) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function canPreview(card, target) {
