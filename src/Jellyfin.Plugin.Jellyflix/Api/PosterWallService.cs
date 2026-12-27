@@ -114,8 +114,43 @@ internal static class PosterWallService
         return result;
     }
 
+    /// <summary>
+    /// Converts the selected library ids to the ids Jellyfin stores as
+    /// <c>TopParentId</c>: a library is a virtual folder, its titles belong to
+    /// its physical folders. Any other id is kept as is, so a physical folder
+    /// id still selects that folder only.
+    /// </summary>
+    /// <param name="libraryManager">Library manager.</param>
+    /// <param name="libraryIds">Library ids selected by the administrator.</param>
+    /// <returns>Distinct physical folder ids, possibly empty.</returns>
+    internal static Guid[] ResolveTopParentIds(ILibraryManager libraryManager, Guid[] libraryIds)
+    {
+        var result = new HashSet<Guid>();
+        foreach (var id in libraryIds)
+        {
+            if (libraryManager.GetItemById(id) is CollectionFolder library)
+            {
+                result.UnionWith(library.PhysicalFolderIds ?? Array.Empty<Guid>());
+            }
+            else
+            {
+                result.Add(id);
+            }
+        }
+
+        result.Remove(Guid.Empty);
+        return result.ToArray();
+    }
+
     private static string[] BuildPool(ILibraryManager libraryManager, Guid[] allowedLibraryIds)
     {
+        var topParentIds = ResolveTopParentIds(libraryManager, allowedLibraryIds);
+        if (topParentIds.Length == 0)
+        {
+            // An empty TopParentIds means "no filter" to Jellyfin: every library would leak.
+            return Array.Empty<string>();
+        }
+
         var items = libraryManager.GetItemList(new InternalItemsQuery
         {
             IncludeItemTypes = [BaseItemKind.Movie, BaseItemKind.Series],
@@ -130,7 +165,7 @@ internal static class PosterWallService
             ImageTypes = [ImageType.Primary],
             MaxParentalRating = new ParentalRatingScore(13, null),
             BlockUnratedItems = Enum.GetValues<UnratedItem>(),
-            TopParentIds = allowedLibraryIds
+            TopParentIds = topParentIds
         });
 
         var result = new List<string>(items.Count);
