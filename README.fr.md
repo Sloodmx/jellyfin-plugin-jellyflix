@@ -110,7 +110,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 
 ## Compatibilité
 
-- **Jellyfin 12.0+** (`targetAbi: 12.0.0.0` dans `build.yaml`, compilé contre Jellyfin 12.0 et .NET 10). Consultez `build.yaml` pour le `targetAbi` exact de la version installée. La suite visuelle tourne sur Jellyfin 12.4 ; les serveurs Jellyfin 10.11 et antérieurs ne sont pas pris en charge.
+- **Jellyfin 12.4+** (`targetAbi: 12.4.0.0` dans `build.yaml`, compilé contre les paquets Jellyfin 12.4 et .NET 10). Consultez `build.yaml` pour le `targetAbi` exact de la version installée. La suite visuelle tourne sur Jellyfin 12.4 ; les serveurs Jellyfin 12.0 à 12.3 et 10.11 ne sont pas pris en charge.
 - Restylé : le **client web** servi par Jellyfin, dans les navigateurs et les applications officielles qui le chargent depuis le serveur (Jellyfin pour Android, Jellyfin pour iOS, Jellyfin Media Player, l'application LG webOS).
 - Partiellement restylé : les applications TV qui embarquent leur propre copie du client web (Samsung Tizen), via le CSS personnalisé de Jellyfin (voir ci-dessous).
 - Non concernées : les applications entièrement natives (Android TV, Google TV, Swiftfin, Roku...) dessinent leur propre interface. Jellyflix ne dessine aucune interface native.
@@ -267,7 +267,7 @@ dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
 # Vérifications et tests JavaScript (npm ci installe les outils épinglés)
 npm ci
 node --check src/Jellyfin.Plugin.Jellyflix/Web/jellyflix.js
-node --test
+npm run test:web                 # node --test tests/js/*.test.mjs
 npm run lint
 npm test                         # tests unitaires JS + tests du manifeste
 
@@ -282,7 +282,7 @@ npm test
 
 Préparation des tests visuels, mise à jour des références et dépannage : [tests/visual/README.md](tests/visual/README.md).
 
-Versions : poussez un tag `vX.Y.Z.W`. Le workflow `Release` construit le ZIP (assembly plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` et `Inter-LICENSE.txt`), publie la version GitHub et met à jour `manifest.json` sur la branche `manifest`. Les règles de contribution, de branches et de publication sont dans [CONTRIBUTING.md](CONTRIBUTING.md) ; les notes de version sont dans [CHANGELOG.md](CHANGELOG.md).
+Versions : poussez un tag `vX.Y.Z.W` sur un commit accessible depuis `main`. Le workflow `Release` construit le ZIP (assembly plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` et `Inter-LICENSE.txt`), vérifie les métadonnées de build et l'immuabilité du manifeste, publie la version GitHub (dans l'environnement `release` avec approbation optionnelle) et met à jour `manifest.json` sur la branche `manifest`. Les règles de contribution, de branches et de publication sont dans [CONTRIBUTING.md](CONTRIBUTING.md) ; les notes de version sont dans [CHANGELOG.md](CHANGELOG.md).
 
 ## Crédits et mentions tierces
 

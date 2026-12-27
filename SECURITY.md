@@ -10,9 +10,9 @@ security of the plugin and of the servers running it seriously.
 - **Latest stable release** published from `main` / the `manifest` branch is
   supported with security fixes.
 - Security fixes target the **Jellyfin 12.x** line matching the release's
-  `targetAbi` in [`build.yaml`](build.yaml) (currently Jellyfin 12.0+,
-  `targetAbi 12.0.0.0`; the plugin is compiled against Jellyfin 12.0 and the
-  visual suite runs on Jellyfin 12.4, .NET 10).
+  `targetAbi` in [`build.yaml`](build.yaml) (currently Jellyfin 12.4+,
+  `targetAbi 12.4.0.0`; the plugin is compiled against Jellyfin 12.4 packages
+  and the visual suite runs on Jellyfin 12.4, .NET 10).
 - Older Jellyflix releases and Jellyfin versions below the current `targetAbi`
   are **not** supported. Please reproduce the issue on the latest release before
   reporting it; if you cannot upgrade, tell us in the report.

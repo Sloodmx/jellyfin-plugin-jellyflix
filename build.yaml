@@ -2,7 +2,7 @@
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
 version: "1.4.0.2"
-targetAbi: "12.0.0.0"
+targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
 description: >

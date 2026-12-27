@@ -9,11 +9,16 @@ promises about native apps, no "Netflix official" wording).
 
 - **Stable (`main` + stable `manifest` branch):** promoted from `dev` by a
   reviewed release PR, roughly **weekly or biweekly** depending on what is ready.
-  Tag format `vX.Y.Z.W` (for example `v1.3.2.5`).
-- **Beta / pre-release:** more frequent preview builds on a **separate beta
-  manifest** and pre-release tags (for example `v1.4.0.0-beta.1`). Beta entries
-  never overwrite stable entries in the stable manifest. Beta users opt in by
-  adding a dedicated beta repository URL; stable users are never moved to beta.
+  Tags use the strict format `vX.Y.Z.W` (for example `v1.3.2.5`) and must point
+  to a commit reachable from `main` (the release workflow checks this). The
+  publish job runs in the `release` GitHub environment, which can require
+  maintainer approval in repository settings.
+- **Dev channel (rolling pre-release):** every push to `dev` publishes a rolling
+  pre-release under the fixed tag `dev-latest` with `jellyflix-dev.zip` and
+  `build-info.json`; users opt in with the plugin's `UpdateChannel=dev` setting
+  (the in-plugin updater never updates automatically). There is no separate beta
+  manifest, no `-beta.N` tag format and no beta repository URL; stable manifest
+  entries are never replaced by dev builds.
 - **Out-of-band releases:** only for blockers (broken update/startup) and security
   fixes. Never move or delete a published tag or rewrite manifest history;
   publish a new version instead.
@@ -21,8 +26,10 @@ promises about native apps, no "Netflix official" wording).
   `CHANGELOG.md` and release notes. Experimental features ship off by default
   behind an explicit setting until they are stable.
 - **Target:** current `targetAbi` in `build.yaml` is `12.4.0.0` (Jellyfin 12.4,
-  .NET 10). Announce support only for **Jellyfin 12.4.0+ (see build.yaml)**, not
-  12.0-12.3, unless `targetAbi` is lowered and tested before launch.
+  .NET 10), matching the Jellyfin.Controller/Jellyfin.Model 12.4.0 NuGet packages
+  (enforced by `scripts/verify_versions.py`). Announce support only for
+  **Jellyfin 12.4.0+ (see build.yaml)**, not 12.0-12.3; older releases that
+  declared 12.0 remain historical.
 
 More detail: [CONTRIBUTING.md](../CONTRIBUTING.md#release-and-branch-policy).
 
@@ -34,11 +41,15 @@ More detail: [CONTRIBUTING.md](../CONTRIBUTING.md#release-and-branch-policy).
 - [ ] A stable release is published with a ZIP containing
       `Jellyfin.Plugin.Jellyflix.dll`, `LICENSE`, `THIRD_PARTY_NOTICES.txt` and
       `Inter-LICENSE.txt`.
-- [ ] `manifest` branch updated with working per-version **`changelog`** (real
-      release highlights, not only a "See release" placeholder) and
-      **`imageUrl`** pointing to `assets/icon.png` (or the raw GitHub URL of
-      `assets/icon.png`). Verify by loading the manifest URL and installing from
-      a clean Jellyfin 12.4 test server.
+- [ ] `manifest` branch updated with working per-version **`changelog`** for
+      the current release (the release workflow extracts the real section from
+      `CHANGELOG.md`; no `"See release"` placeholder is generated or required)
+      and **`imageUrl`** pointing to `assets/icon.png` (or the raw GitHub URL of
+      `assets/icon.png`). The published manifest history is frozen/immutable:
+      older legacy entries with old placeholders are handled separately and are
+      not rewritten as part of a release; do not force-push or rewrite the
+      branch. Verify by loading the manifest URL and installing from a clean
+      Jellyfin 12.4 test server.
 - [ ] README.md and README.fr.md are current, screenshots in `assets/` are
       regenerated with the visual test tooling (no stale or fake images), and the
       privacy section reflects the shipped defaults
@@ -144,8 +155,9 @@ Only after **9 January 2027** (4 weeks after repository creation on
 
 ### 3.5 Official Jellyfin website plugin repository list
 
-Only after manifest `imageUrl` and per-version `changelog` are fixed and verified
-on a clean Jellyfin server:
+Only after the current release's manifest `imageUrl` and per-version `changelog`
+are verified on a clean Jellyfin 12.4 server (older frozen manifest entries are
+handled separately, not by rewriting history):
 
 1. Follow
    [docs/jellyfin-org-pluginRepositories-entry.ts](jellyfin-org-pluginRepositories-entry.ts).
@@ -154,11 +166,13 @@ on a clean Jellyfin server:
    and open a PR.
 3. Wait for review; do not ask maintainers in unrelated issues or Discord DMs.
 
-### 3.6 Beta channel and follow-ups
+### 3.6 Dev channel and follow-ups
 
-- Announce the beta channel **after** the stable launch, in the same forum topic
-  and Discord/Reddit follow-up comments (not a new spam round). Explain how to
-  add the separate beta manifest URL and how to switch back to stable.
+- The dev channel is the existing rolling `dev-latest` GitHub pre-release built
+  from the `dev` branch (not a beta manifest or beta tags). Mention it as an
+  opt-in for testers who choose `dev` in the plugin update settings and explain
+  how to switch back to `latest`/stable; do not present it as a separate beta
+  repository URL.
 - For each weekly/biweekly stable release: update the forum topic title/reply,
   add a short r/jellyfin comment only for notable releases, and update the
   changelog. Avoid a new Reddit post for every patch release.

@@ -35,9 +35,13 @@ npm test                     # node shoot.mjs
 bash cleanup.sh
 ```
 
-`npm run update` runs `node shoot.mjs --update`: it accepts the current
-screenshots as baselines. DOM assertions still run first, so `--update`
-cannot hide a broken page.
+`npm run update` runs `node shoot.mjs --update`: it stages the current
+screenshots as pending baselines and copies them into `baseline/` only after
+every step's DOM assertions and request/console tracker checks pass and the
+whole run finishes without any failure. If the run fails, pending baseline
+updates are discarded and existing baselines stay untouched, so `--update`
+cannot hide a broken page. The staged/committed count is recorded in
+`out/report.json` (`baselinesCommitted`).
 
 `setup.sh` needs no network at browser time. It does need the pinned Docker
 image once (pulled by digest) and, only when you opt in, optional plugin zips.
@@ -52,7 +56,7 @@ optional but faster.
   with `JF_IMAGE` for a local experiment. When bumping `targetAbi` in
   `build.yaml`, update the image digest and the fixture in the same PR.
 * **npm dependencies:** exact versions in `package.json`, locked in
-  `package-lock.json` (`pixelmatch 7.1.0`, `playwright 1.57.0`, `pngjs 7.0.0`).
+  `package-lock.json` (`pixelmatch 8.0.0`, `playwright 1.66.1`, `pngjs 7.0.0`).
   Use `npm ci`, never a floating install. `npm run audit` runs
   `npm audit --audit-level=high`.
 * **Browser:** Playwright's bundled Chromium. The fixture media is WebM
@@ -101,10 +105,11 @@ optional but faster.
    carry the timestamp, so the fixture works whichever one Jellyfin uses for
    `DateCreated`. Nothing is dated in the future.
 5. Pre-creates `plugins/Jellyflix_<version>/` with the DLL and `meta.json`,
-   then starts the pinned image as container `jf-vt` (override
-   `VT_CONTAINER`, `VT_PORT`, `DOCKER`), completes the startup wizard with
-   admin `vt` / `vt-password`, creates the Movies and TV Shows libraries and
-   sets a deterministic plugin configuration:
+   then starts the pinned image as container `jf-vt` bound to loopback
+   `127.0.0.1:${VT_PORT:-8096}` (override `VT_BIND`, `VT_CONTAINER`, `VT_PORT`,
+   `DOCKER`; the admin account never listens on `0.0.0.0`), completes the
+   startup wizard with admin `vt` / `vt-password`, creates the Movies and TV
+   Shows libraries and sets a deterministic plugin configuration:
    * `Top10Source=Local` (no TMDb requests), `HeroTrailers=false` (no YouTube
      iframes), `LoginBackground=Plain`, `HeroSource=Latest`,
      `HeroIntervalSeconds=3600`, `PauseScreenDelay=60`;
@@ -267,16 +272,17 @@ stylesheet.
 
 * Full-page baselines are the 27 images in `baseline/`; 13 targeted crops
   live in `baseline/targets/` (40 PNGs, ~4.4 MB).
-* Those baselines were regenerated in this branch with real Playwright
+* Those baselines were originally regenerated with historical Playwright
   1.57.0 Chromium against Jellyfin 12.4.0.0 from the pinned image, using the
   current fixture and the 0.1 % threshold (full-page captures, NEW badges,
-  sorted genre/More-Like-This rows and the new targets included). A second
-  run without `--update` passed with 0 differing pixels. If a CI runner
-  renders slightly differently (fonts or graphics stack), run the Visual
-  workflow manually with **update baseline**: it opens a PR with the new
-  images; review and merge it. Locally `npm run update` refreshes baselines
-  against a working setup; review and commit `baseline/`. Do not hand-edit
-  baselines.
+  sorted genre/More-Like-This rows and the new targets included); the suite
+  now pins Playwright 1.66.1 and pixelmatch 8.0.0. A second run without
+  `--update` passed with 0 differing pixels. If a CI runner renders slightly
+  differently (fonts or graphics stack, including after a Playwright bump),
+  run the Visual workflow manually with **update baseline**: it opens a PR
+  with the new images; review and merge it. Locally `npm run update` refreshes
+  baselines against a working setup, committing them only when the full run
+  passes; review and commit `baseline/`. Do not hand-edit baselines.
 * Review PRs that change files under `baseline/` by opening the PNGs (full
   page images are tall) and checking `out/summary.md` and `out/report.json`
   from the same run.
@@ -383,8 +389,9 @@ is local); it does **not** compare against baselines or require `--update`.
 
 ## Known limitations / next steps
 
-* The visual baselines were generated on Debian 12 with Playwright 1.57.0;
-  bump them through the Visual workflow's update-baseline PR if the CI
+* The visual baselines were originally generated on Debian 12 with historical
+  Playwright 1.57.0; the current suite pins Playwright 1.66.1 and pixelmatch
+  8.0.0. Bump them through the Visual workflow's update-baseline PR if the CI
   runner's rendering differs.
 * Jellyfin Enhanced's published 12.19.0.0 asset for 12.0 is a single DLL
   without web assets; the Enhanced check is experimental and opt-in.

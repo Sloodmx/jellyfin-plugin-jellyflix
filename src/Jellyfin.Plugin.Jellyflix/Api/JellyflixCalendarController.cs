@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Mime;
@@ -37,6 +38,10 @@ public class JellyflixCalendarController : ControllerBase
     private const int MaxFollowedSeries = 12;
     private const int MaxSeriesIds = 30;
     private const int MaxTmdbLookupsPerRequest = 12;
+    private const int MaxConcurrentTmdbFetches = 4;
+    private const int MinTzOffsetMinutes = -840;
+    private const int MaxTzOffsetMinutes = 840;
+    private static readonly TimeSpan TmdbRequestBudget = TimeSpan.FromSeconds(12);
 
     private readonly ILibraryManager _libraryManager;
     private readonly IAuthorizationContext _auth;
@@ -82,6 +87,7 @@ public class JellyflixCalendarController : ControllerBase
     /// <param name="filter"><c>following</c> (default), <c>trending</c> or <c>all</c>.</param>
     /// <param name="library">Optional library (collection folder) id to restrict events to.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, calendar dates and today are computed in the client timezone; otherwise the server timezone is used.</param>
     /// <returns>Calendar events sorted by date, series, season and episode.</returns>
     [HttpGet("Calendar")]
     [Produces(MediaTypeNames.Application.Json)]
@@ -93,7 +99,8 @@ public class JellyflixCalendarController : ControllerBase
         [FromQuery] string? days,
         [FromQuery] string? filter,
         [FromQuery] string? library,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] int? tzOffset = null)
     {
         Response.Headers.CacheControl = "private, no-cache";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
@@ -103,7 +110,8 @@ public class JellyflixCalendarController : ControllerBase
             return Forbid();
         }
 
-        var today = DateTime.Today;
+        var normalizedTzOffset = NormalizeTzOffset(tzOffset);
+        var today = ResolveToday(DateTime.UtcNow, normalizedTzOffset);
         if (!TryParseCalendarStart(start, today, out var windowStart))
         {
             return BadRequest("Invalid start date. Expected yyyy-MM-dd.");
@@ -150,7 +158,7 @@ public class JellyflixCalendarController : ControllerBase
                 continue;
             }
 
-            var localDate = premiere.Value.ToLocalTime().Date;
+            var localDate = ResolveClientDate(premiere.Value, normalizedTzOffset);
             if (!IsCalendarDateInWindow(localDate, windowStart, dayCount))
             {
                 continue;
@@ -204,8 +212,9 @@ public class JellyflixCalendarController : ControllerBase
             });
         }
 
-        if (apiKey.Length > 0)
+        if (apiKey.Length > 0 && remoteSource.Count > 0)
         {
+            var targets = new List<(Series Series, string TmdbId, string Language)>();
             foreach (var series in remoteSource)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -220,17 +229,33 @@ public class JellyflixCalendarController : ControllerBase
                     continue;
                 }
 
-                try
+                var language = series.GetPreferredMetadataLanguage();
+                if (string.IsNullOrWhiteSpace(language))
                 {
-                    var language = series.GetPreferredMetadataLanguage();
-                    if (string.IsNullOrWhiteSpace(language))
+                    language = "en-US";
+                }
+
+                targets.Add((series, tmdbId, language));
+            }
+
+            if (targets.Count > 0)
+            {
+                var remoteResults = await FetchTmdbUpcomingBoundedAsync(
+                    targets.Select(t => (TmdbId: t.TmdbId, Language: t.Language)).ToList(),
+                    apiKey,
+                    today,
+                    "Calendar",
+                    cancellationToken).ConfigureAwait(false);
+
+                for (var i = 0; i < targets.Count; i++)
+                {
+                    var remote = remoteResults[i];
+                    if (remote is null)
                     {
-                        language = "en-US";
+                        continue;
                     }
 
-                    var remote = await TmdbUpcomingService
-                        .GetAsync(_httpClientFactory, apiKey, tmdbId, language, cancellationToken)
-                        .ConfigureAwait(false);
+                    var (series, tmdbId, _) = targets[i];
                     var seriesIdText = series.Id.ToString("N", CultureInfo.InvariantCulture);
                     foreach (var dto in remote)
                     {
@@ -260,14 +285,6 @@ public class JellyflixCalendarController : ControllerBase
                         });
                     }
                 }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
-                {
-                    _logger.LogWarning(ex, "Jellyflix Calendar: TMDb fallback unavailable");
-                }
             }
         }
 
@@ -288,6 +305,7 @@ public class JellyflixCalendarController : ControllerBase
     /// </summary>
     /// <param name="ids">Comma-separated series ids; at most 30 are considered.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, today and local air dates are computed in the client timezone; otherwise the server timezone is used.</param>
     /// <returns>One entry per series that has an upcoming episode.</returns>
     [HttpGet("NextEpisodes")]
     [Produces(MediaTypeNames.Application.Json)]
@@ -295,7 +313,8 @@ public class JellyflixCalendarController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IReadOnlyList<NextEpisodeDto>>> GetNextEpisodes(
         [FromQuery] string? ids,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] int? tzOffset = null)
     {
         Response.Headers.CacheControl = "private, no-cache";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
@@ -326,42 +345,62 @@ public class JellyflixCalendarController : ControllerBase
             return Ok(Array.Empty<NextEpisodeDto>());
         }
 
-        var today = DateTime.Today;
+        var normalizedTzOffset = NormalizeTzOffset(tzOffset);
+        var today = ResolveToday(DateTime.UtcNow, normalizedTzOffset);
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
         var tmdbLookups = 0;
-        var result = new List<NextEpisodeDto>();
-        foreach (var series in seriesList)
+        var nextBySeries = new UpcomingEpisodeDto?[seriesList.Count];
+        var tmdbTargets = new List<(int Index, string TmdbId, string Language)>();
+        for (var i = 0; i < seriesList.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var series = seriesList[i];
             var tmdbId = GetTmdbId(series);
             var episodes = GetSeriesEpisodes(series, user);
-            var next = SelectNextLocalEpisode(episodes, tmdbId, today);
+            var next = SelectNextLocalEpisode(episodes, tmdbId, today, normalizedTzOffset);
             if (next is null && apiKey.Length > 0 && tmdbId is not null && tmdbLookups < MaxTmdbLookupsPerRequest)
             {
                 tmdbLookups++;
-                try
+                var language = series.GetPreferredMetadataLanguage();
+                if (string.IsNullOrWhiteSpace(language))
                 {
-                    var language = series.GetPreferredMetadataLanguage();
-                    if (string.IsNullOrWhiteSpace(language))
-                    {
-                        language = "en-US";
-                    }
+                    language = "en-US";
+                }
 
-                    var remote = await TmdbUpcomingService
-                        .GetAsync(_httpClientFactory, apiKey, tmdbId, language, cancellationToken)
-                        .ConfigureAwait(false);
-                    next = SelectNextUpcoming(remote, today);
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw;
-                }
-                catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
-                {
-                    _logger.LogWarning(ex, "Jellyflix NextEpisodes: TMDb fallback unavailable");
-                }
+                tmdbTargets.Add((i, tmdbId, language));
             }
 
+            nextBySeries[i] = next;
+        }
+
+        if (tmdbTargets.Count > 0)
+        {
+            var remoteResults = await FetchTmdbUpcomingBoundedAsync(
+                tmdbTargets.Select(t => (TmdbId: t.TmdbId, Language: t.Language)).ToList(),
+                apiKey,
+                today,
+                "NextEpisodes",
+                cancellationToken).ConfigureAwait(false);
+            for (var i = 0; i < tmdbTargets.Count; i++)
+            {
+                var remote = remoteResults[i];
+                if (remote is null)
+                {
+                    continue;
+                }
+
+                var remoteNext = SelectNextUpcoming(remote, today);
+                if (remoteNext is not null)
+                {
+                    nextBySeries[tmdbTargets[i].Index] = remoteNext;
+                }
+            }
+        }
+
+        var result = new List<NextEpisodeDto>();
+        for (var i = 0; i < seriesList.Count; i++)
+        {
+            var next = nextBySeries[i];
             if (next is null || string.IsNullOrWhiteSpace(next.AirDate))
             {
                 continue;
@@ -369,7 +408,7 @@ public class JellyflixCalendarController : ControllerBase
 
             result.Add(new NextEpisodeDto
             {
-                SeriesId = series.Id.ToString("N", CultureInfo.InvariantCulture),
+                SeriesId = seriesList[i].Id.ToString("N", CultureInfo.InvariantCulture),
                 Date = next.AirDate!,
                 SeasonNumber = next.ParentIndexNumber,
                 EpisodeNumber = next.IndexNumber,
@@ -383,6 +422,62 @@ public class JellyflixCalendarController : ControllerBase
             .ThenBy(e => e.SeriesId, StringComparer.Ordinal)
             .ToList();
         return Ok(ordered);
+    }
+
+    /// <summary>
+    /// Clamps an optional client timezone offset, in minutes as returned by
+    /// JavaScript <c>getTimezoneOffset()</c> (UTC minus local), to [-840, 840].
+    /// </summary>
+    /// <param name="tzOffset">Optional raw offset.</param>
+    /// <returns>The clamped offset, or <see langword="null"/> when absent.</returns>
+    internal static int? NormalizeTzOffset(int? tzOffset)
+        => tzOffset.HasValue ? Math.Clamp(tzOffset.Value, MinTzOffsetMinutes, MaxTzOffsetMinutes) : null;
+
+    /// <summary>
+    /// Resolves today's date for a client. Without a timezone offset the server
+    /// local date is used for compatibility. With <paramref name="tzOffset"/>
+    /// (JavaScript <c>getTimezoneOffset()</c>, UTC minus local, in minutes) the
+    /// client local time is <c>UTC - offset</c>.
+    /// </summary>
+    /// <param name="utcNow">Current UTC instant.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes.</param>
+    /// <returns>The local calendar date.</returns>
+    internal static DateTime ResolveToday(DateTime utcNow, int? tzOffset)
+    {
+        var normalized = NormalizeTzOffset(tzOffset);
+        if (!normalized.HasValue)
+        {
+            return utcNow.ToLocalTime().Date;
+        }
+
+        return utcNow.AddMinutes(-normalized.Value).Date;
+    }
+
+    /// <summary>
+    /// Converts an episode premiere instant to the client's calendar date.
+    /// Without a timezone offset the server local timezone is used. With
+    /// <paramref name="tzOffset"/> (JavaScript <c>getTimezoneOffset()</c>, UTC
+    /// minus local, in minutes) the UTC instant is shifted by <c>-offset</c>.
+    /// Unspecified values are treated as UTC, matching <see cref="DateTime.ToLocalTime"/>.
+    /// </summary>
+    /// <param name="premiereDate">Episode premiere date/time.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes.</param>
+    /// <returns>The calendar date.</returns>
+    internal static DateTime ResolveClientDate(DateTime premiereDate, int? tzOffset)
+    {
+        var normalized = NormalizeTzOffset(tzOffset);
+        if (!normalized.HasValue)
+        {
+            return premiereDate.ToLocalTime().Date;
+        }
+
+        var utc = premiereDate.Kind switch
+        {
+            DateTimeKind.Utc => premiereDate,
+            DateTimeKind.Local => premiereDate.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(premiereDate, DateTimeKind.Utc)
+        };
+        return utc.AddMinutes(-normalized.Value).Date;
     }
 
     /// <summary>
@@ -517,7 +612,13 @@ public class JellyflixCalendarController : ControllerBase
 
         var date = localDate.Date;
         var first = start.Date;
-        return date >= first && date < first.AddDays(days);
+        if (date < first)
+        {
+            return false;
+        }
+
+        // Avoid first.AddDays(days) which overflows near DateTime.MaxValue.
+        return (date - first).TotalDays < days;
     }
 
     /// <summary>
@@ -595,13 +696,15 @@ public class JellyflixCalendarController : ControllerBase
     /// <param name="episodes">Candidate local episodes.</param>
     /// <param name="seriesTmdbId">TMDb series id to attach, when known.</param>
     /// <param name="today">Today's local date.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes.</param>
     /// <returns>The next episode, or <see langword="null"/> when none is upcoming.</returns>
     internal static UpcomingEpisodeDto? SelectNextLocalEpisode(
         IEnumerable<Episode> episodes,
         string? seriesTmdbId,
-        DateTime today)
+        DateTime today,
+        int? tzOffset = null)
         => SelectNextUpcoming(
-            JellyflixUpcomingController.SelectUpcoming(episodes, seriesTmdbId, today),
+            JellyflixUpcomingController.SelectUpcoming(episodes, seriesTmdbId, today, tzOffset),
             today);
 
     /// <summary>
@@ -768,6 +871,77 @@ public class JellyflixCalendarController : ControllerBase
         }
 
         return result;
+    }
+
+    private async Task<IReadOnlyList<IReadOnlyList<UpcomingEpisodeDto>?>> FetchTmdbUpcomingBoundedAsync(
+        IReadOnlyList<(string TmdbId, string Language)> requests,
+        string apiKey,
+        DateTime today,
+        string logContext,
+        CancellationToken cancellationToken)
+    {
+        var results = new IReadOnlyList<UpcomingEpisodeDto>?[requests.Count];
+        if (requests.Count == 0)
+        {
+            return results;
+        }
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(TmdbRequestBudget);
+        var budgetToken = budget.Token;
+        using var gate = new SemaphoreSlim(MaxConcurrentTmdbFetches, MaxConcurrentTmdbFetches);
+
+        async Task FetchOneAsync(int index, (string TmdbId, string Language) request)
+        {
+            var acquired = false;
+            try
+            {
+                await gate.WaitAsync(budgetToken).ConfigureAwait(false);
+                acquired = true;
+                results[index] = await TmdbUpcomingService
+                    .GetAsync(_httpClientFactory, apiKey, request.TmdbId, request.Language, budgetToken, today)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                // The per-request TMDb budget expired; keep local results.
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                or IOException
+                or JsonException
+                or InvalidOperationException)
+            {
+                _logger.LogWarning(ex, "Jellyflix {Context}: TMDb fallback unavailable", logContext);
+            }
+            finally
+            {
+                if (acquired)
+                {
+                    gate.Release();
+                }
+            }
+        }
+
+        var tasks = new Task[requests.Count];
+        for (var i = 0; i < requests.Count; i++)
+        {
+            tasks[i] = FetchOneAsync(i, requests[i]);
+        }
+
+        try
+        {
+            await Task.WhenAll(tasks).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+
+        return results;
     }
 
     private bool IsSeriesInLibrary(Series series, Guid libraryId)

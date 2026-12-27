@@ -18,8 +18,9 @@ import {
 } from '../../scripts/build-web.mjs';
 import { transformTvCss } from '../../scripts/lib/tv-css.mjs';
 
-function tempWebDir({ js = { 'a.js': 'window.A = 1;' }, css = { 'a.css': '.a {}' }, coreJs = 'window.core = 1;', coreCss = 'html.jellyflix {}' } = {}) {
+function tempWebDir(t, { js = { 'a.js': 'window.A = 1;' }, css = { 'a.css': '.a {}' }, coreJs = 'window.core = 1;', coreCss = 'html.jellyflix {}' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jellyflix-web-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, 'modules'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'jellyflix.js'), coreJs);
   fs.writeFileSync(path.join(dir, 'jellyflix.css'), coreCss);
@@ -36,16 +37,31 @@ test('repository manifest validates and matches Web/modules exactly once', () =>
   assert.ok(manifest.js.indexOf('40-me.js') < manifest.js.indexOf('95-mobile.js'));
   assert.ok(manifest.css.includes('90-netflix.css'));
   assert.ok(manifest.tv.files.includes('tv-extra.css'));
+  assert.ok(manifest.tv.modules.includes('96-tv.css'));
 });
 
-test('validateManifest rejects unlisted module files', () => {
-  const dir = tempWebDir({ js: { 'a.js': '1;', 'b.js': '2;' }, css: { 'a.css': '' } });
+test('validateManifest rejects unlisted module files', (t) => {
+  const dir = tempWebDir(t, { js: { 'a.js': '1;', 'b.js': '2;' }, css: { 'a.css': '' } });
   const manifest = { js: ['a.js'], css: ['a.css'], tv: { files: ['tv-extra.css'] } };
   assert.throws(() => validateManifest(manifest, dir), /missing from manifest "js": b\.js/);
 });
 
-test('validateManifest rejects duplicate and missing manifest entries', () => {
-  const dir = tempWebDir();
+test('validateManifest accepts tv.modules subset and rejects invalid entries', (t) => {
+  const dir = tempWebDir(t, { css: { 'a.css': 'html.jellyflix .a {}', 'b.css': 'html.layout-tv .b {}' } });
+  const base = { js: ['a.js'], css: ['a.css', 'b.css'], tv: { files: ['tv-extra.css'], modules: ['b.css'] } };
+  assert.deepEqual(validateManifest(base, dir).tv.modules, ['b.css']);
+  assert.throws(
+    () => validateManifest({ ...base, tv: { files: ['tv-extra.css'], modules: ['missing.css'] } }, dir),
+    /missing module/,
+  );
+  assert.throws(
+    () => validateManifest({ ...base, tv: { files: ['tv-extra.css'], modules: ['b.css', 'b.css'] } }, dir),
+    /more than once/,
+  );
+});
+
+test('validateManifest rejects duplicate and missing manifest entries', (t) => {
+  const dir = tempWebDir(t);
   assert.throws(
     () => validateManifest({ js: ['a.js', 'a.js'], css: ['a.css'], tv: { files: ['tv-extra.css'] } }, dir),
     /more than once/,
@@ -60,8 +76,8 @@ test('validateManifest rejects duplicate and missing manifest entries', () => {
   );
 });
 
-test('validateManifest rejects an empty/invalid manifest shape', () => {
-  const dir = tempWebDir();
+test('validateManifest rejects an empty/invalid manifest shape', (t) => {
+  const dir = tempWebDir(t);
   assert.throws(() => validateManifest([], dir), /must be a JSON object/);
   assert.throws(() => validateManifest({ js: [], css: ['a.css'], tv: { files: ['tv-extra.css'] } }, dir), /non-empty array/);
   assert.throws(() => validateManifest({ js: ['a.js'], css: ['a.css'] }, dir), /"tv"/);
@@ -88,8 +104,8 @@ test('wrapModules keeps order and wraps every module in its own try/catch', () =
   assert.ok(out.indexOf('throw new Error("boom");') > firstCatch);
 });
 
-test('composeJs and composeCss use manifest order, not alphabetical order', () => {
-  const dir = tempWebDir({ js: { '10-b.js': 'b();', '20-a.js': 'a();' }, css: { '10-b.css': '.b{}', '20-a.css': '.a{}' } });
+test('composeJs and composeCss use manifest order, not alphabetical order', (t) => {
+  const dir = tempWebDir(t, { js: { '10-b.js': 'b();', '20-a.js': 'a();' }, css: { '10-b.css': '.b{}', '20-a.css': '.a{}' } });
   const manifest = { js: ['20-a.js', '10-b.js'], css: ['20-a.css', '10-b.css'], tv: { files: ['tv-extra.css'] } };
   const js = composeJs(dir, manifest);
   assert.ok(js.indexOf('a();') < js.indexOf('b();'));
@@ -99,6 +115,15 @@ test('composeJs and composeCss use manifest order, not alphabetical order', () =
 
 test('normalizeEol converts CRLF and lone CR to LF and strips BOM', () => {
   assert.equal(normalizeEol('\uFEFFa\r\nb\rc\n'), 'a\nb\nc\n');
+});
+
+test('composeTvCss emits tv modules before tv-extra.css so the curated layer stays last', (t) => {
+  const dir = tempWebDir(t, { css: { 'a.css': 'html.jellyflix .a { color: red; }' } });
+  fs.writeFileSync(path.join(dir, 'modules', 'm.css'), 'html.layout-tv .m { color: blue; }');
+  const manifest = { tv: { files: ['jellyflix.css', 'tv-extra.css'], modules: ['m.css'] } };
+  const out = composeTvCss(dir, manifest);
+  assert.ok(out.indexOf('Web/modules/m.css') > out.indexOf('Web/jellyflix.css'));
+  assert.ok(out.indexOf('Web/modules/m.css') < out.indexOf('Web/tv-extra.css'));
 });
 
 test('transformTvCss scopes to html.layout-tv, drops the boot curtain and script-only selectors', () => {
@@ -159,4 +184,6 @@ test('curated tv.css from the repository is small, scoped and free of script-onl
   assert.ok(!/html\.nf-panel-open/.test(tv));
   assert.ok(tv.includes('html.layout-tv:not(.jellyflix)'));
   assert.ok(tv.includes('--amb-brand'));
+  assert.ok(tv.includes('--amb-detail-h'), '96-tv.css caretaker rules should reach tv.css');
+  assert.ok(tv.indexOf('Web/modules/96-tv.css') < tv.indexOf('Web/tv-extra.css'), 'tv-extra.css must stay last');
 });

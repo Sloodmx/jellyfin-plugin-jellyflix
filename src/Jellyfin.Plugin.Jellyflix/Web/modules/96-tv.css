@@ -41,7 +41,9 @@ html.jellyflix .nf-tv-nav {
   align-items: center;
   box-sizing: border-box;
   font-size: 1.15vw;
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0s;
 }
 html.jellyflix.nf-tvhome .nf-tv-nav {
   position: fixed;
@@ -49,6 +51,9 @@ html.jellyflix.nf-tvhome .nf-tv-nav {
 html.jellyflix.nf-tv-rows .nf-tv-nav {
   opacity: 0;
   transform: translate3d(0, -2vw, 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
 }
 html.jellyflix .nf-tv-brand {
   display: flex;
@@ -738,9 +743,44 @@ html.jellyflix.nf-tv .amb-nf-tracks {
 html.jellyflix.nf-tv .amb-nf-track.is-single {
   display: none;
 }
+html.jellyflix.layout-tv .itemDetailPage.amb-nf .trackSelections {
+  font-size: 1.22vw;
+  color: #b3b3b3;
+}
+html.jellyflix.layout-tv .itemDetailPage.amb-nf .trackSelections .selectLabel,
+html.jellyflix.layout-tv .itemDetailPage.amb-nf .trackSelections .selectContainer > label {
+  color: #b3b3b3;
+  font-size: 1.1vw;
+}
+html.jellyflix.layout-tv .itemDetailPage.amb-nf .trackSelections select {
+  min-height: 2.9vw;
+  padding: 0 1vw;
+  font-size: 1.15vw;
+  color: #e5e5e5;
+}
 html.jellyflix.nf-tv .amb-nf-track-btn,
 html.jellyflix.nf-tv .amb-nf-track-opt {
-  font-size: 1.05vw;
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv .amb-nf-track-btn {
+  min-height: 2.9vw;
+  min-width: 16vw;
+  padding: 0 1.1vw;
+}
+html.jellyflix.layout-tv .amb-nf-track-opt {
+  min-height: 2.7vw;
+  padding: 0.7vw 1.2vw;
+}
+html.jellyflix.layout-tv .amb-nf-track-val {
+  max-width: min(42vw, 30em);
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv .amb-nf-track-menu {
+  max-height: 50vh;
+  font-size: 1.1vw;
+}
+html.jellyflix.layout-tv .amb-nf-track-label {
+  color: #c7c7c7;
 }
 html.jellyflix.nf-tv .amb-nf-track-btn:focus,
 html.jellyflix.nf-tv .amb-nf-track-opt:focus,
@@ -817,12 +857,7 @@ html.jellyflix.nf-tv .amb-eps-row:focus {
   box-shadow: 0 0 0 0.2vw #fff !important;
 }
 
-/* ---------- sign-in: the desktop card, larger ---------- */
-@media (min-width: 1600px) {
-  html.jellyflix.layout-tv .amb-login-card {
-    zoom: 1.5;
-  }
-}
+/* ---------- sign-in: the desktop card scales with the screen (70-nf-login.css) ---------- */
 
 /* ---------- player: readable from the sofa ---------- */
 html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdControls {
@@ -943,7 +978,7 @@ html.jellyflix.layout-tv #searchPage .searchFields {
 }
 html.jellyflix.layout-tv body #searchPage .searchfields-txtSearch {
   height: 3.4vw !important;
-  padding: 0 1.2vw !important;
+  padding: 0 calc(1.2vw + 48px) 0 1.2vw !important;
   border-radius: 0.35vw !important;
   font-size: 1.4vw !important;
 }

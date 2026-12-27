@@ -2,8 +2,10 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -21,12 +23,19 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 internal static class TmdbUpcomingService
 {
     private const int MaxGapSeasons = 3;
+    private const int MaxCacheEntries = 512;
     private static readonly TimeSpan SuccessTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan FailureTtl = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(20);
     private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new(StringComparer.Ordinal);
-    private static readonly SemaphoreSlim FetchLock = new(1, 1);
+    private static readonly ConcurrentDictionary<string, Lazy<Task<FlightResult>>> InFlight = new(StringComparer.Ordinal);
+    private static readonly object CacheTrimLock = new();
 
-    private sealed record CacheEntry(IReadOnlyList<UpcomingEpisodeDto> Items, DateTime ExpiresAtUtc);
+    private sealed record CacheEntry(IReadOnlyList<UpcomingEpisodeDto> Items, DateTime ExpiresAtUtc, DateTime CreatedAtUtc);
+
+    private sealed record FlightResult(IReadOnlyList<UpcomingEpisodeDto> Items, Exception? Error);
+
+    private sealed record FetchOutcome(IReadOnlyList<UpcomingEpisodeDto> Items, bool Partial);
 
     /// <summary>
     /// Gets future episodes for a TMDb series.
@@ -60,61 +69,65 @@ internal static class TmdbUpcomingService
         }
 
         language = string.IsNullOrWhiteSpace(language) ? "en-US" : language.Trim();
+        var day = (today ?? DateTime.Today).Date;
         var now = DateTime.UtcNow;
-        var cacheKey = BuildCacheKey(tmdbId, language, presentEpisodes);
+        var cacheKey = BuildCacheKey(tmdbId, language, day, apiKey, presentEpisodes);
         if (Cache.TryGetValue(cacheKey, out var hit) && hit.ExpiresAtUtc > now)
         {
             return hit.Items;
         }
 
-        await FetchLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        var lazy = InFlight.GetOrAdd(
+            cacheKey,
+            key => new Lazy<Task<FlightResult>>(
+                () => RunFlightAsync(httpClientFactory, apiKey, tmdbId, language, day, presentEpisodes, key),
+                LazyThreadSafetyMode.ExecutionAndPublication));
+
+        FlightResult result;
         try
         {
-            if (Cache.TryGetValue(cacheKey, out hit) && hit.ExpiresAtUtc > DateTime.UtcNow)
-            {
-                return hit.Items;
-            }
-
-            try
-            {
-                var client = httpClientFactory.CreateClient();
-                client.Timeout = TimeSpan.FromSeconds(15);
-                var day = (today ?? DateTime.Today).Date;
-                var items = await FetchAsync(client, apiKey, tmdbId, language, day, presentEpisodes, cancellationToken).ConfigureAwait(false);
-                Cache[cacheKey] = new CacheEntry(items, DateTime.UtcNow + (items.Count > 0 ? SuccessTtl : FailureTtl));
-                return items;
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested
-                && (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException))
-            {
-                Cache[cacheKey] = new CacheEntry(Array.Empty<UpcomingEpisodeDto>(), DateTime.UtcNow + FailureTtl);
-                throw;
-            }
+            result = await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
-        finally
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            FetchLock.Release();
+            // Only this caller stopped waiting; the shared fetch keeps running.
+            throw;
         }
+
+        if (result.Error is not null)
+        {
+            ExceptionDispatchInfo.Capture(result.Error).Throw();
+        }
+
+        return result.Items;
     }
 
     /// <summary>
-    /// Builds a cache key that isolates results computed for a particular local
-    /// library state, so a missing-episode scan is not reused for a different set
-    /// of locally present episodes (and requests without a local map do not
-    /// accidentally poison missing-episode discovery).
+    /// Builds a cache key that isolates results computed for a particular day and
+    /// API key configuration as well as local library state, so a missing-episode
+    /// scan is not reused for a different set of locally present episodes (and
+    /// requests without a local map do not accidentally poison missing-episode
+    /// discovery). The API key is represented only by a short non-secret hash.
     /// </summary>
     /// <param name="tmdbId">TMDb series id.</param>
     /// <param name="language">Preferred metadata language.</param>
+    /// <param name="today">Local day the request is evaluated for.</param>
+    /// <param name="apiKey">TMDb API key (hashed, never embedded in the key).</param>
     /// <param name="presentEpisodes">Locally present episode numbers per season.</param>
     /// <returns>The cache key.</returns>
     internal static string BuildCacheKey(
         string tmdbId,
         string language,
+        DateTime today,
+        string apiKey,
         IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes)
     {
+        var day = today.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var keyFingerprint = KeyFingerprint(apiKey);
         if (presentEpisodes is null)
         {
-            return tmdbId + "|" + language + "|none";
+            return tmdbId + "|" + language + "|" + day + "|" + keyFingerprint + "|none";
         }
 
         var builder = new StringBuilder();
@@ -132,10 +145,103 @@ internal static class TmdbUpcomingService
         }
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())).AsSpan(0, 8));
-        return tmdbId + "|" + language + "|" + hash;
+        return tmdbId + "|" + language + "|" + day + "|" + keyFingerprint + "|" + hash;
     }
 
-    private static async Task<IReadOnlyList<UpcomingEpisodeDto>> FetchAsync(
+    /// <summary>
+    /// Gets the cached expiry for a cache key. Intended for tests.
+    /// </summary>
+    /// <param name="cacheKey">Cache key built by <see cref="BuildCacheKey"/>.</param>
+    /// <returns>The UTC expiry when present, otherwise <see langword="null"/>.</returns>
+    internal static DateTime? GetCacheExpiresAtUtcForTests(string cacheKey)
+        => Cache.TryGetValue(cacheKey, out var entry) ? entry.ExpiresAtUtc : null;
+
+    private static async Task<FlightResult> RunFlightAsync(
+        IHttpClientFactory httpClientFactory,
+        string apiKey,
+        string tmdbId,
+        string language,
+        DateTime day,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes,
+        string cacheKey)
+    {
+        try
+        {
+            if (Cache.TryGetValue(cacheKey, out var cached) && cached.ExpiresAtUtc > DateTime.UtcNow)
+            {
+                return new FlightResult(cached.Items, null);
+            }
+
+            using var client = httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(15);
+            using var timeout = new CancellationTokenSource(FetchTimeout);
+            var outcome = await FetchAsync(client, apiKey, tmdbId, language, day, presentEpisodes, timeout.Token).ConfigureAwait(false);
+            var now = DateTime.UtcNow;
+            var ttl = outcome.Partial || outcome.Items.Count == 0 ? FailureTtl : SuccessTtl;
+            StoreCacheEntry(cacheKey, new CacheEntry(outcome.Items, now + ttl, now));
+            return new FlightResult(outcome.Items, null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException
+            or IOException
+            or JsonException
+            or TaskCanceledException
+            or OperationCanceledException
+            or InvalidOperationException)
+        {
+            var now = DateTime.UtcNow;
+            StoreCacheEntry(cacheKey, new CacheEntry(Array.Empty<UpcomingEpisodeDto>(), now + FailureTtl, now));
+            return new FlightResult(Array.Empty<UpcomingEpisodeDto>(), ex);
+        }
+        finally
+        {
+            InFlight.TryRemove(cacheKey, out _);
+        }
+    }
+
+    private static string KeyFingerprint(string apiKey)
+    {
+        var normalized = (apiKey ?? string.Empty).Trim();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)).AsSpan(0, 8));
+    }
+
+    private static void StoreCacheEntry(string cacheKey, CacheEntry entry)
+    {
+        Cache[cacheKey] = entry;
+        if (Cache.Count <= MaxCacheEntries)
+        {
+            return;
+        }
+
+        lock (CacheTrimLock)
+        {
+            if (Cache.Count <= MaxCacheEntries)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            foreach (var pair in Cache)
+            {
+                if (pair.Value.ExpiresAtUtc <= now)
+                {
+                    Cache.TryRemove(pair.Key, out _);
+                }
+            }
+
+            var excess = Cache.Count - MaxCacheEntries;
+            if (excess <= 0)
+            {
+                return;
+            }
+
+            foreach (var pair in Cache.OrderBy(p => p.Value.CreatedAtUtc).Take(excess))
+            {
+                Cache.TryRemove(pair.Key, out _);
+            }
+        }
+    }
+
+    private static async Task<FetchOutcome> FetchAsync(
         HttpClient client,
         string apiKey,
         string tmdbId,
@@ -189,88 +295,114 @@ internal static class TmdbUpcomingService
             .ToList();
         if (seasonsToFetch.Count == 0)
         {
-            return Array.Empty<UpcomingEpisodeDto>();
+            return new FetchOutcome(Array.Empty<UpcomingEpisodeDto>(), false);
         }
 
         var candidateSet = new HashSet<int>(candidates);
         var gapSet = new HashSet<int>(gapSeasons);
         var episodes = new Dictionary<string, UpcomingEpisodeDto>(StringComparer.Ordinal);
+        var partial = false;
         foreach (var seasonNumber in seasonsToFetch)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            var seasonUrl = $"https://api.themoviedb.org/3/tv/{id}/season/{seasonNumber.ToString(CultureInfo.InvariantCulture)}?api_key={key}&language={lang}";
-            using var seasonResp = await client.GetAsync(new Uri(seasonUrl), cancellationToken).ConfigureAwait(false);
-            if (!seasonResp.IsSuccessStatusCode)
+            if (cancellationToken.IsCancellationRequested)
             {
-                continue;
+                partial = true;
+                break;
             }
 
-            using var seasonDoc = await JsonDocument.ParseAsync(
-                await seasonResp.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-            var seasonRoot = seasonDoc.RootElement;
-            var seasonName = seasonNames.TryGetValue(seasonNumber, out var sn) ? sn : null;
-            if (string.IsNullOrWhiteSpace(seasonName) && seasonRoot.TryGetProperty("name", out var sNameEl) && sNameEl.ValueKind == JsonValueKind.String)
+            try
             {
-                seasonName = sNameEl.GetString();
-            }
-
-            if (!seasonRoot.TryGetProperty("episodes", out var episodesEl) || episodesEl.ValueKind != JsonValueKind.Array)
-            {
-                continue;
-            }
-
-            IReadOnlyCollection<int>? presentSet = null;
-            if (presentEpisodes is not null && presentEpisodes.TryGetValue(seasonNumber, out var localSet))
-            {
-                presentSet = localSet;
-            }
-
-            foreach (var ep in episodesEl.EnumerateArray())
-            {
-                if (ep.ValueKind != JsonValueKind.Object
-                    || !TryGetInt(ep, "episode_number", out var episodeNumber)
-                    || episodeNumber <= 0
-                    || !TryGetString(ep, "air_date", out var airDateText)
-                    || !DateTime.TryParseExact(airDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var airDate)
-                    || (presentSet is not null && presentSet.Contains(episodeNumber)))
+                var seasonUrl = $"https://api.themoviedb.org/3/tv/{id}/season/{seasonNumber.ToString(CultureInfo.InvariantCulture)}?api_key={key}&language={lang}";
+                using var seasonResp = await client.GetAsync(new Uri(seasonUrl), cancellationToken).ConfigureAwait(false);
+                if (!seasonResp.IsSuccessStatusCode)
                 {
+                    partial = true;
                     continue;
                 }
 
-                var isFuture = airDate.Date >= today;
-                if (isFuture ? !candidateSet.Contains(seasonNumber) : !gapSet.Contains(seasonNumber))
+                using var seasonDoc = await JsonDocument.ParseAsync(
+                    await seasonResp.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                var seasonRoot = seasonDoc.RootElement;
+                var seasonName = seasonNames.TryGetValue(seasonNumber, out var sn) ? sn : null;
+                if (string.IsNullOrWhiteSpace(seasonName) && seasonRoot.TryGetProperty("name", out var sNameEl) && sNameEl.ValueKind == JsonValueKind.String)
                 {
+                    seasonName = sNameEl.GetString();
+                }
+
+                if (!seasonRoot.TryGetProperty("episodes", out var episodesEl) || episodesEl.ValueKind != JsonValueKind.Array)
+                {
+                    partial = true;
                     continue;
                 }
 
-                TryGetString(ep, "name", out var name);
-                TryGetString(ep, "overview", out var overview);
-                var airDateIso = airDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-                var dto = new UpcomingEpisodeDto
+                IReadOnlyCollection<int>? presentSet = null;
+                if (presentEpisodes is not null && presentEpisodes.TryGetValue(seasonNumber, out var localSet))
                 {
-                    Id = "tmdb-" + tmdbId + "-" + seasonNumber.ToString(CultureInfo.InvariantCulture) + "-" + episodeNumber.ToString(CultureInfo.InvariantCulture),
-                    Name = name ?? string.Empty,
-                    IndexNumber = episodeNumber,
-                    ParentIndexNumber = seasonNumber,
-                    SeasonId = null,
-                    SeasonName = string.IsNullOrWhiteSpace(seasonName)
-                        ? "Season " + seasonNumber.ToString(CultureInfo.InvariantCulture)
-                        : seasonName,
-                    PremiereDate = DateTime.SpecifyKind(airDate, DateTimeKind.Unspecified),
-                    AirDate = airDateIso,
-                    Overview = overview ?? string.Empty,
-                    IsUpcoming = isFuture,
-                    SeriesTmdbId = tmdbId
-                };
-                episodes[seasonNumber.ToString(CultureInfo.InvariantCulture) + ":" + episodeNumber.ToString(CultureInfo.InvariantCulture)] = dto;
+                    presentSet = localSet;
+                }
+
+                foreach (var ep in episodesEl.EnumerateArray())
+                {
+                    if (ep.ValueKind != JsonValueKind.Object
+                        || !TryGetInt(ep, "episode_number", out var episodeNumber)
+                        || episodeNumber <= 0
+                        || !TryGetString(ep, "air_date", out var airDateText)
+                        || !DateTime.TryParseExact(airDateText, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var airDate)
+                        || (presentSet is not null && presentSet.Contains(episodeNumber)))
+                    {
+                        continue;
+                    }
+
+                    var isFuture = airDate.Date >= today;
+                    if (isFuture ? !candidateSet.Contains(seasonNumber) : !gapSet.Contains(seasonNumber))
+                    {
+                        continue;
+                    }
+
+                    TryGetString(ep, "name", out var name);
+                    TryGetString(ep, "overview", out var overview);
+                    var airDateIso = airDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    var dto = new UpcomingEpisodeDto
+                    {
+                        Id = "tmdb-" + tmdbId + "-" + seasonNumber.ToString(CultureInfo.InvariantCulture) + "-" + episodeNumber.ToString(CultureInfo.InvariantCulture),
+                        Name = name ?? string.Empty,
+                        IndexNumber = episodeNumber,
+                        ParentIndexNumber = seasonNumber,
+                        SeasonId = null,
+                        SeasonName = string.IsNullOrWhiteSpace(seasonName)
+                            ? "Season " + seasonNumber.ToString(CultureInfo.InvariantCulture)
+                            : seasonName,
+                        PremiereDate = DateTime.SpecifyKind(airDate, DateTimeKind.Unspecified),
+                        AirDate = airDateIso,
+                        Overview = overview ?? string.Empty,
+                        IsUpcoming = isFuture,
+                        SeriesTmdbId = tmdbId
+                    };
+                    episodes[seasonNumber.ToString(CultureInfo.InvariantCulture) + ":" + episodeNumber.ToString(CultureInfo.InvariantCulture)] = dto;
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException
+                or IOException
+                or JsonException
+                or TaskCanceledException
+                or OperationCanceledException
+                or InvalidOperationException)
+            {
+                partial = true;
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
             }
         }
 
-        return episodes.Values
-            .OrderBy(e => e.ParentIndexNumber ?? int.MaxValue)
-            .ThenBy(e => e.IndexNumber ?? int.MaxValue)
-            .ToList();
+        return new FetchOutcome(
+            episodes.Values
+                .OrderBy(e => e.ParentIndexNumber ?? int.MaxValue)
+                .ThenBy(e => e.IndexNumber ?? int.MaxValue)
+                .ToList(),
+            partial);
     }
 
     /// <summary>

@@ -13,7 +13,9 @@ permissions:
 
 concurrency:
   group: dev-release
-  cancel-in-progress: true
+  # Never cancel a run between uploading the ZIP and build-info.json; publish
+  # runs are serialized instead.
+  cancel-in-progress: false
 
 jobs:
   dev-release:
@@ -83,51 +85,27 @@ jobs:
           ZIP_PATH: dist/jellyflix-dev.zip
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import hashlib
-          import json
-          import os
-          import pathlib
-          import sys
-
-          info = json.loads(pathlib.Path("dist/build-info.json").read_text(encoding="utf-8"))
-          expected_keys = [
-              "channel", "version", "commit", "dllSha256",
-              "zipSha256", "zipName", "builtAt",
-          ]
-          errors = []
-          if sorted(info.keys()) != sorted(expected_keys):
-              errors.append(f"unexpected keys: {sorted(info.keys())}")
-          if info.get("channel") != "dev":
-              errors.append(f"channel mismatch: {info.get('channel')!r}")
-          if info.get("version") != os.environ["VERSION"]:
-              errors.append(f"version mismatch: {info.get('version')!r}")
-          if str(info.get("commit", "")).lower() != os.environ["GITHUB_SHA"].lower():
-              errors.append(f"commit mismatch: {info.get('commit')!r}")
-          if info.get("zipName") != "jellyflix-dev.zip":
-              errors.append(f"zipName mismatch: {info.get('zipName')!r}")
-          dll_sha = hashlib.sha256(pathlib.Path(os.environ["DLL_PATH"]).read_bytes()).hexdigest()
-          zip_sha = hashlib.sha256(pathlib.Path(os.environ["ZIP_PATH"]).read_bytes()).hexdigest()
-          if info.get("dllSha256") != dll_sha:
-              errors.append("dllSha256 does not match sha256sum of DLL")
-          if info.get("zipSha256") != zip_sha:
-              errors.append("zipSha256 does not match sha256sum of zip")
-          if errors:
-              for error in errors:
-                  print(f"::error::{error}")
-              sys.exit(1)
-          print(f"build-info.json verified: dll={dll_sha} zip={zip_sha}")
-          PY
+          python3 scripts/verify_build_info.py \
+            --info dist/build-info.json \
+            --channel dev \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --dll "$DLL_PATH" \
+            --zip "$ZIP_PATH"
 
       - name: Publish dev pre-release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.package.outputs.version }}
         run: |
           set -euo pipefail
-          NOTES="Automated dev build from ${GITHUB_SHA} (${GITHUB_REF_NAME})."
+          NOTES="Automated dev build v${VERSION} from ${GITHUB_SHA} (${GITHUB_REF_NAME})."
+          # The rolling dev-latest release/tag intentionally stays on the commit
+          # that first created it; build-info.json records the commit and hashes
+          # of the current assets. Upload both assets in one invocation and never
+          # cancel a dev-release run mid-publish (see concurrency above).
           if gh release view dev-latest >/dev/null 2>&1; then
-            gh release upload dev-latest dist/jellyflix-dev.zip --clobber
-            gh release upload dev-latest dist/build-info.json --clobber
+            gh release upload dev-latest dist/jellyflix-dev.zip dist/build-info.json --clobber
             gh release edit dev-latest --title "Jellyflix dev build" --notes "$NOTES" --prerelease
           else
             gh release create dev-latest dist/jellyflix-dev.zip dist/build-info.json --target "$GITHUB_SHA" --prerelease --title "Jellyflix dev build" --notes "$NOTES"

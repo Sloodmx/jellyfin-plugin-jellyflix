@@ -158,12 +158,14 @@
 
     var filters = A.el('div', 'nf-cal-filters');
     filters.setAttribute('role', 'group');
+    var tmdbAvailable = !(A.cfg && A.cfg.HasTmdb === false);
 
     function chip(filter, label) {
       var b = A.el('button', 'nf-cal-chip', label);
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.filter === filter));
       b.addEventListener('click', function () {
+        if (filter === 'trending' && !tmdbAvailable) { return; }
         if (state.filter === filter || state.closed || !node.isConnected) { return; }
         state.filter = filter;
         paintFilters();
@@ -174,6 +176,12 @@
 
     var follow = chip('following', A.t('calFollowing'));
     var trending = chip('trending', A.t('calTrending'));
+    if (!tmdbAvailable) {
+      trending.hidden = true;
+      trending.disabled = true;
+      trending.setAttribute('aria-disabled', 'true');
+      if (state.filter === 'trending') { state.filter = 'following'; }
+    }
     var all = chip('all', A.t('calAll'));
     filters.appendChild(follow);
     filters.appendChild(trending);
@@ -258,7 +266,7 @@
         items = items.filter(function (v) {
           if (!v || !v.Id || !v.Name) { return false; }
           var t = String(v.CollectionType || '').toLowerCase();
-          return !t || t === 'movies' || t === 'tvshows';
+          return !t || t === 'tvshows' || t === 'mixed';
         });
         if (items.length <= 1) {
           library.hidden = true;
@@ -432,7 +440,7 @@
         showError();
         return;
       }
-      var params = { start: start, days: 7, filter: filter };
+      var params = { start: start, days: 7, filter: filter, tzOffset: new Date().getTimezoneOffset() };
       if (state.library) { params.library = state.library; }
       var req;
       try {

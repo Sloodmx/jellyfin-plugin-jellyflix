@@ -12,7 +12,7 @@
           nfdMoreCast: 'more', nfdAudio: 'Audio', nfdSubtitles: 'Subtitles',
           nfdRestantes: '{0} left', nfdTop10: 'TOP 10', nfdRank: 'No. {0}',
           nfdResume: 'Resume', nfdPlay: 'Play', nfdPlusInfos: 'More Info',
-          nfdFilms: '{0} films', nfdFilm1: '1 film', nfdWatched: '{0} of {1} watched', nfdTimeline: 'In order of release' },
+          nfdFilms: '{0} films', nfdFilm1: '1 film', nfdWatched: '{0} of {1} watched', nfdTimeline: 'In order of release', nfdTracksUnavailable: 'Track selection is not available' },
     fr: { nfdCast: 'Distribution :', nfdGenres: 'Genres :',
           nfdDirector: 'R\u00e9alisation :', nfdWriter: 'Sc\u00e9nario :',
           nfdStudio: 'Studio :', nfdMore: 'Titres similaires',
@@ -20,7 +20,7 @@
           nfdRestantes: '{0} restantes', nfdTop10: 'TOP 10',
           nfdRank: 'N\u00b0{0}', nfdResume: 'Reprendre',
           nfdPlay: 'Lecture', nfdPlusInfos: 'Plus d\u2019infos',
-          nfdFilms: '{0} films', nfdFilm1: '1 film', nfdWatched: '{0} sur {1} vus', nfdTimeline: 'Dans l\u2019ordre de sortie' },
+          nfdFilms: '{0} films', nfdFilm1: '1 film', nfdWatched: '{0} sur {1} vus', nfdTimeline: 'Dans l\u2019ordre de sortie', nfdTracksUnavailable: 'La s\u00e9lection des pistes n\u2019est pas disponible' },
     de: { nfdCast: 'Besetzung:', nfdGenres: 'Genres:',
           nfdDirector: 'Regie:', nfdWriter: 'Drehbuch:', nfdStudio: 'Studio:',
           nfdMore: '\u00c4hnliche Titel', nfdMoreCast: 'mehr',
@@ -28,7 +28,7 @@
           nfdRestantes: '{0} verbleiben', nfdTop10: 'TOP 10',
           nfdRank: 'Nr. {0}', nfdResume: 'Fortsetzen',
           nfdPlay: 'Wiedergabe', nfdPlusInfos: 'Mehr Infos',
-          nfdFilms: '{0} Filme', nfdFilm1: '1 Film', nfdWatched: '{0} von {1} gesehen', nfdTimeline: 'In Reihenfolge der Ver\u00f6ffentlichung' },
+          nfdFilms: '{0} Filme', nfdFilm1: '1 Film', nfdWatched: '{0} von {1} gesehen', nfdTimeline: 'In Reihenfolge der Ver\u00f6ffentlichung', nfdTracksUnavailable: 'Die Spurauswahl ist nicht verf\u00fcgbar' },
     es: { nfdCast: 'Reparto:', nfdGenres: 'G\u00e9neros:',
           nfdDirector: 'Direcci\u00f3n:', nfdWriter: 'Guion:', nfdStudio: 'Estudio:',
           nfdMore: 'T\u00edtulos similares', nfdMoreCast: 'm\u00e1s',
@@ -36,7 +36,7 @@
           nfdRestantes: 'quedan {0}', nfdTop10: 'TOP 10',
           nfdRank: 'N.\u00ba{0}', nfdResume: 'Reanudar',
           nfdPlay: 'Reproducir', nfdPlusInfos: 'M\u00e1s info',
-          nfdFilms: '{0} pel\u00edculas', nfdFilm1: '1 pel\u00edcula', nfdWatched: '{0} de {1} vistas', nfdTimeline: 'Por orden de estreno' }
+          nfdFilms: '{0} pel\u00edculas', nfdFilm1: '1 pel\u00edcula', nfdWatched: '{0} de {1} vistas', nfdTimeline: 'Por orden de estreno', nfdTracksUnavailable: 'La selecci\u00f3n de pistas no est\u00e1 disponible' }
   });
 
   function tr(key, fallback) {
@@ -81,8 +81,15 @@
   }
   A.hdrLabel = hdrLabel;
 
-  function techSpecs(item) {
-    var src = item.MediaSources && item.MediaSources[0];
+  function selectedMediaSource(item) {
+    var page = activePage();
+    var srcSel = page && page.querySelector('.trackSelections .selectSource');
+    var sources = (item && item.MediaSources) || [];
+    return sources.filter(function (s) { return srcSel && s.Id === srcSel.value; })[0] || sources[0] || null;
+  }
+
+  function techSpecs(item, source) {
+    var src = source || (item.MediaSources && item.MediaSources[0]);
     if (!src) { return []; }
     var streams = src.MediaStreams || [];
     var video = streams.filter(function (s) { return s.Type === 'Video'; })[0];
@@ -163,10 +170,7 @@
   function optionsFor(kind, tracks, item) {
     var sel = nativeSelect(kind);
     /* Several versions of a film: the tracks are those of the chosen one. */
-    var page = activePage();
-    var srcSel = page && page.querySelector('.trackSelections .selectSource');
-    var sources = item.MediaSources || [];
-    var src = sources.filter(function (s) { return srcSel && s.Id === srcSel.value; })[0] || sources[0];
+    var src = selectedMediaSource(item);
     var names = A.trackLabels(src, kind === 'Audio' ? 'Audio' : 'Subtitle');
     if (sel && sel.options.length) {
       return Array.prototype.map.call(sel.options, function (o) {
@@ -197,6 +201,7 @@
     syncTimers = {};
   }
   function syncPickers() {
+    updateTechMeta();
     document.querySelectorAll('.amb-nf-track').forEach(function (w) {
       if (typeof w._sync === 'function') {
         try { w._sync(); } catch (e) { /* silent */ }
@@ -249,12 +254,45 @@
       var cur = opts.filter(function (o) { return o.selected; })[0] || opts[0];
       val.textContent = cur ? cur.label : '';
       wrap.classList.toggle('is-single', opts.length < 2);
+      var missing = !nativeSelect(kind);
+      wrap.classList.toggle('is-unavailable', missing);
+      btn.disabled = missing;
+      btn.setAttribute('aria-disabled', missing ? 'true' : 'false');
+      if (missing) {
+        var unavailable = tr('nfdTracksUnavailable', A.t('nfdTracksUnavailable'));
+        btn.title = unavailable;
+        btn.setAttribute('aria-label', unavailable);
+      } else {
+        btn.removeAttribute('title');
+        btn.removeAttribute('aria-label');
+      }
       return opts;
     }
 
     function close() {
       menu.hidden = true;
+      menu.classList.remove('is-down');
       btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function positionMenu() {
+      menu.classList.remove('is-down');
+      menu.style.maxHeight = '';
+      var r = btn.getBoundingClientRect();
+      var vh = window.innerHeight || document.documentElement.clientHeight;
+      var gap = 8;
+      var above = r.top - gap;
+      var below = vh - r.bottom - gap;
+      var down = above < 180 && below > above;
+      menu.classList.toggle('is-down', down);
+      var avail = down ? below : above;
+      menu.style.maxHeight = Math.max(0, Math.min(vh * 0.5, avail)) + 'px';
+    }
+
+    function closeOtherPickers() {
+      document.querySelectorAll('.amb-nf-track').forEach(function (w) {
+        if (w !== wrap && typeof w._close === 'function') { w._close(); }
+      });
     }
 
     function fill(opts) {
@@ -269,10 +307,13 @@
           e.preventDefault();
           e.stopPropagation();
           var sel = nativeSelect(kind);
-          if (sel) {
-            sel.value = o.value;
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          if (!sel) {
+            current();
+            close();
+            return;
           }
+          sel.value = o.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
           val.textContent = o.label;
           close();
           btn.focus();
@@ -285,17 +326,25 @@
       e.preventDefault();
       e.stopPropagation();
       var opts = current();
-      if (opts.length < 2) { return; }
+      if (opts.length < 2 || !nativeSelect(kind)) { return; }
       if (!menu.hidden) { close(); return; }
+      closeOtherPickers();
       fill(opts);
       menu.hidden = false;
+      positionMenu();
       btn.setAttribute('aria-expanded', 'true');
       var first = menu.querySelector('.is-on') || menu.firstChild;
       if (first) { first.focus(); }
     });
     wrap._close = close;
     wrap.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { close(); btn.focus(); }
+      if (e.key === 'Escape' || e.key === 'Esc' || e.key === 'Backspace'
+        || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 461 || e.keyCode === 10009) {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        btn.focus();
+      }
     });
     wrap.appendChild(btn);
     wrap.appendChild(menu);
@@ -307,6 +356,23 @@
   }
 
   /* ---- metadata helpers ---- */
+  function appendTechBadges(m, item, source) {
+    techSpecs(item, source).forEach(function (s) {
+      m.appendChild(A.el('span', 'amb-nf-tech-badge amb-nf-tech-' + s.kind, s.label));
+    });
+  }
+
+  function updateTechMeta() {
+    var page = activePage();
+    var s = page && page._nf;
+    var item = s && s.item;
+    if (!page || !item) { return; }
+    var m = page.querySelector('.amb-nf-info .amb-nf-main-col > .amb-nf-meta') || page.querySelector('.amb-nf-main-col > .amb-nf-meta');
+    if (!m) { return; }
+    m.querySelectorAll('.amb-nf-tech-badge').forEach(function (b) { b.remove(); });
+    appendTechBadges(m, item, selectedMediaSource(item));
+  }
+
   function runtime(item) {
     if (item.Type === 'Series') {
       var n = item.ChildCount;
@@ -335,10 +401,7 @@
     if (withQuality && A.isTv() && item.Genres && item.Genres.length) {
       m.appendChild(A.el('span', 'amb-nf-genres', item.Genres.slice(0, 3).join(', ')));
     }
-    var specs = withQuality ? techSpecs(item) : [];
-    specs.forEach(function (s) {
-      m.appendChild(A.el('span', 'amb-nf-tech-badge amb-nf-tech-' + s.kind, s.label));
-    });
+    if (withQuality) { appendTechBadges(m, item, selectedMediaSource(item)); }
     if (withQuality && item.Type !== 'Series' && item.UserData) {
       var w = A.el('span', 'amb-nf-watched');
       w.appendChild(A.icon('check'));
@@ -679,7 +742,7 @@
     page._nf = null;
     A.getItem(id).then(function (item) {
       if (page.getAttribute('data-nf-id') !== id || !TYPES[item.Type]) { return; }
-      var s = { id: id, info: buildInfo(item), more: null };
+      var s = { id: id, item: item, info: buildInfo(item), more: null };
       page._nf = s;
       page.classList.toggle('amb-nf-series', item.Type === 'Series');
       place(page, s);

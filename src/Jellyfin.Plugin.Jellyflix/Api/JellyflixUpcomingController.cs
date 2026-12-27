@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Mime;
@@ -30,6 +31,7 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 [Authorize]
 public class JellyflixUpcomingController : ControllerBase
 {
+    private const int MaxEpisodeRange = 1000;
     private readonly ILibraryManager _libraryManager;
     private readonly IAuthorizationContext _auth;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -65,6 +67,7 @@ public class JellyflixUpcomingController : ControllerBase
     /// </summary>
     /// <param name="seriesId">Series id.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, today and local air dates are computed in the client timezone; otherwise the server timezone is used.</param>
     /// <returns>Upcoming and missing episodes, sorted by season and episode.</returns>
     [HttpGet("{seriesId:guid}")]
     [Produces(MediaTypeNames.Application.Json)]
@@ -72,7 +75,8 @@ public class JellyflixUpcomingController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IReadOnlyList<UpcomingEpisodeDto>>> GetUpcoming(
         [FromRoute] Guid seriesId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] int? tzOffset = null)
     {
         Response.Headers.CacheControl = "private, no-cache";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
@@ -113,8 +117,10 @@ public class JellyflixUpcomingController : ControllerBase
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        var normalizedTzOffset = JellyflixCalendarController.NormalizeTzOffset(tzOffset);
+        var today = JellyflixCalendarController.ResolveToday(DateTime.UtcNow, normalizedTzOffset);
         var episodes = _libraryManager.GetItemList(query).OfType<Episode>();
-        var local = SelectUpcoming(episodes, tmdbId, DateTime.Today);
+        var local = SelectUpcoming(episodes, tmdbId, today, normalizedTzOffset);
 
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
         if (apiKey.Length > 0 && tmdbId is not null)
@@ -129,7 +135,14 @@ public class JellyflixUpcomingController : ControllerBase
 
                 var presentEpisodes = CollectPresentEpisodes(episodes);
                 var remote = await TmdbUpcomingService
-                    .GetAsync(_httpClientFactory, apiKey, tmdbId, language, cancellationToken, presentEpisodes: presentEpisodes)
+                    .GetAsync(
+                        _httpClientFactory,
+                        apiKey,
+                        tmdbId,
+                        language,
+                        cancellationToken,
+                        today: today,
+                        presentEpisodes: presentEpisodes)
                     .ConfigureAwait(false);
                 return Ok(MergeUpcoming(local, remote, tmdbId));
             }
@@ -137,7 +150,7 @@ public class JellyflixUpcomingController : ControllerBase
             {
                 throw;
             }
-            catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or InvalidOperationException)
+            catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidOperationException)
             {
                 _logger.LogWarning(ex, "Jellyflix Upcoming: TMDb fallback unavailable");
             }
@@ -155,14 +168,16 @@ public class JellyflixUpcomingController : ControllerBase
     /// <param name="episodes">Candidate episodes.</param>
     /// <param name="seriesTmdbId">TMDb series id to attach to every DTO, when known.</param>
     /// <param name="today">Optional local date override (tests).</param>
+    /// <param name="tzOffset">Optional client timezone offset in minutes.</param>
     /// <returns>Episodes sorted by season and episode number.</returns>
     internal static IReadOnlyList<UpcomingEpisodeDto> SelectUpcoming(
         IEnumerable<Episode> episodes,
         string? seriesTmdbId = null,
-        DateTime? today = null)
+        DateTime? today = null,
+        int? tzOffset = null)
     {
         ArgumentNullException.ThrowIfNull(episodes);
-        var todayDate = (today ?? DateTime.Today).Date;
+        var todayDate = (today ?? JellyflixCalendarController.ResolveToday(DateTime.UtcNow, tzOffset)).Date;
         return episodes
             .Where(e => string.IsNullOrEmpty(e.Path) && e.PremiereDate.HasValue)
             .OrderBy(e => e.ParentIndexNumber ?? int.MaxValue)
@@ -178,7 +193,7 @@ public class JellyflixUpcomingController : ControllerBase
 
                 var seasonName = string.IsNullOrWhiteSpace(e.SeasonName) ? e.FindSeasonName() : e.SeasonName;
                 var premiere = e.PremiereDate!.Value;
-                var localPremiere = premiere.ToLocalTime();
+                var localDate = JellyflixCalendarController.ResolveClientDate(premiere, tzOffset);
                 return new UpcomingEpisodeDto
                 {
                     Id = e.Id.ToString("N", CultureInfo.InvariantCulture),
@@ -189,9 +204,9 @@ public class JellyflixUpcomingController : ControllerBase
                     SeasonId = seasonId == Guid.Empty ? null : seasonId.ToString("N", CultureInfo.InvariantCulture),
                     SeasonName = seasonName,
                     PremiereDate = premiere,
-                    AirDate = localPremiere.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    AirDate = localDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     Overview = e.Overview ?? string.Empty,
-                    IsUpcoming = e.IsUnaired || localPremiere.Date >= todayDate,
+                    IsUpcoming = e.IsUnaired || localDate >= todayDate,
                     SeriesTmdbId = seriesTmdbId
                 };
             })
@@ -225,12 +240,21 @@ public class JellyflixUpcomingController : ControllerBase
             }
 
             var start = episode.IndexNumber.Value;
-            var end = episode.IndexNumberEnd.HasValue && episode.IndexNumberEnd.Value >= start
-                ? episode.IndexNumberEnd.Value
-                : start;
-            for (var number = start; number <= end; number++)
+            if (start < 0)
             {
-                numbers.Add(number);
+                continue;
+            }
+
+            var end = start;
+            if (episode.IndexNumberEnd.HasValue && episode.IndexNumberEnd.Value >= start)
+            {
+                var maxEnd = Math.Min((long)start + MaxEpisodeRange - 1, int.MaxValue);
+                end = (int)Math.Min(episode.IndexNumberEnd.Value, maxEnd);
+            }
+
+            for (long number = start; number <= end; number++)
+            {
+                numbers.Add((int)number);
             }
         }
 

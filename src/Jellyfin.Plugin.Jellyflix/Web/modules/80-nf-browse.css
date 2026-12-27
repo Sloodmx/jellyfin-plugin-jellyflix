@@ -500,7 +500,7 @@ html.jellyflix .amb-nfb-search .searchfields-txtSearch {
   color: #fff !important;
   font-size: 16px !important;
   height: 44px;
-  padding: 0 14px !important;
+  padding: 0 48px 0 14px !important;
 }
 html.jellyflix .amb-nfb-search .searchfields-txtSearch:focus {
   border-color: #fff !important;
@@ -915,7 +915,7 @@ html.jellyflix.amb-r-admin .page a:not(.emby-button):not(.MuiButtonBase-root) {
 /* =========================================================================
    10. Phone
    ========================================================================= */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .amb-nfb-libbar {
     gap: 8px;
     min-height: 48px !important;
@@ -1021,6 +1021,114 @@ html.jellyflix .dialog .button-cancel:focus {
   outline-offset: 2px;
 }
 
+
+/* =========================================================================
+   TV (10-foot): person/genre/studio pages and library toolbars
+   ========================================================================= */
+html.jellyflix.layout-tv .amb-nfb-detail .itemBackdrop {
+  height: 34vw !important;
+  min-height: 34vw;
+  max-height: 34vw;
+}
+html.jellyflix.layout-tv .amb-nfb-detail .detailPagePrimaryContent {
+  padding: 0 4vw !important;
+}
+html.jellyflix.layout-tv .amb-nfb-detail .detailRibbon {
+  padding: 0 4vw 1vw !important;
+}
+html.jellyflix.layout-tv .amb-nfb-head {
+  gap: 2.4vw;
+  margin-top: -14vw;
+  padding: 0 4vw 2vw;
+}
+html.jellyflix.layout-tv .amb-nfb-photo {
+  width: 12vw;
+  height: 12vw;
+  border-width: 0.35vw;
+}
+html.jellyflix.layout-tv .amb-nfb-photo .material-icons {
+  font-size: 6vw;
+}
+html.jellyflix.layout-tv .amb-nfb-name {
+  font-size: 3.6vw;
+}
+html.jellyflix.layout-tv .amb-nfb-genre .amb-nfb-name,
+html.jellyflix.layout-tv .amb-nfb-studio .amb-nfb-name {
+  font-size: 4.4vw;
+}
+html.jellyflix.layout-tv .amb-nfb-genre .amb-nfb-head,
+html.jellyflix.layout-tv .amb-nfb-studio .amb-nfb-head {
+  margin-top: -11vw;
+  padding-bottom: 2vw;
+}
+html.jellyflix.layout-tv .amb-nfb-sub {
+  margin-top: 0.7vw;
+  font-size: 1.25vw;
+}
+html.jellyflix.layout-tv .amb-nfb-empty {
+  max-width: 70vw;
+  margin-top: 12vh;
+  font-size: 1.5vw;
+}
+html.jellyflix.layout-tv .amb-nfb-empty-title {
+  font-size: 1.8vw;
+}
+html.jellyflix.layout-tv .amb-nfb-explore {
+  font-size: 1.2vw;
+  gap: 0.3vw 0;
+}
+html.jellyflix.layout-tv .amb-nfb-explore-link {
+  padding: 0 1vw;
+}
+html.jellyflix.layout-tv .amb-nfb-popular-title {
+  font-size: 1.7vw;
+}
+html.jellyflix.layout-tv .amb-nfb-pop-name {
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv .amb-nfb-popular-grid {
+  gap: 2vw 1vw;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar {
+  min-height: 5.4vw !important;
+  gap: 1.2vw;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar > .MuiButton-root:first-child .MuiTypography-h2 {
+  font-size: 2.4vw !important;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar .MuiChip-label {
+  font-size: 1.1vw;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root {
+  min-height: 3.2vw;
+  padding: 0.4vw 1.6vw;
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root:not(:first-child) {
+  min-width: 3.2vw;
+}
+html.jellyflix.layout-tv .amb-nfb-libbar .MuiButtonGroup-text .MuiButton-root {
+  min-width: 3.2vw;
+  min-height: 3.2vw;
+}
+html.jellyflix.layout-tv .amb-nfb-search .searchFields {
+  padding: 1vw 4vw 1.4vw !important;
+}
+html.jellyflix.layout-tv .amb-nfb-search .searchfields-txtSearch {
+  height: 3.8vw;
+  padding: 0 calc(1.4vw + 48px) 0 1.4vw !important;
+  font-size: 1.4vw !important;
+}
+html.jellyflix.layout-tv .amb-mylist-page .itemsViewSettingsContainer {
+  padding-top: 6vw !important;
+}
+html.jellyflix.layout-tv .amb-mylist-page .amb-mylist-h1 {
+  font-size: 2.6vw;
+}
+html.jellyflix.layout-tv .amb-mylist-page .amb-mylist-count {
+  font-size: 1.2vw;
+}
+
 /* =========================================================================
    Visual fixes (pass 1): poster grids like StreamFlix, no boxed captions.
    ========================================================================= */
@@ -1097,7 +1205,7 @@ html.jellyflix .amb-nfb-listskel-card {
   aspect-ratio: 2 / 3;
   border-radius: 6px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .amb-nfb-listskel-card {
     flex-basis: calc((100% - 2 * 8px) / 2.8);
   }
@@ -1115,10 +1223,16 @@ html.jellyflix .card .cardOverlayContainer .MuiIconButton-root:has([data-testid=
 
 /* Library and search grids, mouse users: no watched / favorite / menu
    buttons over the poster; the hover preview has them (menu: admins). */
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .MuiIconButton-root,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .cardOverlayButton-br,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer button[data-action] {
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .MuiIconButton-root,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer button[data-action] {
   display: none !important;
+}
+/* Keyboard focus reveals the card actions again (mouse users keep the clean poster). */
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .MuiIconButton-root:not(.cardOverlayFab-primary):not(:has([data-testid="PlayArrowIcon"])),
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer button[data-action]:not([data-action="play"]):not([data-action="resume"]) {
+  display: inline-flex !important;
 }
 
 /* My List: clear the fixed top bar and line the posters up with the row
@@ -1136,7 +1250,7 @@ html.jellyflix .homePage .tabContent.amb-mylist .itemsContainer {
   margin-left: -6px;
   margin-right: -6px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .homePage .tabContent.amb-mylist {
     padding-top: 20px !important;
   }
@@ -1192,7 +1306,7 @@ html.jellyflix .homePage .tabContent.amb-mylist .card:focus-visible .cardScalabl
   outline: 2px solid #fff !important;
   outline-offset: 2px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .homePage .tabContent.amb-mylist > .amb-mylist-title {
     font-size: 1.6rem;
   }
@@ -1443,7 +1557,7 @@ html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
   max-width: calc(100% - 14px);
   font-size: 11px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
     top: 5px;
     left: 5px;

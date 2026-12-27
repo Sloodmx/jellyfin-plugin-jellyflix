@@ -7,12 +7,14 @@
 <body>
     <div id="JellyflixConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
         <style>
-            #JellyflixConfigPage .amb-cfg-section { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 6px; padding: .4em 1.4em 1em; margin: 0 0 1.4em; }
+            #JellyflixConfigPage .amb-cfg-section { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 6px; padding: .4em 1.4em 1em; margin: 0 0 1.4em; scroll-margin-top: 128px; }
+            #JellyflixConfigPage .amb-cfg-section[hidden] { display: none !important; }
             #JellyflixConfigPage .amb-cfg-section > .sectionTitle { margin: .8em 0 .9em; font-weight: 600; letter-spacing: .02em; }
             #JellyflixConfigPage .amb-cfg-intro { opacity: .8; max-width: 52em; }
-            #JellyflixConfigPage .amb-cfg-tabs { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; gap: .4em; padding: .6em 0; margin: 0 0 1em; background: var(--theme-body-background, #101010); }
+            #JellyflixConfigPage .amb-cfg-tabs { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 3; display: flex; flex-wrap: wrap; gap: .4em; padding: .6em 0; margin: 0 0 1em; background: var(--theme-body-background, #101010); }
             #JellyflixConfigPage .amb-cfg-tab { border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); color: inherit; border-radius: 999px; padding: .45em 1.1em; font: inherit; cursor: pointer; }
             #JellyflixConfigPage .amb-cfg-tab:hover { background: rgba(255,255,255,.1); }
+            #JellyflixConfigPage .amb-cfg-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
             #JellyflixConfigPage .amb-cfg-tab.is-active { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
             #JellyflixConfigPage .amb-cfg-section[data-tab]:not(.is-active) { display: none; }
             #JellyflixConfigPage .amb-row-list { list-style: none; margin: 0 0 1.4em; padding: 0; }
@@ -23,8 +25,11 @@
             #JellyflixConfigPage .amb-row-text small { opacity: .65; }
             #JellyflixConfigPage .amb-row-item button { background: none; border: 0; color: inherit; cursor: pointer; padding: .2em; border-radius: 50%; }
             #JellyflixConfigPage .amb-row-item button:hover { background: rgba(255,255,255,.12); }
-            #JellyflixConfigPage .amb-row-item:first-child .amb-row-up, #JellyflixConfigPage .amb-row-item:last-child .amb-row-down { visibility: hidden; }
-            #JellyflixConfigPage .amb-cfg-save { position: sticky; bottom: 0; padding: .8em 0; background: var(--theme-body-background, #101010); border-top: 1px solid rgba(255,255,255,.1); box-shadow: 0 -4px 14px rgba(0,0,0,.35); z-index: 2; }
+            #JellyflixConfigPage .amb-row-item button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+            #JellyflixConfigPage .amb-row-item button[aria-disabled="true"] { opacity: .3; cursor: default; }
+            #JellyflixConfigPage .amb-cfg-save { position: sticky; bottom: 0; padding: .8em 0; background: var(--theme-body-background, #101010); border-top: 1px solid rgba(255,255,255,.1); box-shadow: 0 -4px 14px rgba(0,0,0,.35); z-index: 4; }
+            #JellyflixConfigPage .amb-cfg-save .amb-cfg-error { margin: 0 0 .5em; }
+            #JellyflixConfigPage .amb-cfg-save .amb-cfg-error:focus { outline: 2px solid #ff8a8a; outline-offset: 2px; }
             #JellyflixConfigPage .amb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
             #JellyflixConfigPage .amb-cfg-error { color: #ff8a8a; background: rgba(255,60,60,.12); border: 1px solid rgba(255,60,60,.45); border-radius: 6px; padding: .6em .9em; margin: .6em 0; }
             #JellyflixConfigPage .amb-cfg-field-error { color: #ff8a8a; margin-top: .25em; }
@@ -43,20 +48,19 @@
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Jellyflix</h2>
                         <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung Tizen and TV apps that cannot inject the script: add <code>@import url("https://your-server/Jellyflix/tv.css");</code> to Dashboard &gt; General &gt; Custom CSS. LG webOS loads the script through Jellyfin web injection and needs nothing extra.</p>
-                        <div id="JellyflixConfigError" class="amb-cfg-error" role="alert" hidden></div>
                     </div>
 
                     <div class="amb-cfg-tabs" role="tablist">
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="brand">Brand</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="home">Home</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="rows">Rows</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="details">Details</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="player">Player</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="signin">Sign-in</button>
-                        <button type="button" role="tab" class="amb-cfg-tab" data-tab="advanced">Advanced</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-brand" aria-controls="amb-cfg-panel-brand" aria-selected="true" tabindex="0" data-tab="brand">Brand</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-home" aria-controls="amb-cfg-panel-home" aria-selected="false" tabindex="-1" data-tab="home">Home</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-rows" aria-controls="amb-cfg-panel-rows" aria-selected="false" tabindex="-1" data-tab="rows">Rows</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-details" aria-controls="amb-cfg-panel-details" aria-selected="false" tabindex="-1" data-tab="details">Details</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-player" aria-controls="amb-cfg-panel-player" aria-selected="false" tabindex="-1" data-tab="player">Player</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-signin" aria-controls="amb-cfg-panel-signin" aria-selected="false" tabindex="-1" data-tab="signin">Sign-in</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-advanced" aria-controls="amb-cfg-panel-advanced" aria-selected="false" tabindex="-1" data-tab="advanced">Advanced</button>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="brand">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-brand" role="tabpanel" aria-labelledby="amb-cfg-tab-brand" tabindex="0" data-tab="brand">
                         <h3 class="sectionTitle">Brand</h3>
                         <div class="inputContainer">
                             <input id="BrandName" name="BrandName" type="text" is="emby-input" maxlength="60" label="Brand name" />
@@ -69,7 +73,7 @@
                         </div>
                         <div class="inputContainer">
                             <input id="BrandLogoSize" name="BrandLogoSize" type="number" is="emby-input" min="20" max="100" label="Logo height (px)" />
-                            <div class="fieldDescription">Height of the logo in the top bar. 44 by default; the sign-in page shows it twice as large.</div>
+                            <div class="fieldDescription">Height of the brand logo in the top bar and on the sign-in page, in pixels (20 to 100; 44 by default).</div>
                         </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="AccentColor">Accent color</label>
@@ -82,7 +86,7 @@
                         </div>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="home">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-home" role="tabpanel" aria-labelledby="amb-cfg-tab-home" tabindex="0" data-tab="home">
                         <h3 class="sectionTitle">Home</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -158,75 +162,75 @@
                         </div>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="rows">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-rows" role="tabpanel" aria-labelledby="amb-cfg-tab-rows" tabindex="0" data-tab="rows">
                         <h3 class="sectionTitle">Home rows</h3>
                         <div class="fieldDescription" style="margin-bottom:.8em">Tick the rows to show and use the arrows to set their order on the home page.</div>
                         <ul id="RowOrder" class="amb-row-list">
                             <li class="amb-row-item" data-key="continue">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowContinue" name="RowContinue" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Continue Watching row</span></label></span>
                                 <label class="amb-row-text" for="RowContinue"><b>Continue Watching</b><small>Titles in progress.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="latest">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowLatest" name="RowLatest" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show New Movies and New TV Shows rows</span></label></span>
                                 <label class="amb-row-text" for="RowLatest"><b>New Movies / New TV Shows</b><small>Recently added, one row per library.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="top10">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="ShowTop10" name="ShowTop10" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Top 10 row</span></label></span>
                                 <label class="amb-row-text" for="ShowTop10"><b>Top 10</b><small>Source below.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="seasonal">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowSeasonal" name="RowSeasonal" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show seasonal row</span></label></span>
                                 <label class="amb-row-text" for="RowSeasonal"><b>Seasonal row</b><small>Halloween, Christmas, Valentine's Day, Easter, summer (from tags).</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="mylist">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowMyList" name="RowMyList" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show My List row</span></label></span>
                                 <label class="amb-row-text" for="RowMyList"><b>My List</b><small>Favorites.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="because">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouWatched" name="RowBecauseYouWatched" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Because You Watched row</span></label></span>
                                 <label class="amb-row-text" for="RowBecauseYouWatched"><b>Because You Watched</b><small>Similar to the last title played.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="liked">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowBecauseYouLiked" name="RowBecauseYouLiked" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Because You Liked row</span></label></span>
                                 <label class="amb-row-text" for="RowBecauseYouLiked"><b>Because You Liked</b><small>Similar to a title with a thumbs up.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="neweps">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowNewEpisodes" name="RowNewEpisodes" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show New Episodes row</span></label></span>
                                 <label class="amb-row-text" for="RowNewEpisodes"><b>New Episodes</b><small>Unwatched recent episodes.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="featured">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowFeatured" name="RowFeatured" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Hand-picked row</span></label></span>
                                 <label class="amb-row-text" for="RowFeatured"><b>Hand-picked row</b><small>Shown when the tag below is set.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="coming">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowComing" name="RowComing" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Coming soon row</span></label></span>
                                 <label class="amb-row-text" for="RowComing"><b>Coming soon</b><small>Upcoming episodes this week from followed series.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                             <li class="amb-row-item" data-key="genres">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowGenres" name="RowGenres" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show genre rows</span></label></span>
                                 <label class="amb-row-text" for="RowGenres"><b>Genre rows</b><small>One row per popular genre.</small></label>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
-                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
                         </ul>
                         <div class="selectContainer">
@@ -320,7 +324,7 @@
                         </fieldset>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="details">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-details" role="tabpanel" aria-labelledby="amb-cfg-tab-details" tabindex="0" data-tab="details">
                         <h3 class="sectionTitle">Details</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -345,7 +349,7 @@
                         </div>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="player">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-player" role="tabpanel" aria-labelledby="amb-cfg-tab-player" tabindex="0" data-tab="player">
                         <h3 class="sectionTitle">Player</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -371,7 +375,7 @@
                         </div>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="signin">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-signin" role="tabpanel" aria-labelledby="amb-cfg-tab-signin" tabindex="0" data-tab="signin">
                         <h3 class="sectionTitle">Sign-in</h3>
                         <div class="selectContainer">
                             <select is="emby-select" id="LoginBackground" name="LoginBackground" label="Background"><option value="Jellyfin">Jellyfin default (Dashboard, Branding, splash screen)</option><option value="PosterWall">Poster wall from selected libraries</option><option value="Plain">Plain</option></select>
@@ -402,7 +406,7 @@
                         </div>
                     </div>
 
-                    <div class="verticalSection amb-cfg-section" data-tab="advanced">
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-advanced" role="tabpanel" aria-labelledby="amb-cfg-tab-advanced" tabindex="0" data-tab="advanced">
                         <h3 class="sectionTitle">Advanced</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -435,6 +439,7 @@
                     </div>
 
                     <div class="amb-cfg-save">
+                        <div id="JellyflixConfigError" class="amb-cfg-error" role="alert" tabindex="-1" hidden></div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
                         </button>
@@ -481,12 +486,19 @@
                     }
                 }
 
-                function showFormError(message) {
+                function showFormError(message, moveFocus) {
                     if (!formError) {
                         return;
                     }
                     formError.textContent = message;
                     formError.hidden = false;
+                    if (moveFocus) {
+                        try {
+                            formError.focus({ preventScroll: false });
+                        } catch (e) {
+                            try { formError.focus(); } catch (e2) { /* not focusable */ }
+                        }
+                    }
                 }
 
                 function clearFormError() {
@@ -504,6 +516,16 @@
                     }
                     el.textContent = message || '';
                     el.hidden = !message;
+                    var input = byId(form, key);
+                    if (input) {
+                        if (message) {
+                            input.setAttribute('aria-invalid', 'true');
+                            input.setAttribute('aria-describedby', key + 'Error');
+                        } else {
+                            input.removeAttribute('aria-invalid');
+                            input.removeAttribute('aria-describedby');
+                        }
+                    }
                 }
 
                 function clearFieldErrors() {
@@ -584,14 +606,32 @@
                     return keys.join(',');
                 }
 
-                function showTab(key) {
+                function ensureTabIds() {
+                    page.querySelectorAll('.amb-cfg-tab').forEach(function (b) {
+                        var key = b.getAttribute('data-tab');
+                        if (!b.id) { b.id = 'amb-cfg-tab-' + key; }
+                        if (!b.getAttribute('aria-controls')) { b.setAttribute('aria-controls', 'amb-cfg-panel-' + key); }
+                    });
+                    page.querySelectorAll('.amb-cfg-section[data-tab]').forEach(function (sec) {
+                        var key = sec.getAttribute('data-tab');
+                        if (!sec.id) { sec.id = 'amb-cfg-panel-' + key; }
+                        if (!sec.getAttribute('role')) { sec.setAttribute('role', 'tabpanel'); }
+                        if (!sec.getAttribute('aria-labelledby')) { sec.setAttribute('aria-labelledby', 'amb-cfg-tab-' + key); }
+                    });
+                }
+
+                function showTab(key, moveFocus) {
                     page.querySelectorAll('.amb-cfg-tab').forEach(function (b) {
                         var active = b.getAttribute('data-tab') === key;
                         b.classList.toggle('is-active', active);
                         b.setAttribute('aria-selected', active ? 'true' : 'false');
+                        b.setAttribute('tabindex', active ? '0' : '-1');
+                        if (active && moveFocus) { b.focus(); }
                     });
                     page.querySelectorAll('.amb-cfg-section[data-tab]').forEach(function (sec) {
-                        sec.classList.toggle('is-active', sec.getAttribute('data-tab') === key);
+                        var active = sec.getAttribute('data-tab') === key;
+                        sec.classList.toggle('is-active', active);
+                        sec.hidden = !active;
                     });
                     try {
                         sessionStorage.setItem('jellyflix-cfg-tab', key);
@@ -600,6 +640,7 @@
                     }
                 }
 
+                ensureTabIds();
                 var tabs = page.querySelector('.amb-cfg-tabs');
                 if (tabs) {
                     tabs.addEventListener('click', function (e) {
@@ -608,20 +649,67 @@
                             showTab(b.getAttribute('data-tab'));
                         }
                     });
+                    tabs.addEventListener('keydown', function (e) {
+                        if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0) {
+                            return;
+                        }
+                        var list = Array.prototype.slice.call(tabs.querySelectorAll('.amb-cfg-tab'));
+                        var current = document.activeElement && document.activeElement.closest
+                            ? document.activeElement.closest('.amb-cfg-tab')
+                            : e.target.closest('.amb-cfg-tab');
+                        var i = list.indexOf(current);
+                        if (i < 0) {
+                            return;
+                        }
+                        e.preventDefault();
+                        var next = i;
+                        if (e.key === 'ArrowRight') { next = (i + 1) % list.length; }
+                        else if (e.key === 'ArrowLeft') { next = (i - 1 + list.length) % list.length; }
+                        else if (e.key === 'Home') { next = 0; }
+                        else if (e.key === 'End') { next = list.length - 1; }
+                        showTab(list[next].getAttribute('data-tab'), true);
+                    });
                 }
 
                 var rowList = page.querySelector('#RowOrder');
+                function updateRowButtons() {
+                    var rows = Array.prototype.slice.call(rowList.children);
+                    rows.forEach(function (li, i) {
+                        var up = li.querySelector('.amb-row-up');
+                        var down = li.querySelector('.amb-row-down');
+                        if (up) {
+                            if (!up.getAttribute('aria-label') && up.title) { up.setAttribute('aria-label', up.title); }
+                            up.setAttribute('aria-disabled', i === 0 ? 'true' : 'false');
+                        }
+                        if (down) {
+                            if (!down.getAttribute('aria-label') && down.title) { down.setAttribute('aria-label', down.title); }
+                            down.setAttribute('aria-disabled', i === rows.length - 1 ? 'true' : 'false');
+                        }
+                    });
+                }
+                updateRowButtons();
                 rowList.addEventListener('click', function (e) {
                     var b = e.target.closest('.amb-row-up, .amb-row-down');
-                    if (!b) {
+                    if (!b || b.getAttribute('aria-disabled') === 'true') {
                         return;
                     }
                     e.preventDefault();
                     var li = b.closest('.amb-row-item');
-                    if (b.classList.contains('amb-row-up') && li.previousElementSibling) {
+                    var moved = false;
+                    var dir = b.classList.contains('amb-row-up') ? 'up' : 'down';
+                    if (dir === 'up' && li.previousElementSibling) {
                         li.parentNode.insertBefore(li, li.previousElementSibling);
-                    } else if (b.classList.contains('amb-row-down') && li.nextElementSibling) {
+                        moved = true;
+                    } else if (dir === 'down' && li.nextElementSibling) {
                         li.parentNode.insertBefore(li.nextElementSibling, li);
+                        moved = true;
+                    }
+                    if (moved) {
+                        updateRowButtons();
+                        var sym = li.querySelector(dir === 'up' ? '.amb-row-down' : '.amb-row-up');
+                        if (sym && sym.getAttribute('aria-disabled') !== 'true') {
+                            try { sym.focus(); } catch (err) { /* not focusable */ }
+                        }
                     }
                 });
 
@@ -697,6 +785,7 @@
                                 list.appendChild(li);
                             }
                         });
+                        updateRowButtons();
                         setRecipeChecks(config.RowRecipes);
                         var recipeField = byId(form, 'RowRecipes');
                         if (recipeField) {
@@ -930,12 +1019,21 @@
                         invalid = true;
                     }
                     if (invalid) {
-                        showFormError('Please fix the highlighted fields before saving.');
+                        showFormError('Please fix the highlighted fields before saving.', false);
                         var firstError = page.querySelector('.amb-cfg-field-error:not([hidden])');
                         if (firstError && firstError.id) {
                             var input = byId(form, firstError.id.replace(/Error$/, ''));
-                            if (input && input.focus) {
-                                input.focus();
+                            if (input) {
+                                var sec = input.closest ? input.closest('.amb-cfg-section[data-tab]') : null;
+                                if (sec) {
+                                    showTab(sec.getAttribute('data-tab'));
+                                }
+                                if (input.scrollIntoView) {
+                                    try { input.scrollIntoView({ block: 'center' }); } catch (e) { /* older browsers */ }
+                                }
+                                if (input.focus) {
+                                    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+                                }
                             }
                         }
                         return false;
@@ -998,7 +1096,7 @@
                             }
                         }
                     }).then(finish, function (err) {
-                        showFormError('Could not save the Jellyflix settings. Check your connection and try again.');
+                        showFormError('Could not save the Jellyflix settings. Check your connection and try again.', true);
                         if (window.console && console.error) {
                             console.error(err);
                         }

@@ -107,7 +107,11 @@
   }
 
   function dialogOpen() {
-    return !!document.querySelector('.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root, .nf-panel:not(.is-closing)');
+    return !!document.querySelector(
+      '.dialogContainer .dialog.opened, dialog[open], .MuiDialog-root, .MuiPopover-root, ' +
+      '.MuiMenu-root, .MuiMenu-paper, .nf-panel:not(.is-closing), .amb-nf-track-menu:not([hidden]), ' +
+      '.amb-eps-menu:not([hidden]), .actionSheet.opened, .amb-next-screen, .nf-ask-card:not(.is-closing)'
+    );
   }
 
   /* ---------------- top navigation ---------------- */
@@ -710,18 +714,21 @@
     if (!k || !root.classList.contains('nf-tv')) {
       return;
     }
-    restore = null;
-    enterUntil = 0;
     var done = false;
     var menu = A.chrome.menu();
+    if (!menu && dialogOpen()) {
+      // Let menus, panels and action sheets handle Back/D-pad themselves
+      // before the TV layout navigates away from the underlying page.
+      return;
+    }
+    restore = null;
+    enterUntil = 0;
     if (menu) {
       if (k === 'back' || k === 'left' || k === 'right') {
         A.chrome.closeMenu();
         focus(nav && nav.querySelector('.nf-tv-me'));
         done = true;
       }
-    } else if (dialogOpen()) {
-      return;
     } else if (nav && nav.contains(document.activeElement)) {
       done = navKey(k);
     } else if (root.classList.contains('nf-tvhome') && home.host) {

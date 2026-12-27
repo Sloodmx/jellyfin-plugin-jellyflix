@@ -15,7 +15,11 @@ html.jellyflix.amb-player-skin .videoOsdBottom {
   font-family: var(--amb-font);
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .osdControls {
-  padding: 0 clamp(16px, 3vw, 48px);
+  padding:
+    0
+    max(clamp(16px, 3vw, 48px), env(safe-area-inset-right, 0px))
+    0
+    max(clamp(16px, 3vw, 48px), env(safe-area-inset-left, 0px));
 }
 
 /* ---- Top header: dark fade, big back arrow, cast button top-right ---- */
@@ -31,7 +35,11 @@ html.jellyflix.amb-player-skin .skinHeader.osdHeader .pageTitle {
   display: none !important;
 }
 html.jellyflix.amb-player-skin .osdHeader .headerTop {
-  padding: clamp(6px, 1.4vh, 14px) clamp(8px, 2vw, 32px) 0;
+  padding:
+    max(clamp(6px, 1.4vh, 14px), env(safe-area-inset-top, 0px))
+    max(clamp(8px, 2vw, 32px), env(safe-area-inset-right, 0px))
+    0
+    max(clamp(8px, 2vw, 32px), env(safe-area-inset-left, 0px));
 }
 html.jellyflix.amb-player-skin .skinHeader.osdHeader .videoOsd-appBar .MuiTypography-root {
   display: none !important;
@@ -70,7 +78,11 @@ html.jellyflix.amb-player-skin .osdHeader .headerButton:hover {
 }
 /* Jellyfin 12 React toolbar */
 html.jellyflix.amb-player-skin .osdHeader .MuiToolbar-root {
-  padding: clamp(6px, 1.4vh, 14px) clamp(8px, 2vw, 32px) 0 !important;
+  padding:
+    max(clamp(6px, 1.4vh, 14px), env(safe-area-inset-top, 0px))
+    max(clamp(8px, 2vw, 32px), env(safe-area-inset-right, 0px))
+    0
+    max(clamp(8px, 2vw, 32px), env(safe-area-inset-left, 0px)) !important;
   min-height: 64px;
 }
 html.jellyflix.amb-player-skin .osdHeader .MuiIconButton-root {
@@ -117,7 +129,7 @@ html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info {
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
   display: none !important;
 }
-@media (max-width: 820px) {
+@media (max-width: 800px) {
   html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info {
     display: none;
   }
@@ -264,9 +276,48 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons button:focus-visible {
   outline-offset: -2px;
 }
 /* Phone */
-@media (max-width: 600px) {
+@media (max-width: 600px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdControls {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdControls > .flex {
+    gap: 8px;
+    min-width: 0;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .buttons {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+    min-height: 48px;
+    max-width: 100%;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .buttons > div[dir] {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+    min-width: 0;
+    max-width: 100%;
+  }
   html.jellyflix.amb-player-skin .videoOsdBottom .buttons button {
-    width: 44px; height: 44px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    flex: 0 0 44px;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .btnPip,
+  html.jellyflix.amb-player-skin .videoOsdBottom .btnFullscreen,
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdVolumeSliderContainer {
+    display: none !important;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdPositionText,
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdDurationText {
+    min-width: 0;
+    font-size: 12px;
   }
   html.jellyflix.amb-player-skin .videoOsdBottom .buttons button > .material-icons {
     font-size: 28px !important;
@@ -321,10 +372,11 @@ html.jellyflix.amb-player-skin.layout-tv .videoOsdBottom .buttons button:focus {
 /* ---- Skip Intro: outlined box, white on hover ---- */
 html.jellyflix.amb-player-skin .skip-button-container {
   bottom: 9rem;
+  right: env(safe-area-inset-right, 0px);
 }
 html.jellyflix.amb-player-skin .skip-button {
   min-height: 48px;
-  margin-right: 3rem;
+  margin-right: max(3rem, env(safe-area-inset-right, 0px));
   padding: 0 1.4em !important;
   border: 2px solid rgba(255, 255, 255, 0.85) !important;
   border-radius: 6px !important;
@@ -346,9 +398,9 @@ html.jellyflix.amb-player-skin .skip-button:focus {
   border-color: #fff !important;
   outline: none;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix.amb-player-skin .skip-button {
-    margin-right: 1rem;
+    margin-right: max(1rem, env(safe-area-inset-right, 0px));
   }
 }
 
@@ -364,7 +416,7 @@ html.jellyflix.amb-player-skin .upNextContainer.upNextDialog {
   width: 22em;
   max-width: calc(100vw - 2em);
   padding: 1em 1.25em !important;
-  margin: 0 3em 8.5em 0;
+  margin: 0 max(3em, env(safe-area-inset-right, 0px)) 8.5em 0;
   overflow: hidden;
   color: #fff;
   transition: opacity 300ms ease-out;
@@ -489,7 +541,7 @@ html.jellyflix.amb-player-skin .upNextDialog .btnHide:hover,
 html.jellyflix.amb-player-skin .upNextDialog .btnHide:focus {
   background: rgba(109, 109, 110, 0.4) !important;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix.amb-player-skin .upNextContainer.upNextDialog {
     left: 0.75em; right: 0.75em;
     width: auto;
@@ -521,7 +573,11 @@ html.jellyflix.amb-pause-screen .amb-pause {
   inset: 0;
   z-index: 999;
   align-items: center;
-  padding: 0 clamp(24px, 7vw, 120px);
+  padding:
+    0
+    max(clamp(24px, 7vw, 120px), env(safe-area-inset-right, 0px))
+    0
+    max(clamp(24px, 7vw, 120px), env(safe-area-inset-left, 0px));
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.6s ease;
@@ -591,14 +647,14 @@ html.jellyflix .amb-pause-flag {
   font-weight: 700;
   color: rgba(255, 255, 255, 0.7);
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix.amb-pause-screen .amb-pause {
     align-items: flex-end;
     background: linear-gradient(0deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.2) 100%);
   }
   html.jellyflix .amb-pause-inner {
     max-width: none;
-    padding: 0 1.4em calc(env(safe-area-inset-bottom, 0px) + 4em);
+    padding: 0 calc(1.4em + env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 4em) calc(1.4em + env(safe-area-inset-left, 0px));
   }
   html.jellyflix .amb-pause-title { font-size: 30px; }
   html.jellyflix .amb-pause-ep { font-size: 17px; }
@@ -1013,7 +1069,7 @@ html.jellyflix .amb-next-btn:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .amb-next-screen {
     padding:
       max(18px, env(safe-area-inset-top))
@@ -1176,4 +1232,35 @@ html.jellyflix .amb-ptoast-action:focus-visible,
 html.jellyflix .amb-ptoast-close:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+
+/* TV (10-foot): Up Next card and Skip Intro button scale with the screen. */
+html.jellyflix.amb-player-skin.layout-tv .upNextContainer.upNextDialog {
+  width: 30vw;
+  max-width: 42vw;
+  padding: 1.5vw 1.7vw !important;
+  margin: 0 3vw 8.5vw 0;
+  font-size: 1.1vw;
+}
+html.jellyflix.amb-player-skin.layout-tv .upNextDialog-nextVideoText {
+  font-size: 1.15vw !important;
+}
+html.jellyflix.amb-player-skin.layout-tv .upNextDialog-title {
+  font-size: 1.75vw !important;
+}
+html.jellyflix.amb-player-skin.layout-tv .upNextDialog-button {
+  min-height: 3.3vw;
+  padding: 0 1.7vw !important;
+  font-size: 1.15vw;
+}
+html.jellyflix.amb-player-skin.layout-tv .skip-button-container {
+  bottom: 9.5vw;
+  right: 3vw;
+}
+html.jellyflix.amb-player-skin.layout-tv .skip-button {
+  min-height: 3.4vw;
+  margin-right: 0;
+  padding: 0 1.9vw !important;
+  font-size: 1.35vw !important;
 }
