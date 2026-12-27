@@ -180,7 +180,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Seconds per billboard item | `9` | Delay before the billboard moves to the next title. |
 | Play trailers in the billboard (`HeroTrailers`) | **off** | Opt-in muted YouTube trailer (`youtube-nocookie.com`), desktop only, never with reduced motion. Sends visitor IP and your server's domain to YouTube - see [Privacy](#privacy). |
 | Streaming-style rows | on | Replaces the stock home sections with full-width rows. |
-| Hide the large library tiles | on | The top menu already lists the libraries. |
+| Hide the large library tiles | on | The top menu already lists the libraries. Only applies when Streaming-style rows is off. |
 | Preview card on hover | on | Desktop only: hovering a card opens the preview with details and quick actions. |
 | My List buttons | on | Adds + / ✓ buttons to the billboard, previews and similar titles. Off hides them everywhere. |
 | NEW badge duration (days) | `7` | Titles added in the last N days get a ribbon. 0 turns it off. |
@@ -203,7 +203,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Default audio version | Automatic | Quebec French (VFQ), France French (VFF) or original version for users who have not chosen one. Each user can change theirs in the profile menu. |
 | **Sign-in** | | |
 | Background | Jellyfin default | Jellyfin's splash screen, a plain background, or a poster wall (random posters, ratings above 13 skipped). |
-| Poster wall libraries (`PosterWallLibraryIds`) | empty (no posters) | Libraries whose posters may appear on the opt-in sign-in poster wall. Empty shows no posters (safe default), so select at least one library to enable the wall. |
+| Poster wall libraries (`PosterWallLibraryIds`) | empty (no posters) | Libraries whose posters may appear on the opt-in sign-in poster wall. Empty shows no posters (safe default), so select at least one library to enable the wall. Enter comma-separated library IDs: open a library, its ID is the `topParentId` or `parentId` value in the address bar. |
 | Forgot password link | empty | Optional https:// page (for example an LDAP self-service portal). Empty keeps Jellyfin's own reset flow. |
 | Show account tiles (Who's watching) | off | Off: always ask for username and password. On: users not hidden from the login screen appear as tiles. |
 | Hide the profile picture change button | off | Hides the picture buttons on the profile page and makes the server refuse uploads/deletes from non-administrators. |

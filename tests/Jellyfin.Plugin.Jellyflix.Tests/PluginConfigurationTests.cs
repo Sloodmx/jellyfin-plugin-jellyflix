@@ -157,7 +157,20 @@ public class PluginConfigurationTests
         }
 
         Assert.Contains("setRecipeChecks(config.RowRecipes)", html, StringComparison.Ordinal);
-        Assert.Contains("config.RowRecipes = collectRowRecipes()", html, StringComparison.Ordinal);
+        Assert.Contains("values.RowRecipes = collectRowRecipes()", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConfigPage_BlocksSavingUntilTheSettingsAreLoaded()
+    {
+        var html = ReadConfigPage();
+        Assert.Matches("<button[^>]*type=\"submit\"[^>]* disabled>", html);
+        Assert.Contains("id=\"JellyflixRetryBtn\"", html, StringComparison.Ordinal);
+
+        var submit = html.IndexOf("form.addEventListener('submit'", StringComparison.Ordinal);
+        var guard = html.IndexOf("if (!loaded || saving)", submit, StringComparison.Ordinal);
+        var write = html.IndexOf("ApiClient.updatePluginConfiguration(", StringComparison.Ordinal);
+        Assert.True(submit > 0 && guard > submit && write > guard);
     }
 
     [Fact]

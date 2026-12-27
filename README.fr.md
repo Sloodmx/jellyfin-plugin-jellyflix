@@ -180,7 +180,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | Secondes par titre | `9` | Délai avant de passer au titre suivant. |
 | Lire les bandes-annonces dans le bandeau (`HeroTrailers`) | **désactivé** | Bande-annonce YouTube muette optionnelle (`youtube-nocookie.com`), ordinateur uniquement, jamais avec animations réduites. Transmet l'IP du visiteur et le domaine de votre serveur à YouTube - voir [Confidentialité](#confidentialité). |
 | Rangées façon streaming | activé | Remplace les sections d'accueil d'origine par des rangées pleine largeur. |
-| Masquer les grandes tuiles de bibliothèques | activé | Le menu du haut liste déjà les bibliothèques. |
+| Masquer les grandes tuiles de bibliothèques | activé | Le menu du haut liste déjà les bibliothèques. Ne s'applique que si les rangées façon streaming sont désactivées. |
 | Aperçu au survol | activé | Ordinateur uniquement : survoler une carte ouvre l'aperçu avec détails et actions rapides. |
 | Boutons Ma liste | activé | Ajoute les boutons + / ✓ sur le bandeau, dans les aperçus et dans les titres similaires. Désactivé = masqués partout. |
 | Durée du badge NOUVEAU (jours) | `7` | Les titres ajoutés depuis N jours ont un ruban. 0 le désactive. |
@@ -203,7 +203,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | Version audio par défaut | Automatique | Français québécois (VFQ), français de France (VFF) ou version originale pour les utilisateurs qui n'ont pas choisi. Chacun peut changer la sienne dans le menu du profil. |
 | **Connexion** | | |
 | Arrière-plan | Jellyfin par défaut | Écran de démarrage Jellyfin, arrière-plan uni ou mur d'affiches (affiches aléatoires, notes supérieures à 13 exclues). |
-| Bibliothèques du mur d'affiches (`PosterWallLibraryIds`) | vide (aucune affiche) | Bibliothèques dont les affiches peuvent apparaître sur le mur d'affiches optionnel de la page de connexion. Vide = aucune affiche (défaut sûr) ; sélectionnez au moins une bibliothèque pour activer le mur. |
+| Bibliothèques du mur d'affiches (`PosterWallLibraryIds`) | vide (aucune affiche) | Bibliothèques dont les affiches peuvent apparaître sur le mur d'affiches optionnel de la page de connexion. Vide = aucune affiche (défaut sûr) ; sélectionnez au moins une bibliothèque pour activer le mur. Saisissez les identifiants séparés par des virgules : ouvrez une bibliothèque, son identifiant est la valeur `topParentId` ou `parentId` dans la barre d'adresse. |
 | Lien « Mot de passe oublié » | vide | Page https:// optionnelle (par exemple un portail LDAP en libre-service). Vide = procédure Jellyfin d'origine. |
 | Afficher les tuiles de comptes (« Qui regarde ? ») | désactivé | Désactivé : demande toujours identifiant et mot de passe. Activé : les utilisateurs non masqués de l'écran de connexion apparaissent en tuiles. |
 | Masquer le bouton de photo de profil | désactivé | Masque les boutons d'image du profil et fait refuser par le serveur les envois/suppressions des non-administrateurs. |
