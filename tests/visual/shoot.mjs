@@ -1634,6 +1634,11 @@ async function panelsTest(page, tracker, ids) {
       await expectVisible(cal, 'calendar panel');
       await page.waitForFunction(() => document.querySelectorAll('.nf-cal-day').length === 7 && document.querySelectorAll('.nf-cal-ev').length === 2,
         null, { timeout: 15000 }).catch(() => { throw new Error('calendar panel did not group the 2 mocked events across 7 days'); });
+      await page.waitForFunction(() => document.querySelectorAll('.nf-cal-library option').length >= 2 && !document.querySelector('.nf-cal-library').hidden,
+        null, { timeout: 15000 }).catch(async () => {
+          const opts = await page.evaluate(() => [...document.querySelectorAll('.nf-cal-library option')].map((o) => o.textContent.trim()));
+          throw new Error(`calendar library selector missing options: ${JSON.stringify(opts)}`);
+        });
       const calInfo = await page.evaluate(() => ({
         chips: [...document.querySelectorAll('.nf-cal-chip')].map((b) => ({ text: b.textContent.trim(), pressed: b.getAttribute('aria-pressed') })),
         days: [...document.querySelectorAll('.nf-cal-day')].map((d) => ({
