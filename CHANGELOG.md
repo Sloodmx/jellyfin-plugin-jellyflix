@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.4.0.0] - 2026-12-27
 
 ### Added
 - Upcoming episodes in the series episode list: virtual unaired episodes created by Jellyfin's TMDb metadata show as dashed placeholders with their air date, an UPCOMING badge and days remaining, and are not playable. When Jellyfin has none, the plugin fetches them directly from TMDb with the configured `TmdbApiKey` (cached 6 h); `/Jellyflix/Upcoming/{seriesId}` serves them for all users even when "show missing episodes" is off.
@@ -16,6 +16,12 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Full-screen **Playing Next** screen when the native next-episode prompt appears, with backdrop, episode details, countdown, Play and Cancel.
 - Admin in-plugin updates: `UpdateChannel` (`latest` stable releases or `dev` rolling builds published by the new dev release workflow as `dev-latest`), **Check for updates** / **Install update** buttons in the settings, a GitHub `build-info.json` fingerprint per release, automatic ZIP backup of the previous plugin folder under `<DataPath>/jellyflix/backups/`, and a restart-required notice. Nothing updates automatically.
 - Top 10 Trending now combines TMDb daily trends, weekly trends and popular movies/series (weighted so daily #1 ranks first, refreshed hourly instead of every 6 hours) before matching the library, so newly released/anticipated series and current hits rank above old catalog titles.
+
+### Changed
+- README screenshots now use a real-film demo library (real posters, backdrops, plots and a cinematic player frame) while keeping the deterministic test fixture and visual baselines separate.
+
+### Fixed
+- The sign-in poster wall no longer logs `loaded is not defined` while probing its readiness.
 
 ## [1.3.2.6] - 2026-12-26
 
