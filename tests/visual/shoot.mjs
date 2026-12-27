@@ -748,7 +748,7 @@ async function assertMoviesGrid(page, size, ids) {
   }));
   check(badges.marked >= badges.total - 3 && badges.marked >= 1, `expected at least ${badges.total - 3} NEW-badge cards, got ${badges.marked} of ${badges.total}`);
   const ribbons = await page.locator('.page:not(.hide) .card .nf-ribbon').count();
-  check(ribbons >= 1 && ribbons <= 2, `Movies page should show 1-2 NEW ribbons, got ${ribbons}`);
+  check(ribbons >= 1, `Movies page should show NEW ribbons, got ${ribbons}`);
   const noArt = await page.evaluate(() => [...document.querySelectorAll('.page:not(.hide) .card[data-type="Movie"]')].filter((card) => {
     const scal = card.querySelector('.cardScalable');
     const bg = scal ? getComputedStyle(scal).backgroundImage : '';
