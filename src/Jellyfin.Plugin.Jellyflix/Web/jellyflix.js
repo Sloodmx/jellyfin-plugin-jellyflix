@@ -1872,6 +1872,9 @@
     } else if (/^\/home/.test(r) || r === '/') {
       var tabN = parseInt(params.get('tab') || '0', 10) || 0;
       var activeTabBtn = document.querySelector('.emby-tabs-slider .emby-tab-button-active[data-index]');
+      if (!tabN && activeTabBtn) {
+        tabN = parseInt(activeTabBtn.getAttribute('data-index') || '0', 10) || 0;
+      }
       key = tabN === 1 ? 'favorites' : tabN >= 2
         ? ((activeTabBtn && activeTabBtn.id) || ('customTabButton_' + (tabN - 2)))
         : 'home';
@@ -1883,7 +1886,8 @@
     }
     root.classList.toggle('nf-route-home', key === 'home');
     var libraryRoute = /^\/(movies|tv|music|livetv|homevideos|books|musicvideos|list)/.test(r) || isMyListRoute();
-    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites' || libraryRoute);
+    var pluginTab = !!(key && (/^(customTabButton_|nativeTab_|pluginTab_)/.test(key) || /^je-native-tab-btn-/.test(key)));
+    root.classList.toggle('nf-chips-on', key === 'home' || key === 'favorites' || libraryRoute || pluginTab);
     document.querySelectorAll('.nf-nav-link, .nf-chip, .nf-tab[data-key], .nf-tv-link').forEach(function (a) {
       var on = a.getAttribute('data-key') === key;
       a.classList.toggle('is-active', on);
