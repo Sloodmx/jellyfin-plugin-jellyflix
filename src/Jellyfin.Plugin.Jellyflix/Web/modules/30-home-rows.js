@@ -337,6 +337,9 @@
     } else if (item.Type === 'Series' && item.UserData && item.UserData.UnplayedItemCount > 0) {
       /* Series: episodes left to watch, same bubble as library grids */
       scal.appendChild(A.el('div', 'countIndicator indicator nf-count', item.UserData.UnplayedItemCount > 99 ? '99+' : String(item.UserData.UnplayedItemCount)));
+    } else if (A.cfg.UnwatchedDots && (item.Type === 'Movie' || item.Type === 'Episode') && item.UserData && !item.UserData.Played
+      && !item.UserData.PlaybackPositionTicks) {
+      scal.appendChild(A.el('span', 'amb-unwatched-dot'));
     }
     var titleLabel = item.Type === 'Episode' ? (item.SeriesName || item.Name) : item.Name;
     if (art.baked) {

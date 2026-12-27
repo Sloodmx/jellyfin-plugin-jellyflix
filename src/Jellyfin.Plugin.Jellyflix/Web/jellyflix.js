@@ -2515,7 +2515,6 @@
     hero.node = node;
     hero.slides = [];
     hero.current = 0;
-    hero.userPaused = false;
     hero.muted = true;
     hero.mute = null;
     hero.pauseBtn = null;
@@ -3110,6 +3109,20 @@
       leftTimer = setTimeout(flushLeft, 120);
     }
   }
+
+  /* Watched state changed from a hover card or an episode list. */
+  document.addEventListener('jellyflix:played', function (e) {
+    var d = e.detail || {};
+    document.querySelectorAll('.card[data-id="' + d.id + '"]').forEach(function (card) {
+      var dot = card.querySelector('.amb-unwatched-dot');
+      if (d.played && dot) {
+        dot.remove();
+      } else if (!d.played && !dot && cfg.UnwatchedDots && card.matches('.nf-card[data-type="Movie"], .nf-card[data-type="Episode"]')
+        && !card.querySelector('.nf-progress')) {
+        card.querySelector('.cardScalable').appendChild(el('span', 'amb-unwatched-dot'));
+      }
+    });
+  });
 
   function flushLeft() {
     leftTimer = null;
@@ -3865,6 +3878,7 @@
     hero.node = null;
     hero.slides = [];
     hero.current = 0;
+    hero.userPaused = false;
     hero.top10Ids = null;
     document.querySelectorAll('.amb-hero, .amb-top10').forEach(function (n) {
       n.remove();
