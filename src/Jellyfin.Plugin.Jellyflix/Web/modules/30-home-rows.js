@@ -999,6 +999,7 @@
           track.appendChild(opts.lastCard());
         }
         sec.classList.remove('is-loading');
+        sec.hidden = false;
         paint();
         if (typeof A.applyNextBadges === 'function') {
           A.applyNextBadges(sec);
@@ -1008,6 +1009,8 @@
       }).catch(function (err) {
         if (!sec._ambDisposed) {
           if (transient(err)) {
+            // The remote only walks cards: a row without any would block it.
+            sec.hidden = A.isTv();
             scheduleRetry(sec._ambRetry);
           } else {
             removeRow(sec);
