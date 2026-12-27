@@ -8,8 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import {
-  DEFAULT_MAX_DIFF, FIXTURE, buildSummary, classifyUrl, comparePngBuffers, expectedCounts,
-  isLocalRequest, isPassingStatus, parseArgs, parseMoviesTxt, parseServerNow, poll, resolveBaseline, sleep,
+  DEFAULT_MAX_DIFF, FIXTURE, buildSummary, classifyUrl, comparePngBuffers, createPendingBaselines,
+  expectedCounts, isLocalRequest, isPassingStatus, parseArgs, parseMoviesTxt, parseServerNow, poll,
+  resolveBaseline, sleep,
 } from './lib.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -112,11 +113,12 @@ test('comparePngBuffers: identical passes, size mismatch fails, threshold is enf
   assert.match(bigger.note, /size 100x100 -> 100x101/);
 });
 
-test('resolveBaseline: missing baseline fails unless --update, which records a new baseline', () => {
+test('resolveBaseline: missing baseline fails unless --update, which only stages pending updates', () => {
   const dir = tmp();
   const cur = path.join(dir, 'cur.png');
   const base = path.join(dir, 'baseline', 'x.png');
   fs.writeFileSync(cur, png(20, 20, () => [10, 20, 30, 255]));
+  const pending = createPendingBaselines();
   try {
     const missing = resolveBaseline({ curFile: cur, baseFile: base, update: false });
     assert.equal(missing.status, 'fail');
@@ -127,15 +129,45 @@ test('resolveBaseline: missing baseline fails unless --update, which records a n
     const added = resolveBaseline({ curFile: cur, baseFile: base, update: true });
     assert.equal(added.status, 'new');
     assert.equal(isPassingStatus(added.status), true);
-    assert.ok(fs.existsSync(base));
+    assert.equal(added.pending, true);
+    assert.equal(fs.existsSync(base), false, '--update must not write baseline before commit');
+    pending.stage(added.curFile, added.baseFile);
+    assert.equal(pending.size(), 1);
+    assert.equal(fs.existsSync(base), false);
+    assert.equal(pending.commit(), 1);
+    assert.equal(fs.existsSync(base), true);
+    assert.equal(pending.size(), 0);
 
     const again = resolveBaseline({ curFile: cur, baseFile: base, update: true });
     assert.equal(again.status, 'updated');
-    assert.equal(fs.existsSync(path.join(dir, 'baseline', 'x.png')), true);
+    assert.equal(again.pending, true);
+    assert.equal(again.baseFile, base);
+    // Discarding pending updates must leave the existing baseline untouched.
+    const before = fs.readFileSync(base);
+    fs.writeFileSync(cur, png(20, 20, () => [255, 0, 0, 255]));
+    const updated = resolveBaseline({ curFile: cur, baseFile: base, update: true });
+    const discarded = createPendingBaselines();
+    discarded.stage(updated.curFile, updated.baseFile);
+    discarded.discard();
+    assert.deepEqual(fs.readFileSync(base), before);
 
-    const ok = resolveBaseline({ curFile: cur, baseFile: base, update: false });
-    assert.equal(ok.status, 'ok');
-    assert.equal(ok.diff, 0);
+    // Staging the same base twice keeps the latest capture and counts once.
+    const cur2 = path.join(dir, 'cur2.png');
+    fs.writeFileSync(cur2, png(20, 20, () => [0, 255, 0, 255]));
+    const merged = createPendingBaselines();
+    merged.stage(updated.curFile, updated.baseFile);
+    merged.stage(cur2, base);
+    assert.equal(merged.size(), 1);
+    assert.equal(merged.commit(), 1);
+    assert.deepEqual(fs.readFileSync(base), fs.readFileSync(cur2));
+
+    const changed = resolveBaseline({ curFile: cur, baseFile: base, update: false });
+    assert.equal(changed.status, 'fail');
+
+    fs.copyFileSync(base, cur);
+    const pass = resolveBaseline({ curFile: cur, baseFile: base, update: false });
+    assert.equal(pass.status, 'ok');
+    assert.equal(pass.diff, 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

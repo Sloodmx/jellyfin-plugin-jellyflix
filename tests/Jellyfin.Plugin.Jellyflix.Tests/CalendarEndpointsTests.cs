@@ -152,6 +152,44 @@ public class CalendarEndpointsTests
     }
 
     [Fact]
+    public void IsCalendarDateInWindow_HandlesMaxValueNearEndWithoutOverflow()
+    {
+        var start = new DateTime(9999, 12, 31);
+        Assert.True(JellyflixCalendarController.IsCalendarDateInWindow(start, start, 7));
+        Assert.True(JellyflixCalendarController.IsCalendarDateInWindow(new DateTime(9999, 12, 31, 23, 59, 59), start, 7));
+        Assert.False(JellyflixCalendarController.IsCalendarDateInWindow(new DateTime(9999, 12, 30), start, 7));
+        Assert.False(JellyflixCalendarController.IsCalendarDateInWindow(start, start, 0));
+        Assert.True(JellyflixCalendarController.IsIsoDateInWindow("9999-12-31", start, 7));
+        Assert.False(JellyflixCalendarController.IsIsoDateInWindow("9999-12-30", start, 7));
+        Assert.True(JellyflixCalendarController.TryParseCalendarStart("9999-12-31", new DateTime(2026, 12, 26), out var parsed));
+        Assert.Equal(start, parsed);
+    }
+
+    [Fact]
+    public void ResolveTodayAndClientDate_HonorJavaScriptTimezoneOffset()
+    {
+        var utc = new DateTime(2026, 12, 27, 2, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal(utc.ToLocalTime().Date, JellyflixCalendarController.ResolveToday(utc, null));
+        Assert.Equal(new DateTime(2026, 12, 27), JellyflixCalendarController.ResolveToday(utc, 0));
+        Assert.Equal(new DateTime(2026, 12, 26), JellyflixCalendarController.ResolveToday(utc, 300));
+        Assert.Equal(new DateTime(2026, 12, 27), JellyflixCalendarController.ResolveToday(utc, -300));
+
+        Assert.Null(JellyflixCalendarController.NormalizeTzOffset(null));
+        Assert.Equal(300, JellyflixCalendarController.NormalizeTzOffset(300).GetValueOrDefault());
+        Assert.Equal(840, JellyflixCalendarController.NormalizeTzOffset(9999).GetValueOrDefault());
+        Assert.Equal(-840, JellyflixCalendarController.NormalizeTzOffset(-9999).GetValueOrDefault());
+
+        Assert.Equal(new DateTime(2026, 12, 26), JellyflixCalendarController.ResolveClientDate(utc, 300));
+        Assert.Equal(new DateTime(2026, 12, 27), JellyflixCalendarController.ResolveClientDate(utc, 0));
+        Assert.Equal(new DateTime(2026, 12, 27), JellyflixCalendarController.ResolveClientDate(utc, -300));
+        Assert.Equal(new DateTime(2026, 12, 26), JellyflixCalendarController.ResolveClientDate(utc.ToLocalTime(), 300));
+        Assert.Equal(
+            new DateTime(2026, 12, 26),
+            JellyflixCalendarController.ResolveClientDate(new DateTime(2026, 12, 27, 2, 0, 0, DateTimeKind.Unspecified), 300));
+    }
+
+    [Fact]
     public void ParseSeriesIds_ParsesDedupesIgnoresInvalidAndCapsAtThirty()
     {
         var first = Guid.NewGuid();

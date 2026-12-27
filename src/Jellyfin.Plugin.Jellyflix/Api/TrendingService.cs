@@ -193,7 +193,7 @@ internal static class TrendingService
             return result;
         }
 
-        var client = httpClientFactory.CreateClient();
+        using var client = httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(15);
 
         var tasks = new Task<SourceResult>[Sources.Length];
@@ -259,7 +259,8 @@ internal static class TrendingService
                     + Uri.EscapeDataString(apiKey)
                     + "&page="
                     + page.ToString(CultureInfo.InvariantCulture);
-                using var resp = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
+                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(url));
+                using var resp = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
                 {
                     logger.LogWarning(

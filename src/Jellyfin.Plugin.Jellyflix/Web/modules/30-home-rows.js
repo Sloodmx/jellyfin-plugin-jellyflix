@@ -15,10 +15,10 @@
   }
 
   A.addStrings({
-    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching', hrWatched: 'watched', hrUndo: 'Undo', hrClose: 'Close', hrRemoved: 'Removed from Continue Watching', hrRemoveFail: 'Could not remove it. Try again.', hrRestored: 'Restored to Continue Watching', hrRestoreFail: 'Could not restore it. Try again.' },
-    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de \u00ab Continuer \u00e0 regarder \u00bb', hrWatched: 'vu', hrUndo: 'Annuler', hrClose: 'Fermer', hrRemoved: 'Retir\u00e9 de \u00ab Continuer \u00e0 regarder \u00bb', hrRemoveFail: 'Impossible de le retirer. R\u00e9essayez.', hrRestored: 'Remis dans \u00ab Continuer \u00e0 regarder \u00bb', hrRestoreFail: 'Impossible de le remettre. R\u00e9essayez.' },
-    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen', hrWatched: 'gesehen', hrUndo: 'R\u00fcckg\u00e4ngig', hrClose: 'Schlie\u00dfen', hrRemoved: 'Aus Weiterschauen entfernt', hrRemoveFail: 'Konnte nicht entfernt werden. Bitte erneut versuchen.', hrRestored: 'Wieder in Weiterschauen', hrRestoreFail: 'Konnte nicht wiederhergestellt werden. Bitte erneut versuchen.' },
-    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
+    en: { hrSeason_christmas: 'Christmas Movies', hrSeason_valentine: 'Valentine\'s Day Picks', hrSeason_easter: 'Easter Holidays', hrSeason_summer: 'Summer Vibes', hrSeason_halloween: 'Halloween Specials', hrNewEp: 'New Episode', hrContinuePlain: 'Continue Watching', hrContinue: 'Continue Watching for {0}', hrMyList: 'My List', hrLiked: 'Because You Liked {0}', hrBecause: 'Because You Watched {0}', hrNewEps: 'New Episodes', hrStaff: 'Staff Picks', hrNew: 'Recently Added', hrNewSeason: 'New Episodes', hrLatest: 'New in {0}', hrNewMovies: 'New Movies', hrNewShows: 'New TV Shows', hrEp: 'S{0}:E{1}', hrRemove: 'Remove from Continue Watching', hrWatched: 'watched', hrUndo: 'Undo', hrClose: 'Close', hrRemoved: 'Removed from Continue Watching', hrRemoveFail: 'Could not remove it. Try again.', hrRestored: 'Restored to Continue Watching', hrRestoreFail: 'Could not restore it. Try again.' },
+    fr: { hrSeason_christmas: 'Films de No\u00ebl', hrSeason_valentine: 'Sp\u00e9cial Saint-Valentin', hrSeason_easter: 'Vacances de P\u00e2ques', hrSeason_summer: 'Un air d\u2019\u00e9t\u00e9', hrSeason_halloween: 'Sp\u00e9cial Halloween', hrNewEp: 'Nouvel \u00e9pisode', hrContinuePlain: 'Continuer \u00e0 regarder', hrContinue: 'Continuer \u00e0 regarder pour {0}', hrMyList: 'Ma liste', hrLiked: 'Parce que vous avez aim\u00e9 {0}', hrBecause: 'Parce que vous avez regard\u00e9 {0}', hrNewEps: 'Nouveaux \u00e9pisodes', hrStaff: 'La s\u00e9lection', hrNew: 'Ajout r\u00e9cent', hrNewSeason: 'Nouveaux \u00e9pisodes', hrLatest: 'Nouveaut\u00e9s : {0}', hrNewMovies: 'Nouveaux films', hrNewShows: 'Nouvelles s\u00e9ries', hrEp: 'S{0}:\u00c9{1}', hrRemove: 'Retirer de \u00ab Continuer \u00e0 regarder \u00bb', hrWatched: 'vu', hrUndo: 'Annuler', hrClose: 'Fermer', hrRemoved: 'Retir\u00e9 de \u00ab Continuer \u00e0 regarder \u00bb', hrRemoveFail: 'Impossible de le retirer. R\u00e9essayez.', hrRestored: 'Remis dans \u00ab Continuer \u00e0 regarder \u00bb', hrRestoreFail: 'Impossible de le remettre. R\u00e9essayez.' },
+    de: { hrSeason_christmas: 'Weihnachtsfilme', hrSeason_valentine: 'Zum Valentinstag', hrSeason_easter: 'Osterferien', hrSeason_summer: 'Sommergef\u00fchle', hrSeason_halloween: 'Halloween-Special', hrNewEp: 'Neue Folge', hrContinuePlain: 'Weiterschauen', hrContinue: 'Weiterschauen f\u00fcr {0}', hrMyList: 'Meine Liste', hrLiked: 'Weil dir {0} gef\u00e4llt', hrBecause: 'Weil du {0} angesehen hast', hrNewEps: 'Neue Folgen', hrStaff: 'Unsere Auswahl', hrNew: 'Neu hinzugef\u00fcgt', hrNewSeason: 'Neue Folgen', hrLatest: 'Neu in {0}', hrNewMovies: 'Neue Filme', hrNewShows: 'Neue Serien', hrEp: 'S{0}:F{1}', hrRemove: 'Aus Weiterschauen entfernen', hrWatched: 'gesehen', hrUndo: 'R\u00fcckg\u00e4ngig', hrClose: 'Schlie\u00dfen', hrRemoved: 'Aus Weiterschauen entfernt', hrRemoveFail: 'Konnte nicht entfernt werden. Bitte erneut versuchen.', hrRestored: 'Wieder in Weiterschauen', hrRestoreFail: 'Konnte nicht wiederhergestellt werden. Bitte erneut versuchen.' },
+    es: { hrSeason_christmas: 'Pel\u00edculas de Navidad', hrSeason_valentine: 'Especial San Valent\u00edn', hrSeason_easter: 'Semana Santa', hrSeason_summer: 'Pel\u00edculas de verano', hrSeason_halloween: 'Especial Halloween', hrNewEp: 'Nuevo episodio', hrContinuePlain: 'Seguir viendo', hrContinue: 'Seguir viendo para {0}', hrMyList: 'Mi lista', hrLiked: 'Porque te gust\u00f3 {0}', hrBecause: 'Porque viste {0}', hrNewEps: 'Nuevos episodios', hrStaff: 'Nuestra selecci\u00f3n', hrNew: 'Agregado recientemente', hrNewSeason: 'Nuevos episodios', hrLatest: 'Novedades en {0}', hrNewMovies: 'Nuevas pel\u00edculas', hrNewShows: 'Nuevas series', hrEp: 'T{0}:E{1}', hrRemove: 'Quitar de Seguir viendo', hrWatched: 'visto', hrUndo: 'Deshacer', hrClose: 'Cerrar', hrRemoved: 'Quitado de Seguir viendo', hrRemoveFail: 'No se pudo quitar. Int\u00e9ntalo de nuevo.', hrRestored: 'Restaurado en Seguir viendo', hrRestoreFail: 'No se pudo restaurar. Int\u00e9ntalo de nuevo.' }
   });
 
   A.addStrings({
@@ -541,10 +541,14 @@
   function attachPaging(sec, track, dots) {
     var prev = A.el('button', 'nf-row-arrow nf-prev');
     prev.type = 'button';
+    prev.disabled = true;
+    prev.tabIndex = -1;
     prev.setAttribute('aria-label', tr('prev', 'Previous'));
     prev.appendChild(A.icon('chevron_left'));
     var next = A.el('button', 'nf-row-arrow nf-next');
     next.type = 'button';
+    next.disabled = true;
+    next.tabIndex = -1;
     next.setAttribute('aria-label', tr('next', 'Next'));
     next.appendChild(A.icon('chevron_right'));
     track.parentNode.insertBefore(prev, track);
@@ -712,8 +716,14 @@
       Array.prototype.forEach.call(dots ? dots.children : [], function (d, k) {
         d.classList.toggle('is-on', k === cur);
       });
-      sec.classList.toggle('has-prev', track.scrollLeft > 4);
-      sec.classList.toggle('has-next', track.scrollLeft < total - 4);
+      var hasPrev = track.scrollLeft > 4;
+      var hasNext = track.scrollLeft < total - 4;
+      sec.classList.toggle('has-prev', hasPrev);
+      sec.classList.toggle('has-next', hasNext);
+      prev.disabled = !hasPrev;
+      next.disabled = !hasNext;
+      prev.tabIndex = hasPrev ? 0 : -1;
+      next.tabIndex = hasNext ? 0 : -1;
     }
     // Mouse wheel: Shift+wheel or a sideways trackpad swipe scrolls the row.
     function onWheel(e) {
@@ -1202,7 +1212,7 @@
 
   function loadComing() {
     var start = ymd(new Date());
-    return json('Jellyflix/Calendar', { start: start, days: 7, filter: 'following' }).then(function (res) {
+    return json('Jellyflix/Calendar', { start: start, days: 7, filter: 'following', tzOffset: new Date().getTimezoneOffset() }).then(function (res) {
       var list = Array.isArray(res) ? res : ((res && (res.Items || res.Events)) || []);
       list = list.filter(function (ev) {
         return ev && ev.SeriesId && ev.Date;
@@ -1428,7 +1438,7 @@
   }
 
   var SEASONS = [
-    { key: 'christmas', from: function (y) { return day(y, 12, 1); }, to: function (y) { return day(y, 12, 26); },
+    { key: 'christmas', from: function (y) { return day(y, 12, 1); }, to: function (y) { return day(y, 12, 31); },
       tags: ['christmas', 'xmas', 'christmas eve', 'christmas party', 'christmas tree', 'santa claus', 'santa', 'christmas spirit', 'holiday season', 'holiday', 'north pole', 'elf', 'snowman', 'no\u00ebl', 'saving christmas', 'christmas wish', 'letter to santa claus', 'holiday comedy', 'reindeer', 'grinch'],
       title: /no[e\u00eb]l|christmas|xmas|santa|grinch|sapin|scrooge/i },
     { key: 'valentine', from: function (y) { return day(y, 2, 1); }, to: function (y) { return day(y, 2, 14); },
@@ -1693,6 +1703,8 @@
      Watching kept its old state until F5. The fresh row is loaded aside and
      swapped in, so nothing blinks; a failed request keeps the old row. */
   var stale = {};
+  var staleTimers = {};
+  var staleFails = {};
   var LIVE_BY_REASON = {
     playback: ['continue', 'because', 'neweps'],
     watched: ['continue', 'neweps'],
@@ -1704,6 +1716,30 @@
       stale[k] = true;
     });
   });
+
+  function clearStaleRetry(key) {
+    if (staleTimers[key]) {
+      clearTimeout(staleTimers[key]);
+      delete staleTimers[key];
+    }
+  }
+
+  function scheduleStaleRetry(host, key) {
+    if (staleTimers[key] || !host || !host.isConnected || host._ambDisposed) {
+      return;
+    }
+    var fails = (staleFails[key] || 0) + 1;
+    staleFails[key] = fails;
+    var delay = Math.min(30000, 2000 * Math.pow(2, Math.min(fails - 1, 4)));
+    staleTimers[key] = setTimeout(function () {
+      delete staleTimers[key];
+      if (!host.isConnected || host._ambDisposed) {
+        return;
+      }
+      stale[key] = true;
+      A.schedule();
+    }, delay);
+  }
 
   function refreshStaleRows(host) {
     var keys = Object.keys(stale);
@@ -1729,12 +1765,39 @@
         var oldTrack = old && old.querySelector('.nf-row-track');
         var x = oldTrack ? oldTrack.scrollLeft : 0;
         var hadFocus = !!(old && old.contains(document.activeElement));
+        if (state === 'empty') {
+          clearStaleRetry(key);
+          delete staleFails[key];
+          if (fresh.isConnected) {
+            removeRow(fresh);
+          }
+          if (old) {
+            disposeRow(old);
+            old.remove();
+          }
+          if (hadFocus) {
+            var fallback = host.querySelector('.nf-row .nf-card') ||
+              document.querySelector('.amb-hero-slide.is-active .amb-btn-primary');
+            if (fallback && fallback.focus) {
+              try { fallback.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+            }
+          }
+          A.schedule();
+          return;
+        }
         if (state !== 'ok' || fresh._ambDisposed) {
           if (fresh.isConnected) {
             removeRow(fresh);
           }
+          if (state === 'error') {
+            // A real request failure: keep the old row on screen and retry
+            // it later with backoff.
+            scheduleStaleRetry(host, key);
+          }
           return;
         }
+        clearStaleRetry(key);
+        delete staleFails[key];
         if (old) {
           disposeRow(old);
           old.remove();
@@ -2077,7 +2140,7 @@
         }
         var req;
         try {
-          req = client.getJSON(client.getUrl('Jellyflix/NextEpisodes', { ids: chunk.join(',') }));
+          req = client.getJSON(client.getUrl('Jellyflix/NextEpisodes', { ids: chunk.join(','), tzOffset: new Date().getTimezoneOffset() }));
         } catch (e) {
           req = null;
         }

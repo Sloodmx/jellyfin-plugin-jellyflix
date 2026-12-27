@@ -42,8 +42,9 @@
   /* ---------------- full-screen panel ---------------- */
 
   var panel = null; // { node, opener, opts, pushed }
-  var FOCUSABLE = 'a[href], button:not([disabled]), input';
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var DIRS = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
+  var DIR_KEYS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
   var BACK = { 27: 1, 8: 1, 461: 1, 10009: 1 };
 
   function visible(n) {
@@ -88,15 +89,26 @@
 
   window.addEventListener('keydown', function (e) {
     if (!panel || e.ctrlKey || e.altKey || e.metaKey) { return; }
-    var typing = /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '');
+    var tgt = e.target || {};
+    var tag = (tgt.tagName || '').toUpperCase();
+    var isField = /^(INPUT|TEXTAREA|SELECT)$/.test(tag) || !!tgt.isContentEditable;
+    var dir = DIRS[e.keyCode] || DIR_KEYS[e.key || ''];
+    var isTab = e.key === 'Tab' || e.keyCode === 9;
+    var isBackspace = e.key === 'Backspace' || e.keyCode === 8;
+    if (isField && dir) {
+      // Leave arrows to the native text field / select / editor.
+      e.stopImmediatePropagation();
+      return;
+    }
+    var isBack = !!BACK[e.keyCode] || e.key === 'Escape' || e.key === 'Esc' || isBackspace;
     var handled = false;
-    if (BACK[e.keyCode] && !(typing && e.keyCode === 8)) {
+    if (isBack && !(isField && isBackspace)) {
       closePanel();
       handled = true;
-    } else if (DIRS[e.keyCode]) {
-      step(DIRS[e.keyCode]);
+    } else if (dir) {
+      step(dir);
       handled = true;
-    } else if (e.key === 'Tab') {
+    } else if (isTab) {
       var list = stops();
       var i = list.indexOf(document.activeElement);
       if (list.length) { focus(list[(i + (e.shiftKey ? list.length - 1 : 1) + list.length) % list.length]); }
@@ -344,6 +356,14 @@
 
   /* ---------------- playback choices ---------------- */
 
+  function userKey() {
+    try {
+      return typeof A.userKey === 'function' ? String(A.userKey() || '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   function stillKey() {
     return A.api().getCurrentUserId() + '-stillWatchingPrompt';
   }
@@ -488,12 +508,19 @@
   }
 
   function openChoices() {
+    var cleanupPanel = null;
     A.panel({
       cls: 'nf-panel-me',
       title: A.t('meMenu'),
+      onClose: function () {
+        if (cleanupPanel) { cleanupPanel(); }
+      },
       build: function (body, node) {
         var c = A.api();
+        if (!c) { return; }
         var url = c.getUrl('Jellyflix/Me');
+        var uk = userKey();
+        var uid = typeof c.getCurrentUserId === 'function' ? (c.getCurrentUserId() || '') : '';
         var note = A.el('p', 'nf-panel-note');
         note.setAttribute('role', 'status');
         function section(title, hint) {
@@ -516,27 +543,138 @@
         var disliked = section(A.t('meDislikedTitle'), A.t('meDislikedHint'));
         dislikedList(node, disliked);
         body.appendChild(note);
-        c.getJSON(url).then(function (me) {
-          if (!node.isConnected) { return; }
-          var saved = (me && me.Audio) || '';
+
+        var focusMoved = false;
+        var loadingFocus = true;
+        var focusTimer = null;
+        function onUserEvent() { focusMoved = true; }
+        function onFocusIn() {
+          if (!loadingFocus) { focusMoved = true; }
+        }
+        node.addEventListener('pointerdown', onUserEvent, true);
+        node.addEventListener('mousedown', onUserEvent, true);
+        node.addEventListener('touchstart', onUserEvent, true);
+        node.addEventListener('keydown', onUserEvent, true);
+        node.addEventListener('focusin', onFocusIn, true);
+        focusTimer = setTimeout(function () {
+          focusTimer = null;
+          loadingFocus = false;
+        }, 0);
+        function cleanupFocusWatch() {
+          if (focusTimer) {
+            clearTimeout(focusTimer);
+            focusTimer = null;
+          }
+          node.removeEventListener('pointerdown', onUserEvent, true);
+          node.removeEventListener('mousedown', onUserEvent, true);
+          node.removeEventListener('touchstart', onUserEvent, true);
+          node.removeEventListener('keydown', onUserEvent, true);
+          node.removeEventListener('focusin', onFocusIn, true);
+        }
+        cleanupPanel = cleanupFocusWatch;
+
+        var savedAudio = '';
+        var audioPaint = null;
+        var audioSeq = 0;
+        var audioChain = Promise.resolve();
+
+        function reconcileAudio(seq) {
+          if (userKey() !== uk || !node.isConnected) { return; }
+          var req;
+          try {
+            req = c.getJSON(url);
+          } catch (e) {
+            return;
+          }
+          Promise.resolve(req).then(function (me) {
+            if (userKey() !== uk || !node.isConnected || seq !== audioSeq) { return; }
+            savedAudio = (me && me.Audio) || '';
+            if (audioPaint) { audioPaint(savedAudio); }
+          }).catch(function () { /* keep last known state */ });
+        }
+
+        function onPickAudio(v, paint) {
+          if (userKey() !== uk || !node.isConnected) {
+            if (paint) { paint(savedAudio); }
+            return;
+          }
+          note.textContent = '';
+          audioPaint = paint;
+          var seq = ++audioSeq;
+          var prev = audioChain;
+          var run = prev.then(function () {
+            var cc = A.api();
+            if (!cc || userKey() !== uk || !node.isConnected) {
+              return { aborted: true };
+            }
+            var uidNow = typeof cc.getCurrentUserId === 'function' ? (cc.getCurrentUserId() || '') : '';
+            if (!uidNow || (uid && uidNow !== uid)) {
+              return { aborted: true };
+            }
+            return Promise.resolve(cc.ajax({
+              type: 'POST',
+              url: url,
+              data: JSON.stringify({ Audio: v }),
+              contentType: 'application/json'
+            })).then(function () {
+              return { ok: true };
+            });
+          }).then(function (res) {
+            if (res && res.aborted) {
+              if (seq === audioSeq && userKey() === uk && node.isConnected && paint) {
+                paint(savedAudio);
+              }
+              return;
+            }
+            if (userKey() !== uk || !node.isConnected) { return; }
+            savedAudio = v;
+            if (seq === audioSeq) {
+              note.textContent = A.t('meSaved');
+              A.changed('audio');
+            }
+          }, function () {
+            if (userKey() !== uk || !node.isConnected) { return; }
+            if (seq !== audioSeq) { return; }
+            if (paint) { paint(savedAudio); }
+            note.textContent = A.t('meFailed');
+            // Conflicting or unknown server state: read the saved choice again.
+            reconcileAudio(seq);
+          });
+          audioChain = run.then(function () {}, function () {});
+        }
+
+        if (!uid || !uk) {
+          note.textContent = A.t('meFailed');
+          cleanupFocusWatch();
+          return;
+        }
+        var readReq;
+        try {
+          readReq = c.getJSON(url);
+        } catch (e) {
+          readReq = Promise.reject(e);
+        }
+        Promise.resolve(readReq).then(function (me) {
+          if (userKey() !== uk || !node.isConnected) {
+            cleanupFocusWatch();
+            return;
+          }
+          savedAudio = (me && me.Audio) || '';
           audio.appendChild(A.choices([
             ['', A.t('meAuto'), A.t('meAutoSub')],
             ['VFQ', A.t('meVfq'), 'VFQ'],
             ['VFF', A.t('meVff'), 'VFF'],
             ['VO', A.t('meVo'), A.t('meVoSub')]
-          ], saved, function (v, paint) {
-            note.textContent = '';
-            c.ajax({ type: 'POST', url: url, data: JSON.stringify({ Audio: v }), contentType: 'application/json' }).then(function () {
-              saved = v;
-              note.textContent = A.t('meSaved');
-              A.changed('audio');
-            }).catch(function () {
-              paint(saved);
-              note.textContent = A.t('meFailed');
-            });
-          }));
-          focus(audio.querySelector('.is-on'));
-        }).catch(function () { note.textContent = A.t('meFailed'); });
+          ], savedAudio, onPickAudio));
+          cleanupFocusWatch();
+          if (!focusMoved && node.contains(document.activeElement)) {
+            focus(audio.querySelector('.is-on'));
+          }
+        }).catch(function () {
+          cleanupFocusWatch();
+          if (userKey() !== uk || !node.isConnected) { return; }
+          note.textContent = A.t('meFailed');
+        });
       }
     });
   }
@@ -555,6 +693,7 @@
 
   var hiddenCards = {};
   var dislikedNow = {};
+  var likeOps = Object.create(null);
 
   A.isDislikedId = function (id) {
     return !!dislikedNow[id];
@@ -642,9 +781,24 @@
       return Promise.reject(new Error('no item'));
     }
     var id = item.Id;
-    var prev = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
-    if (!item.UserData) { item.UserData = {}; }
+    var uk = userKey();
+    var uid = typeof c.getCurrentUserId === 'function' ? (c.getCurrentUserId() || '') : '';
+    if (!uk || !uid) {
+      toast(A.t('meDislikeFail'), { error: true });
+      return Promise.reject(new Error('signed out'));
+    }
+    var key = uk + '|' + id;
+    var initial = item.UserData && typeof item.UserData.Likes === 'boolean' ? item.UserData.Likes : null;
+    var state = likeOps[key];
+    if (!state) {
+      state = { tail: Promise.resolve(), seq: 0, active: 0, confirmed: initial };
+      likeOps[key] = state;
+    }
+    state.seq++;
+    state.active++;
+    var seq = state.seq;
     function apply(v) {
+      if (!item.UserData) { item.UserData = {}; }
       if (v === null) {
         delete item.UserData.Likes;
       } else {
@@ -652,38 +806,96 @@
       }
       syncThumbs(id);
     }
-    apply(value);
-    var q = { userId: c.getCurrentUserId() };
-    if (value !== null) { q.likes = value; }
-    return c.ajax({ type: value === null ? 'DELETE' : 'POST', url: c.getUrl('UserItems/' + id + '/Rating', q) }).then(function () {
-      A.forgetItem(id);
-      if (value === false) {
+    function applyDisliked(v) {
+      if (v === false) {
         dislikedNow[id] = true;
         hideDislikedCards(id);
-        toast(A.t('meDislikedToast'), {
-          actionLabel: A.t('meUndo'),
-          duration: 8000,
-          onAction: function () {
-            setLike(item, prev).then(function () {
-              A.schedule();
-              toast(A.t('meDislikedRestored'), { duration: 3000 });
-            }, function () { /* setLike already showed the error */ });
-          }
-        });
       } else {
         delete dislikedNow[id];
         restoreDislikedCards(id);
       }
-      document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'liked' } }));
-      if (typeof A.schedule === 'function') {
-        A.schedule();
+    }
+    function cleanup() {
+      state.active--;
+      if (state.active <= 0 && likeOps[key] === state) {
+        delete likeOps[key];
       }
+    }
+    function userChangedError() {
+      var err = new Error('user changed');
+      err.userChanged = true;
+      return err;
+    }
+    apply(value);
+    var prevTail = state.tail;
+    var run = prevTail.then(function () {
+      if (userKey() !== uk || !A.api()) {
+        throw userChangedError();
+      }
+      var cc = A.api();
+      var uidNow = typeof cc.getCurrentUserId === 'function' ? (cc.getCurrentUserId() || '') : '';
+      if (!uidNow || uidNow !== uid) {
+        throw userChangedError();
+      }
+      var q = { userId: uidNow };
+      if (value !== null) { q.likes = value; }
+      return cc.ajax({
+        type: value === null ? 'DELETE' : 'POST',
+        url: cc.getUrl('UserItems/' + id + '/Rating', q)
+      });
+    }).then(function () {
+      if (userKey() !== uk || !A.api()) {
+        cleanup();
+        throw userChangedError();
+      }
+      var confirmedBefore = state.confirmed;
+      state.confirmed = value;
+      A.forgetItem(id);
+      if (seq === state.seq) {
+        apply(value);
+        applyDisliked(value);
+        if (value === false) {
+          toast(A.t('meDislikedToast'), {
+            actionLabel: A.t('meUndo'),
+            duration: 8000,
+            onAction: function () {
+              if (userKey() !== uk || !A.api()) { return; }
+              setLike(item, confirmedBefore).then(function () {
+                if (userKey() !== uk) { return; }
+                A.schedule();
+                toast(A.t('meDislikedRestored'), { duration: 3000 });
+              }, function () { /* setLike already showed the error */ });
+            }
+          });
+        }
+        document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'liked' } }));
+        if (typeof A.schedule === 'function') {
+          A.schedule();
+        }
+      }
+      cleanup();
       return value;
     }, function (err) {
-      apply(prev);
-      toast(A.t('meDislikeFail'), { error: true });
+      cleanup();
+      var changed = !!(err && err.userChanged);
+      if (userKey() !== uk) {
+        throw changed ? err : userChangedError();
+      }
+      if (seq === state.seq) {
+        apply(state.confirmed);
+        applyDisliked(state.confirmed);
+        if (!changed) {
+          toast(A.t('meDislikeFail'), { error: true });
+        }
+        document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'liked' } }));
+        if (typeof A.schedule === 'function') {
+          A.schedule();
+        }
+      }
       throw err;
     });
+    state.tail = run.then(function () {}, function () {});
+    return run;
   }
 
   A.setLike = setLike;
@@ -742,6 +954,7 @@
     stillUser = null;
     hiddenCards = {};
     dislikedNow = {};
+    likeOps = Object.create(null);
     if (panel) {
       closePanel();
     }

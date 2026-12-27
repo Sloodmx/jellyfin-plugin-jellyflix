@@ -323,7 +323,7 @@ html.jellyflix .amb-nf-track.is-single .material-icons {
   display: none;
 }
 html.jellyflix .amb-nf-track-label {
-  color: rgba(255, 255, 255, 0.6);
+  color: #b3b3b3;
   font-weight: 400;
 }
 html.jellyflix .amb-nf-track-val {
@@ -348,6 +348,14 @@ html.jellyflix .amb-nf-track-menu {
   padding: 4px 0;
 }
 html.jellyflix .amb-nf-track-menu[hidden] { display: none; }
+html.jellyflix .amb-nf-track-menu.is-down {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+html.jellyflix .amb-nf-track.is-unavailable .amb-nf-track-btn {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 html.jellyflix .amb-nf-track-opt {
   display: block;
   width: 100%;
@@ -382,7 +390,7 @@ html.jellyflix .amb-nf-row {
   word-break: break-word;
 }
 html.jellyflix .amb-nf-label {
-  color: #73737a;
+  color: #b3b3b3;
   font-weight: 500;
   margin-right: 3px;
 }
@@ -418,11 +426,11 @@ html.jellyflix .itemDetailPage.amb-nf .trackSelections {
   max-width: 1100px;
   margin: 0 0 12px !important;
   font-size: 13px;
-  color: #808080;
+  color: #b3b3b3;
 }
 html.jellyflix .itemDetailPage.amb-nf .trackSelections .selectLabel,
 html.jellyflix .itemDetailPage.amb-nf .trackSelections .selectContainer > label {
-  color: #777;
+  color: #b3b3b3;
 }
 html.jellyflix .itemDetailPage.amb-nf .trackSelections select {
   color: #bcbcbc;
@@ -477,7 +485,7 @@ html.jellyflix .itemDetailPage.amb-nf .amb-nf-cast .cardText-first {
   margin-top: 8px;
 }
 html.jellyflix .itemDetailPage.amb-nf .amb-nf-cast .cardText-secondary {
-  color: #808080;
+  color: #b3b3b3;
 }
 html.jellyflix .itemDetailPage.amb-nf .amb-nf-cast .sectionTitle {
   font-size: 20px;
@@ -640,7 +648,7 @@ html.jellyflix .amb-nf-card-ov {
     line-height: 18px;
   }
   html.jellyflix .amb-nf-round {
-    width: 32px; height: 32px; min-width: 32px;
+    width: 44px; height: 44px; min-width: 44px;
   }
   html.jellyflix .amb-nf-tracks {
     flex-direction: column;
@@ -648,6 +656,7 @@ html.jellyflix .amb-nf-card-ov {
   }
   html.jellyflix .amb-nf-track-btn {
     width: 100%;
+    min-height: 44px;
   }
 }
 
@@ -912,7 +921,7 @@ html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlayst
 }
 
 /* Phone: every person (cast, crew, guest stars) is the same round avatar. */
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix body .personCard {
     width: 112px !important;
     min-width: 112px !important;
@@ -934,7 +943,7 @@ html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlayst
 }
 
 /* Desktop: bigger round avatars, same size for cast, crew and guest stars. */
-@media (min-width: 800px) {
+@media (min-width: 801px) {
   html.jellyflix body .personCard {
     width: 156px !important;
     min-width: 156px !important;

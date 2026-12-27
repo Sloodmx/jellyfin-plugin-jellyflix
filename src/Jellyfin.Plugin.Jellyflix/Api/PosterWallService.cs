@@ -24,7 +24,8 @@ internal static class PosterWallService
 {
     private const int MaxResults = 40;
     private static readonly TimeSpan PoolTtl = TimeSpan.FromMinutes(10);
-    private static readonly SemaphoreSlim PoolLock = new(1, 1);
+    private static readonly object Gate = new();
+    private static Task? _buildTask;
     private static CacheEntry? _pool;
 
     /// <summary>
@@ -32,7 +33,7 @@ internal static class PosterWallService
     /// </summary>
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="allowedLibraryIds">Allowed top-level library ids.</param>
-    /// <param name="cancellationToken">Cancellation token for the caller.</param>
+    /// <param name="cancellationToken">Cancellation token for the caller only; cancelling it never aborts the shared build.</param>
     /// <returns>Up to 40 distinct item ids.</returns>
     public static async Task<string[]> GetShuffledAsync(
         ILibraryManager libraryManager,
@@ -47,31 +48,42 @@ internal static class PosterWallService
         var fingerprint = string.Join(
             ",",
             allowedLibraryIds.OrderBy(id => id).Select(id => id.ToString("N", CultureInfo.InvariantCulture)));
-        var now = DateTime.UtcNow;
-        var current = Volatile.Read(ref _pool);
-        if (current is not null && current.Fingerprint == fingerprint && now < current.ExpiresUtc)
+        while (true)
         {
-            return Shuffle(current.Ids, MaxResults);
-        }
-
-        await PoolLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            now = DateTime.UtcNow;
-            current = _pool;
-            if (current is not null && current.Fingerprint == fingerprint && now < current.ExpiresUtc)
+            var current = Volatile.Read(ref _pool);
+            if (current is not null && current.Fingerprint == fingerprint && DateTime.UtcNow < current.ExpiresUtc)
             {
                 return Shuffle(current.Ids, MaxResults);
             }
 
-            var allowed = (Guid[])allowedLibraryIds.Clone();
-            var ids = await Task.Run(() => BuildPool(libraryManager, allowed)).WaitAsync(cancellationToken).ConfigureAwait(false);
-            Volatile.Write(ref _pool, new CacheEntry(fingerprint, ids, DateTime.UtcNow + PoolTtl));
-            return Shuffle(ids, MaxResults);
+            cancellationToken.ThrowIfCancellationRequested();
+            var buildTask = EnsureBuild(libraryManager, allowedLibraryIds, fingerprint);
+            await buildTask.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            current = Volatile.Read(ref _pool);
+            if (current is not null && current.Fingerprint == fingerprint && DateTime.UtcNow < current.ExpiresUtc)
+            {
+                return Shuffle(current.Ids, MaxResults);
+            }
         }
-        finally
+    }
+
+    private static Task EnsureBuild(ILibraryManager libraryManager, Guid[] allowedLibraryIds, string fingerprint)
+    {
+        lock (Gate)
         {
-            PoolLock.Release();
+            if (_buildTask is { IsCompleted: false })
+            {
+                return _buildTask;
+            }
+
+            var allowed = (Guid[])allowedLibraryIds.Clone();
+            _buildTask = Task.Run(() =>
+            {
+                var ids = BuildPool(libraryManager, allowed);
+                Volatile.Write(ref _pool, new CacheEntry(fingerprint, ids, DateTime.UtcNow + PoolTtl));
+            });
+            return _buildTask;
         }
     }
 

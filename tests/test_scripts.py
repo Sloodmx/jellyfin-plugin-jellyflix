@@ -1,4 +1,5 @@
 import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -52,21 +53,55 @@ class VerifyVersionsTests(unittest.TestCase):
         )
         return root
 
-    def _write_csproj(self, root, version="1.0.0.0", extra=""):
+    def _write_csproj(
+        self,
+        root,
+        version="1.0.0.0",
+        extra="",
+        controller_version="12.4.0",
+        model_version="12.4.0",
+    ):
         (root / "src" / "Jellyfin.Plugin.Jellyflix" / "Jellyfin.Plugin.Jellyflix.csproj").write_text(
             '<Project Sdk="Microsoft.NET.Sdk">\n'
             f"  <PropertyGroup>\n    <Version>{version}</Version>\n"
             "    <AssemblyVersion>$(Version)</AssemblyVersion>\n"
             "    <FileVersion>$(Version)</FileVersion>\n"
             "    <ProductVersion>$(Version)</ProductVersion>\n"
-            f"{extra}  </PropertyGroup>\n</Project>\n",
+            f"{extra}  </PropertyGroup>\n"
+            "  <ItemGroup>\n"
+            f'    <PackageReference Include="Jellyfin.Controller" Version="{controller_version}" />\n'
+            f'    <PackageReference Include="Jellyfin.Model" Version="{model_version}" />\n'
+            "  </ItemGroup>\n</Project>\n",
             encoding="utf-8",
+        )
+
+    def _write_lock(self, root, controller="12.4.0", model="12.4.0"):
+        lock = {
+            "version": 1,
+            "dependencies": {
+                "net10.0": {
+                    "Jellyfin.Controller": {
+                        "type": "Direct",
+                        "requested": "[12.4.0, )",
+                        "resolved": controller,
+                    },
+                    "Jellyfin.Model": {
+                        "type": "Direct",
+                        "requested": "[12.4.0, )",
+                        "resolved": model,
+                    },
+                }
+            },
+        }
+        (root / "src" / "Jellyfin.Plugin.Jellyflix" / "packages.lock.json").write_text(
+            json.dumps(lock, indent=2) + "\n", encoding="utf-8"
         )
 
     def test_fixture_detects_mismatches(self):
         root = self._fixture()
         try:
             self._write_csproj(root)
+            self._write_lock(root)
             self.assertEqual(vv.check_repository(root), [])
             self._write_csproj(root, version="2.0.0.0")
             errors = vv.check_repository(root)
@@ -82,6 +117,63 @@ class VerifyVersionsTests(unittest.TestCase):
             (root / "build.yaml").write_text((root / "build.yaml").read_text().replace('category: "MoviesAndShows"', 'category: "General"'), encoding="utf-8")
             errors = vv.check_repository(root)
             self.assertTrue(any("category" in e for e in errors), errors)
+        finally:
+            shutil.rmtree(root)
+
+    def test_target_abi_matches_jellyfin_nuget_packages(self):
+        root = self._fixture()
+        try:
+            self._write_csproj(root)
+            self._write_lock(root)
+            self.assertEqual(vv.check_repository(root), [])
+
+            # build.yaml targetAbi must match the csproj package version + .0.
+            build_yaml = root / "build.yaml"
+            build_yaml.write_text(
+                build_yaml.read_text(encoding="utf-8").replace(
+                    'targetAbi: "12.4.0.0"', 'targetAbi: "12.0.0.0"'
+                ),
+                encoding="utf-8",
+            )
+            errors = vv.check_repository(root)
+            self.assertTrue(any("targetAbi" in e and "12.4.0.0" in e for e in errors), errors)
+            build_yaml.write_text(
+                build_yaml.read_text(encoding="utf-8").replace(
+                    'targetAbi: "12.0.0.0"', 'targetAbi: "12.4.0.0"'
+                ),
+                encoding="utf-8",
+            )
+
+            # The lock file must agree with the csproj direct references.
+            self._write_lock(root, controller="12.4.1")
+            errors = vv.check_repository(root)
+            self.assertTrue(any("Jellyfin.Controller" in e and "packages.lock.json" in e for e in errors), errors)
+            self._write_lock(root)
+
+            # Both Jellyfin.Model and Jellyfin.Controller are checked.
+            self._write_csproj(root, model_version="12.5.0")
+            errors = vv.check_repository(root)
+            self.assertTrue(any("targetAbi" in e or "Jellyfin.Model" in e for e in errors), errors)
+        finally:
+            shutil.rmtree(root)
+
+    def test_missing_lock_or_package_reference_is_reported(self):
+        root = self._fixture()
+        try:
+            self._write_csproj(root)
+            errors = vv.check_repository(root)
+            self.assertTrue(any("packages.lock.json" in e for e in errors), errors)
+            self._write_lock(root)
+            self._write_csproj(root)
+            csproj = root / "src" / "Jellyfin.Plugin.Jellyflix" / "Jellyfin.Plugin.Jellyflix.csproj"
+            csproj.write_text(
+                csproj.read_text(encoding="utf-8").replace(
+                    '    <PackageReference Include="Jellyfin.Model" Version="12.4.0" />\n', ""
+                ),
+                encoding="utf-8",
+            )
+            errors = vv.check_repository(root)
+            self.assertTrue(any("Jellyfin.Model" in e for e in errors), errors)
         finally:
             shutil.rmtree(root)
 

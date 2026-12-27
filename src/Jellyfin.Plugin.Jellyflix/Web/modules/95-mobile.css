@@ -5,14 +5,14 @@ html.jellyflix .jf-search-holder {
   position: relative;
 }
 html.jellyflix .jf-search-holder #searchTextInput {
-  padding-right: 44px;
+  padding-right: 48px;
 }
 html.jellyflix .jf-search-clear {
   position: absolute;
-  bottom: calc((var(--jf-search-h, 44px) - 36px) / 2);
-  right: 4px;
-  width: 36px;
-  height: 36px;
+  bottom: calc((var(--jf-search-h, 44px) - 44px) / 2);
+  right: 0;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -30,7 +30,7 @@ html.jellyflix .jf-search-clear:hover {
   color: #fff;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   /* "Explore titles related to": one swipeable line of pills. */
   html.jellyflix .amb-nfb-explore {
     display: flex !important;
@@ -166,13 +166,15 @@ html.jellyflix .jf-dskel-btn {
 html.jellyflix .jf-dskel-line.short {
   width: 55%;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .jf-dskel-hero {
     height: 42vh;
   }
   html.jellyflix .jf-dskel-body {
     top: calc(42vh + 20px);
     bottom: auto;
+    left: calc(4% + env(safe-area-inset-left, 0px));
+    right: calc(4% + env(safe-area-inset-right, 0px));
   }
   html.jellyflix .jf-dskel-btn {
     width: 100%;
@@ -182,7 +184,7 @@ html.jellyflix .jf-dskel-line.short {
 /* Phones: keep the next-episode date away from the top-right episode count.
    On card artwork it sits bottom-left, and above the centred NEW ribbon when
    the card also carries that ribbon. */
-@media (max-width: 799px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-next-badge,
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
     top: auto;
@@ -193,5 +195,46 @@ html.jellyflix .jf-dskel-line.short {
   }
   html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge {
     bottom: calc(6px + 1.85em);
+  }
+}
+
+
+/* ---------- phone touch targets: at least 44x44 CSS px ---------- */
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix .nf-chip,
+  html.jellyflix .jf-search-clear,
+  html.jellyflix .amb-nf-round,
+  html.jellyflix .amb-nf-track-btn,
+  html.jellyflix .amb-eps-seen,
+  html.jellyflix .amb-eps-season-seen,
+  html.jellyflix .amb-eps-select,
+  html.jellyflix .nf-coming-all,
+  html.jellyflix .nf-cal-btn,
+  html.jellyflix .nf-cal-chip,
+  html.jellyflix .nf-ask-close,
+  html.jellyflix .nf-ask-btn,
+  html.jellyflix .nf-panel-close {
+    box-sizing: border-box;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  html.jellyflix .nf-chip,
+  html.jellyflix .nf-coming-all,
+  html.jellyflix .nf-cal-chip,
+  html.jellyflix .nf-ask-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html.jellyflix .amb-nf-round {
+    width: 44px;
+    height: 44px;
+  }
+  html.jellyflix .amb-eps-select {
+    min-height: 44px;
+  }
+  html.jellyflix .jf-search-clear {
+    width: 44px;
+    height: 44px;
   }
 }

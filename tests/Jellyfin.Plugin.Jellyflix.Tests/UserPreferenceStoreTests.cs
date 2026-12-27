@@ -183,6 +183,42 @@ public class UserPreferenceStoreTests
     }
 
     [Fact]
+    public void SetAudio_RejectsInvalidValueWithoutWriting()
+    {
+        var root = NewRoot();
+        try
+        {
+            using var plugin = new PluginScope(c => c.DefaultAudio = string.Empty, root);
+            var paths = new FakeApplicationPaths(root);
+            var store = NewStore(paths);
+            var user = Guid.NewGuid();
+
+            Assert.Throws<ArgumentException>(() => store.SetAudio(user, "XX"));
+            Assert.Throws<ArgumentException>(() => store.SetAudio(user, null!));
+
+            Assert.Equal(string.Empty, store.GetAudio(user));
+            Assert.False(File.Exists(Path.Combine(paths.DataPath, "jellyflix", "users.json")));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("bogus", "VFF", "VFF")]
+    [InlineData(null, "VFF", "VFF")]
+    [InlineData("VO", "VFF", "VO")]
+    [InlineData("", "VFF", "")]
+    [InlineData("bogus", "bad", "")]
+    [InlineData("VO", "bad", "VO")]
+    [InlineData(null, null, "")]
+    public void Resolve_ValidatesChosenAndFallback(string? chosen, string? fallback, string expected)
+    {
+        Assert.Equal(expected, UserPreferenceStore.Resolve(chosen, fallback));
+    }
+
+    [Fact]
     public void LegacyPluginFolder_MigratesOnce()
     {
         var root = NewRoot();

@@ -12,6 +12,7 @@
 #
 # Optional environment:
 #   VT_PORT=8096            host port (default 8096)
+#   VT_BIND=127.0.0.1       host address to bind (default loopback only)
 #   VT_ROOT=/abs/path       work directory instead of mktemp
 #   VT_KEEP=1               keep the work directory if setup fails
 #   VT_EXTRA_PLUGINS=...    comma list: customtabs,enhanced (pinned releases)
@@ -37,6 +38,7 @@ log() { echo "setup.sh: $*"; }
 DEFAULT_IMAGE="jellyfin/jellyfin:12.4.20261026-211555@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771"
 IMAGE="${JF_IMAGE:-$DEFAULT_IMAGE}"
 PORT="${VT_PORT:-8096}"
+BIND="${VT_BIND:-127.0.0.1}"
 CONTAINER="${VT_CONTAINER:-jf-vt}"
 URL="http://localhost:$PORT"
 DOCKER="${DOCKER:-docker}"
@@ -639,7 +641,7 @@ if "$DOCKER" ps -a --format '{{.Names}}' | grep -qx "$CONTAINER"; then
 fi
 log "starting Jellyfin on $URL ($CONTAINER)"
 container_started=1
-"$DOCKER" run -d --name "$CONTAINER" --user 1000:1000 -p "$PORT:8096" -e TZ=UTC \
+"$DOCKER" run -d --name "$CONTAINER" --user 1000:1000 -p "${BIND}:${PORT}:8096" -e TZ=UTC \
   -v "$ROOT/config:/config" -v "$ROOT/media:/media:ro" "$IMAGE" >/dev/null \
   || die "docker run failed (port $PORT already in use?)"
 

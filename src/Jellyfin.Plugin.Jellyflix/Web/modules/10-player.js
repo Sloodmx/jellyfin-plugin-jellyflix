@@ -56,6 +56,10 @@
   var playbackManager = null;
   var pmLoading = false;
   var pmQueue = [];
+  var itemLoadGen = 0;
+  var itemPendingId = null;
+  var itemLastId = null;
+  var itemRetry = { id: null, fails: 0, until: 0, timer: null };
 
   /* Full-screen Playing Next overlay state. */
   var nextWatch = null;
@@ -100,31 +104,124 @@
     return item ? (item.SeriesName || item.Name || '') : '';
   }
 
+  function currentUserKey() {
+    try {
+      return typeof A.userKey === 'function' ? String(A.userKey() || '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function resetItemRetry() {
+    if (itemRetry.timer) {
+      clearTimeout(itemRetry.timer);
+    }
+    itemRetry = { id: null, fails: 0, until: 0, timer: null };
+  }
+
   /* ---------------- current item ---------------- */
 
+  function itemLoadFailed(id, uk) {
+    itemPendingId = null;
+    if (state.itemId === id) {
+      state.itemId = null;
+    }
+    state.item = null;
+    state.next = null;
+    state.nextFor = null;
+    state.countMax = 0;
+    hideNextScreen();
+    try { fillOsdInfo(); } catch (e) { /* ignore */ }
+    if (currentUserKey() !== uk) {
+      itemLastId = null;
+      return;
+    }
+    var fails = (itemRetry.id === id ? itemRetry.fails : 0) + 1;
+    var delay = Math.min(30000, 2000 * Math.pow(2, Math.min(fails - 1, 4)));
+    if (itemRetry.timer) {
+      clearTimeout(itemRetry.timer);
+    }
+    itemRetry = {
+      id: id,
+      fails: fails,
+      until: Date.now() + delay,
+      timer: setTimeout(function () {
+        if (itemRetry.id !== id) { return; }
+        itemRetry.timer = null;
+        itemRetry.until = 0;
+        if (!inPlayer() || !enabled() || currentUserKey() !== uk) { return; }
+        loadItem(id);
+      }, delay)
+    };
+  }
+
   function loadItem(id) {
-    if (!id || id === state.itemId) { return; }
+    if (!id) { return; }
+    if (itemRetry.id === id && itemRetry.until > Date.now()) { return; }
+    if (itemPendingId === id) { return; }
+    if (id === state.itemId && state.item) { return; }
+    var uk = currentUserKey();
+    if (!uk) { return; }
+    var switched = id !== itemLastId;
+    itemLastId = id;
+    if (switched && itemRetry.id && itemRetry.id !== id) {
+      resetItemRetry();
+    }
+    var gen = ++itemLoadGen;
+    itemPendingId = id;
     state.itemId = id;
     state.item = null;
     state.next = null;
     state.nextFor = null;
     state.countMax = 0;
-    if (buf.started && !buf.itemKey) {
-      /* Playback started before the OSD exposed the item id: keep the
-         current playback's buffering tracking instead of resetting it. */
-      buf.itemKey = id;
-    } else {
-      resetBuffering(true);
+    if (switched) {
+      if (buf.started && !buf.itemKey) {
+        /* Playback started before the OSD exposed the item id: keep the
+           current playback's buffering tracking instead of resetting it. */
+        buf.itemKey = id;
+      } else {
+        resetBuffering(true);
+      }
     }
     hideNextScreen();
+    try { fillOsdInfo(); } catch (e) { /* ignore */ }
+    var req;
     try {
-      A.getItem(id).then(function (item) {
-        if (state.itemId !== id) { return; }
-        state.item = item;
-        fillOsdInfo();
-        loadNext(item);
-      }, function () {});
-    } catch (e) { /* ignore */ }
+      req = A.getItem(id);
+    } catch (e) {
+      req = Promise.reject(e);
+    }
+    Promise.resolve(req).then(function (item) {
+      if (gen !== itemLoadGen || itemPendingId !== id || state.itemId !== id) { return; }
+      if (currentUserKey() !== uk) {
+        itemPendingId = null;
+        if (state.itemId === id) {
+          state.itemId = null;
+          state.item = null;
+          state.next = null;
+          state.nextFor = null;
+          try { fillOsdInfo(); } catch (e) { /* ignore */ }
+        }
+        itemLastId = null;
+        return;
+      }
+      itemPendingId = null;
+      if (itemRetry.id === id) { resetItemRetry(); }
+      state.item = item;
+      fillOsdInfo();
+      loadNext(item);
+    }, function () {
+      if (gen !== itemLoadGen || itemPendingId !== id || state.itemId !== id) { return; }
+      if (currentUserKey() !== uk) {
+        itemPendingId = null;
+        if (state.itemId === id) { state.itemId = null; }
+        state.item = null;
+        itemLastId = null;
+        try { fillOsdInfo(); } catch (e) { /* ignore */ }
+        return;
+      }
+      itemLoadFailed(id, uk);
+    });
   }
 
   function loadNext(item) {
@@ -157,6 +254,7 @@
     if (!page) { return; }
     var box = page.querySelector('.amb-osd-info');
     if (!box) {
+      if (!state.item) { return; }
       box = A.el('div', 'amb-osd-info');
       box.appendChild(A.el('span', 'amb-osd-title'));
       box.appendChild(A.el('span', 'amb-osd-sub'));
@@ -329,11 +427,11 @@
     count.appendChild(countText);
     count.appendChild(countBar);
     var actions = A.el('div', 'amb-next-actions');
-    var play = A.el('button', 'amb-next-btn amb-next-play');
+    var play = A.el('button', 'amb-next-btn amb-next-play focusable');
     play.type = 'button';
     play.appendChild(A.icon('play_arrow'));
     play.appendChild(A.el('span', null, tr('Play', 'plPlayNow')));
-    var cancel = A.el('button', 'amb-next-btn amb-next-cancel', A.t('plNextCancel'));
+    var cancel = A.el('button', 'amb-next-btn amb-next-cancel focusable', A.t('plNextCancel'));
     cancel.type = 'button';
     actions.appendChild(play);
     actions.appendChild(cancel);
@@ -353,15 +451,46 @@
     cancel.addEventListener('click', function () {
       clickNativeUpNext('.btnHide');
     });
+    function focusOverlayButton(btn) {
+      if (!btn) { return; }
+      try { btn.focus({ preventScroll: true }); } catch (e) {
+        try { btn.focus(); } catch (e2) { /* ignore */ }
+      }
+    }
     var keyHandler = function (e) {
-      if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27) {
+      var key = e.key;
+      var code = e.keyCode;
+      var buttons = [play, cancel];
+      if (key === 'Escape' || key === 'Esc' || code === 27 || code === 461 || code === 10009) {
         var dlg = document.querySelector('#videoOsdPage .upNextDialog');
         var hide = dlg && dlg.querySelector('.btnHide');
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
         if (hide) {
-          e.preventDefault();
-          e.stopPropagation();
           try { hide.click(); } catch (err) { /* ignore */ }
         }
+        return;
+      }
+      if (key === 'Tab' || code === 9) {
+        var i = buttons.indexOf(document.activeElement);
+        var next = e.shiftKey
+          ? (i <= 0 ? buttons.length - 1 : i - 1)
+          : (i < 0 || i >= buttons.length - 1 ? 0 : i + 1);
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
+        focusOverlayButton(buttons[next]);
+        return;
+      }
+      if (key === 'ArrowLeft' || key === 'ArrowRight' || code === 37 || code === 39) {
+        var cur = buttons.indexOf(document.activeElement);
+        var delta = (key === 'ArrowLeft' || code === 37) ? -1 : 1;
+        var ni = cur < 0 ? (delta < 0 ? buttons.length - 1 : 0) : (cur + delta + buttons.length) % buttons.length;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
+        focusOverlayButton(buttons[ni]);
       }
     };
     document.addEventListener('keydown', keyHandler, true);
@@ -899,14 +1028,20 @@
     } catch (e2) { return ''; }
   }
 
+  function bufferStorageKey() {
+    var uid = bufferUserId();
+    return BUFFER_LIMIT_KEY + ':' + encodeURIComponent(uid || 'anon');
+  }
+
   function readBufferLimit() {
+    var key = bufferStorageKey();
     try {
-      var raw = window.localStorage.getItem(BUFFER_LIMIT_KEY);
+      var raw = window.localStorage.getItem(key);
       if (!raw) { return null; }
       var rec = JSON.parse(raw);
       if (!rec || typeof rec.bitrate !== 'number' || !(rec.bitrate > 0)) { return null; }
       if (!rec.until || rec.until <= Date.now()) {
-        window.localStorage.removeItem(BUFFER_LIMIT_KEY);
+        window.localStorage.removeItem(key);
         return null;
       }
       return rec;
@@ -923,7 +1058,7 @@
 
   function storeBufferLimit(bitrate) {
     try {
-      window.localStorage.setItem(BUFFER_LIMIT_KEY, JSON.stringify({
+      window.localStorage.setItem(bufferStorageKey(), JSON.stringify({
         userId: bufferUserId(),
         bitrate: bitrate,
         until: Date.now() + BUFFER_LIMIT_TTL
@@ -932,7 +1067,7 @@
   }
 
   function clearBufferLimit() {
-    try { window.localStorage.removeItem(BUFFER_LIMIT_KEY); } catch (e) { /* ignore */ }
+    try { window.localStorage.removeItem(bufferStorageKey()); } catch (e) { /* ignore */ }
   }
 
   function playerToast(message, actionLabel, onAction) {
@@ -1231,6 +1366,10 @@
     hidePause();
     resetBuffering(true);
     unbindVideo();
+    itemLoadGen++;
+    itemPendingId = null;
+    itemLastId = null;
+    resetItemRetry();
     state.pause = null;
     state.video = null;
     state.itemId = null;

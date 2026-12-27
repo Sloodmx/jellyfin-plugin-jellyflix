@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.Jellyflix.Configuration;
@@ -26,8 +25,7 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 public class JellyflixController : ControllerBase
 {
     private const int MaxLogoBytes = 5 * 1024 * 1024;
-    private const string LogoFreshCacheControl = "public, max-age=3600";
-    private const string LogoStaleCacheControl = "public, max-age=300";
+    private const string LogoCacheControl = "no-cache";
     private const string AssetImmutableCacheControl = "public, max-age=31536000, immutable";
     private static readonly TimeSpan LogoFreshFor = TimeSpan.FromHours(6);
     private static readonly TimeSpan LogoFailureBackoff = TimeSpan.FromMinutes(5);
@@ -88,7 +86,7 @@ public class JellyflixController : ControllerBase
         {
             if (snapshot.Bytes.Length > 0 && now - snapshot.FetchedUtc < LogoFreshFor)
             {
-                return ServeLogo(snapshot, fresh: true);
+                return ServeLogo(snapshot);
             }
 
             if (snapshot.Bytes.Length > 0)
@@ -98,7 +96,7 @@ public class JellyflixController : ControllerBase
                     TriggerBackgroundRefresh(url);
                 }
 
-                return ServeLogo(snapshot, fresh: false);
+                return ServeLogo(snapshot);
             }
 
             if (now < snapshot.FailureUntilUtc)
@@ -113,7 +111,7 @@ public class JellyflixController : ControllerBase
             return NotFound();
         }
 
-        return ServeLogo(refreshed, fresh: DateTime.UtcNow - refreshed.FetchedUtc < LogoFreshFor);
+        return ServeLogo(refreshed);
     }
 
     /// <summary>
@@ -208,7 +206,9 @@ public class JellyflixController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         var c = Plugin.Instance?.Configuration;
-        if (c is null || !string.Equals(c.LoginBackground, "PosterWall", StringComparison.Ordinal))
+        if (c is null
+            || !c.Enabled
+            || !string.Equals(c.LoginBackground, "PosterWall", StringComparison.Ordinal))
         {
             return Array.Empty<string>();
         }
@@ -278,32 +278,17 @@ public class JellyflixController : ControllerBase
 
     private static string BuildFallbackTvCss()
     {
-        using var stream = WebAssets.Open("jellyflix.css");
-        if (stream is null)
+        // Fail closed: if the generated tv.css is missing, only serve the
+        // curated CSS-only layer (no script-only selectors from jellyflix.css).
+        using var extra = WebAssets.Open("tv-extra.css");
+        if (extra is null)
         {
             return string.Empty;
         }
 
-        using var reader = new StreamReader(stream);
+        using var reader = new StreamReader(extra);
         var css = reader.ReadToEnd();
-
-        // No script on TV apps: drop the boot curtain (it waits for the script).
-        css = Regex.Replace(css, @"html:not\(\.amb-ready\)[^{]*\{[^}]*\}", string.Empty);
-
-        // Scope to the TV layout (set by the web client itself, no script needed).
-        css = css.Replace("html.jellyflix", "html.layout-tv", StringComparison.Ordinal);
-
-        // TV-app-only layout tweaks for the stock screens (header, rows, details, grids).
-        using (var extra = WebAssets.Open("tv-extra.css"))
-        {
-            if (extra is not null)
-            {
-                using var er = new StreamReader(extra);
-                css += "\n" + er.ReadToEnd();
-            }
-        }
-
-        return "/* Jellyflix " + typeof(JellyflixController).Assembly.GetName().Version + " - CSS-only build for TV apps */\n" + css;
+        return "/* Jellyflix " + typeof(JellyflixController).Assembly.GetName().Version + " - CSS-only fallback for TV apps */\n" + css;
     }
 
     private ActionResult Asset(string name, string contentType)
@@ -319,11 +304,11 @@ public class JellyflixController : ControllerBase
         return File(stream, contentType + "; charset=utf-8");
     }
 
-    private ActionResult ServeLogo(LogoSnapshot snapshot, bool fresh)
+    private ActionResult ServeLogo(LogoSnapshot snapshot)
     {
         var etag = snapshot.ETag;
         Response.Headers.ETag = etag;
-        Response.Headers.CacheControl = fresh ? LogoFreshCacheControl : LogoStaleCacheControl;
+        Response.Headers.CacheControl = LogoCacheControl;
         Response.Headers["X-Content-Type-Options"] = "nosniff";
         Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
         if (IsNotModified(Request.Headers.IfNoneMatch, etag))

@@ -104,6 +104,21 @@ public class IndexInjectionTests
     }
 
     [Theory]
+    [InlineData("br;q=0, *;q=0.5", "gzip")]
+    [InlineData("br;q=0, gzip;q=0, *;q=0.5", "deflate")]
+    [InlineData("br;q=0, gzip;q=0, deflate;q=0, *;q=0.5", null)]
+    [InlineData("*;q=0", null)]
+    [InlineData("br;q=0, gzip;q=0.8", "gzip")]
+    [InlineData("x-gzip", "gzip")]
+    [InlineData("x-gzip;q=0, *;q=0.5", "br")]
+    [InlineData("br;q=0, x-gzip;q=0, *;q=0.5", "deflate")]
+    [InlineData("gzip;q=0, deflate;q=0.5, *;q=0.8", "br")]
+    public void SelectEncoding_RespectsExplicitZeroAndWildcard(string header, string? expected)
+    {
+        Assert.Equal(expected, IndexInjectionMiddleware.SelectEncoding(new StringValues(header)));
+    }
+
+    [Theory]
     [InlineData("gzip")]
     [InlineData("br")]
     [InlineData("deflate")]

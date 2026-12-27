@@ -115,11 +115,20 @@ html.jellyflix .nf-nav {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.06);
   min-width: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   white-space: nowrap;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+html.jellyflix .nf-nav::-webkit-scrollbar {
+  display: none;
 }
 html.jellyflix .nf-nav-link {
   flex: none;
+  scroll-snap-align: start;
   padding: 7px 16px;
   border-radius: 8px;
   border: none;
@@ -296,6 +305,13 @@ html.jellyflix .nf-profile-menu {
 }
 html.jellyflix .nf-profile-menu[hidden] {
   display: none;
+}
+html.jellyflix.nf-menu-open,
+html.jellyflix.nf-menu-open body {
+  overscroll-behavior: none;
+}
+html.jellyflix.nf-menu-open body {
+  overflow: hidden;
 }
 html.jellyflix .nf-menu-user {
   display: flex;
@@ -826,7 +842,7 @@ html.jellyflix .amb-top10 {
 @media (max-width: 1099px) {
   html.jellyflix .amb-top10 { --sf-per: 5; }
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .amb-top10 { --sf-per: 3; }
 }
 @media (max-width: 499px) {
@@ -983,9 +999,13 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
 }
 
 /* ---------- phones ---------- */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix.nf-chrome .MuiAppBar-root > .MuiToolbar-root:first-child {
-    min-height: 56px;
+    box-sizing: border-box;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: calc(4% + env(safe-area-inset-left, 0px));
+    padding-right: calc(4% + env(safe-area-inset-right, 0px));
   }
   html.jellyflix.nf-chrome .MuiAppBar-root .nf-nav,
   html.jellyflix.nf-chrome .MuiAppBar-root .amb-search,
@@ -1012,7 +1032,7 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
   html.jellyflix.nf-chrome.nf-chips-on .nf-chips {
     display: flex;
     gap: 8px;
-    padding: 2px 4% 10px;
+    padding: 2px calc(4% + env(safe-area-inset-right, 0px)) 10px calc(4% + env(safe-area-inset-left, 0px));
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1047,6 +1067,9 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     grid-template-columns: repeat(4, 1fr);
     height: calc(56px + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+    box-sizing: border-box;
     background: #121212;
     border-top: 1px solid #222;
   }
@@ -1088,14 +1111,17 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     right: 0 !important;
     top: auto !important;
     bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-    padding: 16px 0 0;
+    width: auto !important;
+    max-height: calc(100vh - 56px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+    overflow-y: auto;
+    padding: 16px env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     border: 0;
     border-top: 1px solid #333;
     background: #181818;
     font-size: 15px;
     box-shadow: 0 -100vh 0 100vh rgba(0, 0, 0, 0.6);
     border-radius: 0 !important;
-    width: auto !important;
   }
   html.jellyflix .nf-profile-menu.is-sheet .nf-menu-item {
     padding: 12px 16px;
@@ -1134,11 +1160,8 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     padding: 0 14px 14px;
     text-align: center;
   }
-  html.jellyflix .amb-hero-logo {
-    max-width: 70%;
-    max-height: 72px;
-    margin: 0 auto 10px;
-    object-position: center bottom;
+  html.jellyflix .amb-hero-slide .amb-hero-logo {
+    display: none !important;
   }
   html.jellyflix .amb-hero-title,
   html.jellyflix .amb-hero-overview,
@@ -1236,7 +1259,7 @@ html.jellyflix.layout-tv .homePage.amb-with-hero .amb-hero + .amb-top10 {
    ========================================================================= */
 
 /* ---------- hero: badge row, big text title, progress, pill buttons ----- */
-@media (min-width: 800px) {
+@media (min-width: 801px) {
   html.jellyflix .amb-hero-body {
     left: 4%;
     bottom: auto;
@@ -1496,7 +1519,7 @@ html.jellyflix .amb-top10-rank {
   font-weight: 800;
 }
 
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-rows {
     --nf-per: 2.4;
     --nf-gap: 8px;
@@ -1556,7 +1579,7 @@ html.jellyflix .amb-hero-seg span {
 html.jellyflix .amb-hero-seg span.is-on {
   background: #fff;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .amb-hero-nav {
     display: none;
   }
@@ -1603,7 +1626,8 @@ html.jellyflix .amb-hero-side .nf-maturity {
 html.jellyflix .amb-hero-side {
   pointer-events: none;
 }
-html.jellyflix .amb-hero-side .amb-hero-mute {
+html.jellyflix .amb-hero-side .amb-hero-mute,
+html.jellyflix .amb-hero-side .amb-hero-pause {
   pointer-events: auto;
 }
 
@@ -1642,7 +1666,19 @@ html.jellyflix .amb-login-card .emby-input:focus {
 }
 
 /* Phone billboard card: text title (no logo image) pinned to the bottom. */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix .amb-hero-slide .amb-hero-logo {
+    display: none !important;
+  }
+  html.jellyflix .amb-hero-slide .amb-hero-title.amb-sr {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+  }
   html.jellyflix .amb-hero-slide .amb-hero-body {
     position: absolute !important;
     top: auto !important;
@@ -1665,7 +1701,7 @@ html.jellyflix .amb-login-card .emby-input:focus {
 }
 
 /* Phone: Top 10 posters at a readable size, compact card captions. */
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .amb-top10-track {
     gap: 2vw;
   }
@@ -1863,7 +1899,7 @@ html.jellyflix .nf-rows {
 @media (max-width: 1099px) {
   html.jellyflix .nf-rows { --nf-per: 5.3; }
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-rows { --nf-per: 3.3; --nf-gap: 8px; }
 }
 html.jellyflix.layout-tv .nf-rows {
@@ -1894,7 +1930,7 @@ html.jellyflix .nf-card-sub {
 html.jellyflix .nf-card:has(.nf-card-sub) .nf-card-title {
   bottom: 28px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-card-sub {
     left: 6px;
     right: 4px;
@@ -1915,7 +1951,7 @@ html.jellyflix .nf-rows {
 @media (max-width: 1099px) {
   html.jellyflix .nf-rows { --nf-per: 7.3; }
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-rows { --nf-per: 2.8; --nf-gap: 8px; }
 }
 html.jellyflix.layout-tv .nf-rows {
@@ -2000,7 +2036,7 @@ html.jellyflix .nf-brand.is-logo img {
   max-width: 340px;
   object-fit: contain;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-brand.is-logo img {
     height: min(var(--nf-logo-h, 44px), 36px);
     max-width: 60vw;
@@ -2052,20 +2088,24 @@ html.jellyflix .MuiToolbar-root > .nf-back:focus-visible {
 html.jellyflix .nf-back .material-icons {
   font-size: 26px;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .MuiToolbar-root > .nf-back:not([hidden]) {
     margin: 0 4px 0 -8px;
   }
 }
 
 /* Phone profile sheet: full width, flush on the tab bar, dimmed page behind. */
-@media (max-width: 799px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix body .nf-profile-menu.is-sheet {
     left: 0 !important;
     right: 0 !important;
     bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-height: calc(100vh - 56px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+    box-sizing: border-box;
+    overflow-y: auto;
     margin: 0 !important;
-    padding: 18px 0 8px !important;
+    padding: 18px env(safe-area-inset-right, 0px) calc(8px + env(safe-area-inset-bottom, 0px)) env(safe-area-inset-left, 0px) !important;
     border: 0 !important;
     border-radius: 16px 16px 0 0 !important;
     background: #181818 !important;
@@ -2133,7 +2173,7 @@ html.jellyflix .nf-back .material-icons {
 
 /* Sign-in card on desktop: dark glass over the poster wall instead of a
    flat black block, soft edge and depth. Phones keep the plain black page. */
-@media (min-width: 741px) {
+@media (min-width: 801px) and (min-height: 501px), (min-width: 801px) and (pointer: fine) {
   html.jellyflix body .amb-login-card {
     position: relative;
     background: transparent !important;
@@ -2150,8 +2190,8 @@ html.jellyflix .nf-back .material-icons {
     z-index: 0;
     border-radius: inherit;
     background: linear-gradient(180deg, rgba(14, 14, 16, 0.86) 0%, rgba(8, 8, 10, 0.94) 100%);
-    -webkit-backdrop-filter: blur(18px) saturate(1.3);
-    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3) !important;
+    backdrop-filter: blur(18px) saturate(1.3) !important;
     pointer-events: none;
   }
   html.jellyflix body .amb-login-card > :not(.amb-login-brand) {
@@ -2173,7 +2213,7 @@ html.jellyflix .nf-back .material-icons {
    number, "10" included, gets exactly its own width and the poster starts
    right after it with a small tuck. Solid dark fill with a grey outline:
    the gradient text clip rendered broken on some phones. */
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix body .amb-top10-item,
   html.jellyflix body .amb-top10-item:nth-child(10) {
     width: auto !important;
@@ -2209,7 +2249,7 @@ html.jellyflix .nf-back .material-icons {
     margin-right: -0.3em !important;
   }
 }
-@media (min-width: 800px) and (max-width: 1099px) {
+@media (min-width: 801px) and (max-width: 1099px) {
   html.jellyflix body .amb-top10-item:nth-child(10) {
     padding-left: 84px !important;
   }
@@ -2370,7 +2410,7 @@ html.jellyflix body .jellyseerr-details-section .itemsContainer {
    content wrapper, and the outer .page has a fixed height, so bottom padding
    must live on the scrolling content itself (standalone page, Custom Tabs
    container and plugin page). */
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container,
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container-tab,
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-category-container {
@@ -2392,9 +2432,61 @@ html.jellyflix body .nf-ribbon {
   left: 10px !important;
   transform: none !important;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix body .nf-ribbon {
     bottom: 6px !important;
     left: 6px !important;
   }
+}
+
+
+/* ---------- phone landscape: hero and layout tweaks ---------- */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix .amb-hero {
+    aspect-ratio: auto !important;
+    height: min(96vh, 460px) !important;
+    height: min(96svh, 460px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 0 16px !important;
+    border-radius: 0 !important;
+  }
+  html.jellyflix .amb-hero-slide .amb-hero-body {
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+    padding: 0 18px 12px !important;
+  }
+  html.jellyflix .amb-hero-slide .amb-hero-title {
+    font-size: clamp(22px, 5vw, 32px);
+  }
+  html.jellyflix .nf-rows {
+    --nf-per: 4.2;
+  }
+}
+
+/* ---------- CardSize setting: Small / Large home rows ---------- */
+html.jellyflix:not(.layout-tv).amb-size-small .nf-rows {
+  --nf-per: 13;
+  --nf-gap: 10px;
+}
+html.jellyflix:not(.layout-tv).amb-size-large .nf-rows {
+  --nf-per: 8;
+  --nf-gap: 16px;
+}
+@media (max-width: 1399px) {
+  html.jellyflix:not(.layout-tv).amb-size-small .nf-rows { --nf-per: 11; }
+  html.jellyflix:not(.layout-tv).amb-size-large .nf-rows { --nf-per: 7; }
+}
+@media (max-width: 1099px) {
+  html.jellyflix:not(.layout-tv).amb-size-small .nf-rows { --nf-per: 8.5; }
+  html.jellyflix:not(.layout-tv).amb-size-large .nf-rows { --nf-per: 5.5; }
+}
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv).amb-size-small .nf-rows { --nf-per: 3.3; --nf-gap: 8px; }
+  html.jellyflix:not(.layout-tv).amb-size-large .nf-rows { --nf-per: 2.3; --nf-gap: 8px; }
 }

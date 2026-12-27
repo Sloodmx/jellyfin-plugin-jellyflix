@@ -110,7 +110,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 
 ## Compatibility
 
-- **Jellyfin 12.0+** (`targetAbi: 12.0.0.0` in `build.yaml`, compiled against Jellyfin 12.0 and .NET 10). Check `build.yaml` for the exact `targetAbi` of the version you install. The visual suite runs against Jellyfin 12.4, and older Jellyfin 10.11 servers are not supported.
+- **Jellyfin 12.4+** (`targetAbi: 12.4.0.0` in `build.yaml`, compiled against Jellyfin 12.4 packages and .NET 10). Check `build.yaml` for the exact `targetAbi` of the version you install. The visual suite runs against Jellyfin 12.4; older Jellyfin 12.0-12.3 and 10.11 servers are not supported.
 - Restyled: the **web client** served by Jellyfin, in browsers and in the official apps that load it from the server (Jellyfin for Android, Jellyfin for iOS, Jellyfin Media Player, the LG webOS app).
 - Partly restyled: TV apps that ship their own copy of the web client (Samsung Tizen), through Jellyfin's custom CSS (see below).
 - Not affected: fully native apps (Android TV, Google TV, Swiftfin, Roku...) draw their own interface. Jellyflix does not draw a native app UI.
@@ -317,7 +317,7 @@ dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
 # JavaScript checks and tests (npm ci installs the pinned dev tooling)
 npm ci
 node --check src/Jellyfin.Plugin.Jellyflix/Web/jellyflix.js
-node --test
+npm run test:web                 # node --test tests/js/*.test.mjs
 npm run lint
 npm test                         # JS unit tests + manifest tests
 
@@ -332,7 +332,7 @@ npm test
 
 Visual test setup, baseline updates and troubleshooting: [tests/visual/README.md](tests/visual/README.md).
 
-Releases: push a tag `vX.Y.Z.W`. The `Release` workflow builds the ZIP (assembly plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `Inter-LICENSE.txt`), publishes the GitHub release and updates `manifest.json` on the `manifest` branch. Contribution, branch and release rules are in [CONTRIBUTING.md](CONTRIBUTING.md); release notes are in [CHANGELOG.md](CHANGELOG.md).
+Releases: push a tag `vX.Y.Z.W` on a commit reachable from `main`. The `Release` workflow builds the ZIP (assembly plus `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `Inter-LICENSE.txt`), verifies build metadata and manifest immutability, publishes the GitHub release (in the optional approval-gated `release` environment) and updates `manifest.json` on the `manifest` branch. Contribution, branch and release rules are in [CONTRIBUTING.md](CONTRIBUTING.md); release notes are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits and third-party notices
 

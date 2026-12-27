@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -47,8 +48,39 @@ public class TmdbUpcomingServiceTests
         }
     }
 
+    private sealed class AsyncHandler : HttpMessageHandler
+    {
+        private readonly Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> _responder;
+        private int _requestCount;
+
+        public AsyncHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder)
+        {
+            _responder = responder;
+        }
+
+        public int RequestCount => Volatile.Read(ref _requestCount);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref _requestCount);
+            return _responder(request, cancellationToken);
+        }
+    }
+
     private static HttpResponseMessage Json(string body, HttpStatusCode status = HttpStatusCode.OK)
         => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+
+    private static string SeriesJson(string tmdbId, int season)
+        => "{\"id\":" + tmdbId + ",\"status\":\"Returning Series\",\"number_of_seasons\":"
+            + season.ToString(CultureInfo.InvariantCulture)
+            + ",\"next_episode_to_air\":{\"season_number\":" + season.ToString(CultureInfo.InvariantCulture)
+            + "},\"seasons\":[{\"season_number\":" + season.ToString(CultureInfo.InvariantCulture)
+            + ",\"name\":\"Season " + season.ToString(CultureInfo.InvariantCulture)
+            + "\",\"air_date\":\"2027-01-01\"}]}";
+
+    private static string SeasonJson(int season)
+        => "{\"name\":\"Season " + season.ToString(CultureInfo.InvariantCulture)
+            + "\",\"episodes\":[{\"episode_number\":1,\"air_date\":\"2027-01-02\",\"name\":\"One\",\"overview\":\"\"}]}";
 
     [Fact]
     public void CandidateSeasons_PicksFutureTbdNextAndLatestOngoingOnly()
@@ -246,5 +278,260 @@ public class TmdbUpcomingServiceTests
         Assert.Equal(5, second[0].IndexNumber!.Value);
         Assert.True(second[0].IsUpcoming);
         Assert.Equal(4, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task GetAsync_CancelledCallerDoesNotKillSharedFetch()
+    {
+        var tmdbId = "900101";
+        var today = new DateTime(2026, 12, 26);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new AsyncHandler(async (req, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal))
+            {
+                entered.TrySetResult();
+                await release.Task.ConfigureAwait(false);
+                return Json(SeriesJson(tmdbId, 2));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/2", StringComparison.Ordinal))
+            {
+                return Json(SeasonJson(2));
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var factory = new FakeFactory(handler);
+        using var cancelledCts = new CancellationTokenSource();
+
+        var cancelledCall = TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", cancelledCts.Token, today);
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var sharedCall = TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+
+        cancelledCts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledCall);
+        release.TrySetResult();
+
+        var items = await sharedCall.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(items);
+        Assert.Equal(1, items[0].IndexNumber);
+        Assert.Equal(2, handler.RequestCount);
+
+        var cached = await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+        Assert.Single(cached);
+        Assert.Equal(2, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task GetAsync_DifferentSeriesFetchConcurrently()
+    {
+        var firstId = "900102";
+        var secondId = "900103";
+        var today = new DateTime(2026, 12, 26);
+        var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new AsyncHandler(async (req, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + firstId, StringComparison.Ordinal))
+            {
+                firstEntered.TrySetResult();
+                await releaseFirst.Task.ConfigureAwait(false);
+                return Json(SeriesJson(firstId, 1));
+            }
+
+            if (path.EndsWith("/tv/" + secondId, StringComparison.Ordinal))
+            {
+                return Json(SeriesJson(secondId, 1));
+            }
+
+            if (path.EndsWith("/tv/" + firstId + "/season/1", StringComparison.Ordinal))
+            {
+                return Json(SeasonJson(1));
+            }
+
+            if (path.EndsWith("/tv/" + secondId + "/season/1", StringComparison.Ordinal))
+            {
+                return Json(SeasonJson(1));
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var factory = new FakeFactory(handler);
+
+        var firstCall = TmdbUpcomingService.GetAsync(factory, Key, firstId, "en-US", CancellationToken.None, today);
+        await firstEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var secondCall = TmdbUpcomingService.GetAsync(factory, Key, secondId, "en-US", CancellationToken.None, today);
+
+        var secondItems = await secondCall.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(secondItems);
+        Assert.False(firstCall.IsCompleted);
+
+        releaseFirst.TrySetResult();
+        var firstItems = await firstCall.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Single(firstItems);
+    }
+
+    [Fact]
+    public async Task GetAsync_PartialSeasonFailureUsesShortFailureTtl()
+    {
+        var tmdbId = "900104";
+        var today = new DateTime(2026, 12, 26);
+        var handler = new AsyncHandler((req, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(
+                    "{\"id\":900104,\"status\":\"Returning Series\",\"number_of_seasons\":2,"
+                    + "\"next_episode_to_air\":{\"season_number\":1},"
+                    + "\"seasons\":[{\"season_number\":1,\"name\":\"Season 1\",\"air_date\":\"2027-01-01\"},"
+                    + "{\"season_number\":2,\"name\":\"Season 2\",\"air_date\":\"2027-02-01\"}]}"));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/1", StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(SeasonJson(1)));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/2", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+        var factory = new FakeFactory(handler);
+
+        var items = await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+
+        Assert.Single(items);
+        Assert.Equal(1, items[0].ParentIndexNumber);
+        Assert.Equal(1, items[0].IndexNumber);
+        Assert.Equal(3, handler.RequestCount);
+
+        var cacheKey = TmdbUpcomingService.BuildCacheKey(tmdbId, "en-US", today, Key, null);
+        var expiresAt = TmdbUpcomingService.GetCacheExpiresAtUtcForTests(cacheKey);
+        Assert.NotNull(expiresAt);
+        var remaining = expiresAt!.Value - DateTime.UtcNow;
+        Assert.True(remaining > TimeSpan.Zero);
+        Assert.True(remaining <= TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(5));
+
+        var cached = await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+        Assert.Single(cached);
+        Assert.Equal(3, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task GetAsync_PartialSeasonIOExceptionIsReturnedAsPartial()
+    {
+        var tmdbId = "900105";
+        var today = new DateTime(2026, 12, 26);
+        var handler = new AsyncHandler((req, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(
+                    "{\"id\":900105,\"status\":\"Returning Series\",\"number_of_seasons\":2,"
+                    + "\"next_episode_to_air\":{\"season_number\":1},"
+                    + "\"seasons\":[{\"season_number\":1,\"name\":\"Season 1\",\"air_date\":\"2027-01-01\"},"
+                    + "{\"season_number\":2,\"name\":\"Season 2\",\"air_date\":\"2027-02-01\"}]}"));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/1", StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(SeasonJson(1)));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/2", StringComparison.Ordinal))
+            {
+                return Task.FromException<HttpResponseMessage>(new IOException("network down"));
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+        var factory = new FakeFactory(handler);
+
+        var items = await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+        Assert.Single(items);
+
+        var cacheKey = TmdbUpcomingService.BuildCacheKey(tmdbId, "en-US", today, Key, null);
+        var expiresAt = TmdbUpcomingService.GetCacheExpiresAtUtcForTests(cacheKey);
+        Assert.NotNull(expiresAt);
+        Assert.True(expiresAt!.Value - DateTime.UtcNow <= TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
+    public async Task GetAsync_CatchesIOExceptionFromSeriesRequestAndBacksOff()
+    {
+        var tmdbId = "900106";
+        var today = new DateTime(2026, 12, 26);
+        var handler = new AsyncHandler((_, _) => Task.FromException<HttpResponseMessage>(new IOException("network down")));
+        var factory = new FakeFactory(handler);
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(
+            () => TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today));
+        Assert.True(ex is IOException or HttpRequestException, ex.GetType().Name);
+        var after = await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today);
+
+        Assert.Empty(after);
+        Assert.Equal(1, handler.RequestCount);
+    }
+
+    [Fact]
+    public void BuildCacheKey_IncludesDayAndKeyFingerprintWithoutLeakingKey()
+    {
+        var day = new DateTime(2026, 12, 26);
+        const string otherKey = "fedcba9876543210fedcba9876543210";
+        var baseline = TmdbUpcomingService.BuildCacheKey("42", "en-US", day, Key, null);
+
+        Assert.Equal(baseline, TmdbUpcomingService.BuildCacheKey("42", "en-US", day, Key, null));
+        Assert.NotEqual(baseline, TmdbUpcomingService.BuildCacheKey("42", "en-US", day.AddDays(1), Key, null));
+        Assert.NotEqual(baseline, TmdbUpcomingService.BuildCacheKey("42", "en-US", day, otherKey, null));
+        Assert.NotEqual(baseline, TmdbUpcomingService.BuildCacheKey("42", "fr-FR", day, Key, null));
+        Assert.NotEqual(
+            baseline,
+            TmdbUpcomingService.BuildCacheKey("42", "en-US", day, Key, new Dictionary<int, HashSet<int>> { [1] = new() { 1 } }));
+
+        Assert.Contains("2026-12-26", baseline, StringComparison.Ordinal);
+        Assert.DoesNotContain(Key, baseline, StringComparison.Ordinal);
+        Assert.DoesNotContain(otherKey, TmdbUpcomingService.BuildCacheKey("42", "en-US", day, otherKey, null), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetAsync_CacheIsSeparatedByTodayAndApiKey()
+    {
+        var tmdbId = "900107";
+        const string otherKey = "fedcba9876543210fedcba9876543210";
+        var day = new DateTime(2026, 12, 26);
+        var handler = new AsyncHandler((req, _) =>
+        {
+            var path = req.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(SeriesJson(tmdbId, 1)));
+            }
+
+            if (path.EndsWith("/tv/" + tmdbId + "/season/1", StringComparison.Ordinal))
+            {
+                return Task.FromResult(Json(SeasonJson(1)));
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+        var factory = new FakeFactory(handler);
+
+        Assert.Single(await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, day));
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Single(await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, day));
+        Assert.Equal(2, handler.RequestCount);
+        Assert.Single(await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, day.AddDays(1)));
+        Assert.Equal(4, handler.RequestCount);
+        Assert.Single(await TmdbUpcomingService.GetAsync(factory, otherKey, tmdbId, "en-US", CancellationToken.None, day));
+        Assert.Equal(6, handler.RequestCount);
     }
 }

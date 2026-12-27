@@ -318,7 +318,7 @@ html.jellyflix.layout-tv .nf-cal-panel .nf-cal-btn.nf-cal-retry:focus {
   html.jellyflix .nf-cal-filters { margin-left: 0; }
   html.jellyflix .nf-cal-library { max-width: 100%; }
 }
-@media (max-width: 700px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-cal { font-size: 15px; }
   html.jellyflix .nf-cal-toolbar {
     gap: 0.45em 0.45em;
@@ -330,8 +330,9 @@ html.jellyflix.layout-tv .nf-cal-panel .nf-cal-btn.nf-cal-retry:focus {
     font-size: 0.95em;
   }
   html.jellyflix .nf-cal-nav { flex: 1 1 100%; }
-  html.jellyflix .nf-cal-btn { min-width: 2.75em; min-height: 2.75em; }
-  html.jellyflix .nf-cal-chip { min-height: 2.65em; }
+  html.jellyflix .nf-cal-btn { min-width: 44px; min-height: 44px; }
+  html.jellyflix .nf-cal-chip { min-height: 44px; }
+  html.jellyflix .nf-cal-library { min-height: 44px; }
   html.jellyflix .nf-cal-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5em;

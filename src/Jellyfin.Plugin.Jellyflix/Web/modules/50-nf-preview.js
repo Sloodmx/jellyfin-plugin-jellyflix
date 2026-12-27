@@ -8,13 +8,13 @@
   A.hoverOwner = 'nf-preview';
 
   A.addStrings({
-    en: { nfpMenu: 'Options', nfpMore: 'More info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} of {1}', nfpPlay: 'Play', nfpResume: 'Resume',
+    en: { nfpMenu: 'Options', nfpMenuUnavailable: 'Options menu is unavailable', nfpMore: 'More info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} of {1}', nfpPlay: 'Play', nfpResume: 'Resume',
       nfpConfirmOn: 'Mark the whole series/season as watched?', nfpConfirmOff: 'Mark the whole series/season as unwatched?' },
-    fr: { nfpMenu: 'Options', nfpMore: 'Plus d\u2019infos', nfpEp: 'S{0}:\u00c9{1}', nfpOf: '{0} sur {1}', nfpPlay: 'Lecture', nfpResume: 'Reprendre',
+    fr: { nfpMenu: 'Options', nfpMenuUnavailable: 'Le menu des options n\u2019est pas disponible', nfpMore: 'Plus d\u2019infos', nfpEp: 'S{0}:\u00c9{1}', nfpOf: '{0} sur {1}', nfpPlay: 'Lecture', nfpResume: 'Reprendre',
       nfpConfirmOn: 'Marquer toute la s\u00e9rie/la saison comme vue ?', nfpConfirmOff: 'Marquer toute la s\u00e9rie/la saison comme non vue ?' },
-    de: { nfpMenu: 'Optionen', nfpMore: 'Mehr Infos', nfpEp: 'S{0}:F{1}', nfpOf: '{0} von {1}', nfpPlay: 'Abspielen', nfpResume: 'Fortsetzen',
+    de: { nfpMenu: 'Optionen', nfpMenuUnavailable: 'Das Optionsmen\u00fc ist nicht verf\u00fcgbar', nfpMore: 'Mehr Infos', nfpEp: 'S{0}:F{1}', nfpOf: '{0} von {1}', nfpPlay: 'Abspielen', nfpResume: 'Fortsetzen',
       nfpConfirmOn: 'Ganze Serie/Staffel als gesehen markieren?', nfpConfirmOff: 'Ganze Serie/Staffel als ungesehen markieren?' },
-    es: { nfpMenu: 'Opciones', nfpMore: 'M\u00e1s info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} de {1}', nfpPlay: 'Reproducir', nfpResume: 'Reanudar',
+    es: { nfpMenu: 'Opciones', nfpMenuUnavailable: 'El men\u00fa de opciones no est\u00e1 disponible', nfpMore: 'M\u00e1s info', nfpEp: 'S{0}:E{1}', nfpOf: '{0} de {1}', nfpPlay: 'Reproducir', nfpResume: 'Reanudar',
       nfpConfirmOn: '\u00bfMarcar toda la serie/temporada como vista?', nfpConfirmOff: '\u00bfMarcar toda la serie/temporada como no vista?' }
   });
 
@@ -48,7 +48,7 @@
   var OPEN_DELAY = 400;
   var OPEN_DELAY_CARD = 220;
   var PREFETCH_DELAY = 800;
-  var st = { node: null, card: null, id: null, enter: null, leave: null, prefetchTimer: null, focusBefore: null, seq: 0, proxy: null };
+  var st = { node: null, card: null, id: null, enter: null, leave: null, prefetchTimer: null, focusBefore: null, seq: 0, proxy: null, keyboard: false };
   var routeTimers = [];
 
   function later(fn, ms) {
@@ -87,20 +87,73 @@
     return t && t.closest ? t.closest('.card[data-id], .amb-top10-item[data-id]') : null;
   }
 
+  function modalBlocked(el) {
+    if (el && el.closest && el.closest('.MuiDialog-root, [role="dialog"]:not(.amb-nfp), .MuiModal-root, .dialog.opened, .MuiMenu-root, .MuiMenu-paper, .actionSheet')) {
+      return true;
+    }
+    return !!document.querySelector('.MuiDialog-root, .MuiModal-root, .dialogContainer .dialog.opened');
+  }
+
+  function canPreview(card, target) {
+    if (!card || modalBlocked(card)) { return false; }
+    if (target && target.closest && target.closest('.nf-card-remove')) { return false; }
+    if (card.closest('.amb-nfp, .amb-nf-more, .detailImageContainer, .dialog, .amb-login-card, .itemDetailPage .personCard')) { return false; }
+    var type = card.getAttribute('data-type');
+    return !(type && !TYPES[type]);
+  }
+
   function onOver(e) {
     if (!enabled()) { return; }
     var card = cardOf(e.target);
-    if (!card || (card === st.card && card.isConnected)) { return; }
-    if (e.target.closest && e.target.closest('.nf-card-remove')) { return; }
-    if (card.closest('.amb-nfp, .amb-nf-more, .detailImageContainer, .dialog, .amb-login-card, .itemDetailPage .personCard')) { return; }
-    var type = card.getAttribute('data-type');
-    if (type && !TYPES[type]) { return; }
+    if (!card || !canPreview(card, e.target) || (card === st.card && card.isConnected)) { return; }
     clearTimeout(st.enter);
     clearTimeout(st.leave);
     st.card = card;
+    st.keyboard = false;
     var quick = st.node && st.node.classList.contains('is-open');
-    if (quick) { close(); st.card = card; }
-    st.enter = setTimeout(function () { st.enter = null; open(card); }, quick ? 120 : (card.classList.contains('amb-top10-item') ? OPEN_DELAY : OPEN_DELAY_CARD));
+    if (quick) { close(); st.card = card; st.keyboard = false; }
+    st.enter = setTimeout(function () {
+      st.enter = null;
+      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card)) { return; }
+      open(card, false);
+    }, quick ? 120 : (card.classList.contains('amb-top10-item') ? OPEN_DELAY : OPEN_DELAY_CARD));
+  }
+
+  function onFocusIn(e) {
+    if (!enabled()) { return; }
+    var n = st.node;
+    var openNode = !!(n && n.classList.contains('is-open'));
+    if (openNode && n.contains(e.target)) {
+      clearTimeout(st.leave);
+      return;
+    }
+    var card = cardOf(e.target);
+    if (!card) {
+      if (st.enter && st.keyboard) {
+        clearTimeout(st.enter);
+        st.enter = null;
+      }
+      if (openNode && e.target !== document.body && !(st.card && st.card.contains(e.target))) {
+        scheduleClose();
+      }
+      return;
+    }
+    if (!canPreview(card, e.target)) { return; }
+    if (card === st.card && card.isConnected) {
+      if (openNode || st.enter) { return; }
+    }
+    clearTimeout(st.enter);
+    clearTimeout(st.leave);
+    if (openNode) { close(); }
+    st.card = card;
+    st.keyboard = true;
+    var delay = openNode ? 120 : OPEN_DELAY_CARD;
+    st.enter = setTimeout(function () {
+      st.enter = null;
+      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card)) { return; }
+      if (!card.contains(document.activeElement)) { return; }
+      open(card, true);
+    }, delay);
   }
 
   function scheduleClose() {
@@ -112,6 +165,7 @@
     if (!st.card) { return; }
     var to = e.relatedTarget;
     if (to && (st.card.contains(to) || (st.node && st.node.contains(to)))) { return; }
+    if (st.keyboard && st.node && st.node.classList.contains('is-open') && st.node.contains(document.activeElement)) { return; }
     clearTimeout(st.enter);
     scheduleClose();
   }
@@ -160,6 +214,7 @@
     st.card = null;
     st.id = null;
     st.focusBefore = null;
+    st.keyboard = false;
     if (focusInside) { restoreFocus(card, prev); }
   }
 
@@ -167,14 +222,31 @@
     if (st.node) { return st.node; }
     var n = A.el('div', 'amb-nfp');
     n.setAttribute('role', 'dialog');
+    n.setAttribute('aria-modal', 'true');
     n.setAttribute('aria-hidden', 'true');
     n.setAttribute('inert', '');
     try { n.inert = true; } catch (e) { /* old browser */ }
     n.addEventListener('mouseleave', function (e) {
       if (st.card && e.relatedTarget && st.card.contains(e.relatedTarget)) { return; }
+      if (n.contains(document.activeElement)) { return; }
       scheduleClose();
     });
     n.addEventListener('mouseenter', function () { clearTimeout(st.leave); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') { return; }
+      var items = Array.prototype.filter.call(n.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'), function (el) {
+        return !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0;
+      });
+      if (!items.length) { e.preventDefault(); return; }
+      var first = items[0];
+      var last = items[items.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !n.contains(active)) { e.preventDefault(); last.focus(); }
+      } else if (active === last || !n.contains(active)) {
+        e.preventDefault(); first.focus();
+      }
+    });
     document.body.appendChild(n);
     st.node = n;
     return n;
@@ -256,22 +328,64 @@
      containers, whose click handler opens the menu for that id. The sheet
      is then moved next to our button (it opens at 0,0 since its anchor is
      hidden). */
+  function menuUnavailable() {
+    var fallback = 'Options menu is unavailable';
+    var msg = tr('nfpMenuUnavailable', typeof A.t === 'function' ? A.t('nfpMenuUnavailable') : fallback);
+    if (typeof A.toast === 'function') {
+      try { A.toast(msg || fallback); return; } catch (e) { /* silent */ }
+    }
+  }
+
+  function visibleMenuSheet() {
+    var list = document.querySelectorAll('.actionSheet.opened, .MuiMenu-paper, .MuiMenu-root [role="menu"], .MuiPopover-root [role="menu"], [role="menu"]:not(.amb-nf-track-menu):not(.amb-eps-menu)');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.getClientRects().length && window.getComputedStyle(el).visibility !== 'hidden') { return el; }
+    }
+    return null;
+  }
+
+  function positionSheet(sheet, r) {
+    var w = sheet.offsetWidth || 220;
+    var h = sheet.offsetHeight || 0;
+    var left = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
+    var top = r.bottom + 6;
+    if (h && top + h > window.innerHeight - 10) { top = Math.max(10, r.top - h - 6); }
+    var isMui = sheet.classList.contains('MuiMenu-paper') || sheet.getAttribute('role') === 'menu' || !!sheet.closest('.MuiMenu-root, .MuiPopover-root');
+    if (isMui) {
+      var popper = sheet.closest('[data-popper-placement], .MuiPopper-root');
+      if (popper) {
+        popper.style.position = 'fixed';
+        popper.style.transform = 'none';
+        popper.style.top = top + 'px';
+        popper.style.left = left + 'px';
+      }
+      sheet.style.position = 'fixed';
+      sheet.style.transform = 'none';
+      sheet.style.left = left + 'px';
+      sheet.style.top = top + 'px';
+      sheet.style.margin = '0';
+      if (h && top + h > window.innerHeight - 10) {
+        sheet.style.maxHeight = Math.max(120, window.innerHeight - top - 10) + 'px';
+        sheet.style.overflowY = 'auto';
+      }
+    } else {
+      sheet.style.left = left + 'px';
+      sheet.style.top = top + 'px';
+    }
+  }
+
   function placeSheet(anchor) {
-    var r = anchor.getBoundingClientRect();
     var tries = 0;
     (function look() {
       if (!anchor.isConnected) { return; }
-      var sheet = document.querySelector('.actionSheet.opened');
+      var sheet = visibleMenuSheet();
       if (!sheet) {
-        if (++tries < 40) { later(look, 50); }
+        if (++tries < 40) { later(look, 50); return; }
+        menuUnavailable();
         return;
       }
-      var w = sheet.offsetWidth, h = sheet.offsetHeight;
-      var left = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
-      var top = r.bottom + 6;
-      if (top + h > window.innerHeight - 10) { top = Math.max(10, r.top - h - 6); }
-      sheet.style.left = left + 'px';
-      sheet.style.top = top + 'px';
+      positionSheet(sheet, anchor.getBoundingClientRect());
     })();
   }
 
@@ -288,7 +402,7 @@
       return typeof c.enableMultiSelect === 'function';
     })[0];
     if (!box) {
-      location.hash = A.detailsHref({ Id: id, ServerId: A.api().serverId() });
+      menuUnavailable();
       return;
     }
     var proxy = A.el('div', 'card amb-menu-proxy');
@@ -344,13 +458,14 @@
     }, PREFETCH_DELAY);
   }
 
-  function open(card) {
+  function open(card, fromKeyboard) {
     var id = card.getAttribute('data-id');
     if (!A.api() || !id || !card.isConnected) { return; }
     st.seq = (st.seq || 0) + 1;
     var seq = st.seq;
     st.id = id;
     st.card = card;
+    st.keyboard = !!fromKeyboard;
     st.focusBefore = document.activeElement && document.activeElement !== document.body && (!st.node || !st.node.contains(document.activeElement))
       ? document.activeElement
       : null;
@@ -545,6 +660,12 @@
       n.removeAttribute('aria-hidden');
       n.classList.add('is-open');
       schedulePrefetch(item, seq, card);
+      if (fromKeyboard) {
+        var first = n.querySelector('.amb-nfp-actions button:not([disabled]), .amb-nfp-actions a[href], button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+        if (first) {
+          try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) { /* silent */ } }
+        }
+      }
     }).catch(function () { /* no preview */ });
   }
 
@@ -605,6 +726,16 @@
     });
   }, { passive: true, capture: true });
   document.addEventListener('mouseout', onOut, true);
+  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) { return; }
+    var n = st.node;
+    if (!n || !n.classList.contains('is-open')) { return; }
+    if (!n.contains(document.activeElement) && st.keyboard && st.card && !st.card.contains(document.activeElement)) { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  }, true);
   window.addEventListener('scroll', function () { close(); }, true);
   window.addEventListener('blur', function () { close(); });
 

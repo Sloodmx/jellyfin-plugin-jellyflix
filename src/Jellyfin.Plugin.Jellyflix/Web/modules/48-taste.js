@@ -54,6 +54,21 @@
   var MAX_CONCURRENT = 3;
   var gridSeq = 0;
 
+  function userKey() {
+    try {
+      if (typeof A.userKey === 'function') {
+        var k = A.userKey();
+        if (k) { return String(k); }
+      }
+    } catch (e) { /* fall back below */ }
+    var c = A.api();
+    if (!c) { return ''; }
+    var sid = '', uid = '';
+    try { sid = typeof c.serverId === 'function' ? (c.serverId() || '') : (c.serverId || ''); } catch (e2) { sid = ''; }
+    try { uid = typeof c.getCurrentUserId === 'function' ? (c.getCurrentUserId() || '') : ''; } catch (e3) { uid = ''; }
+    return sid + ':' + uid;
+  }
+
   function notify(message, opts) {
     if (typeof A.nfToast === 'function') {
       try { return A.nfToast(message, opts); } catch (e) { /* ignore */ }
@@ -87,24 +102,45 @@
     return typeof A.translate === 'function' ? A.translate('typeFilm', 'Film') : A.t('typeFilm');
   }
 
-  function likeOne(item) {
+  function likeOne(item, expectedUk) {
+    var uk = expectedUk || userKey();
+    if (!uk || (expectedUk && userKey() !== expectedUk)) {
+      return Promise.reject(new Error('user changed'));
+    }
     if (isLiked(item)) { return Promise.resolve(true); }
     if (typeof A.setLike === 'function') {
+      if (!A.api() || userKey() !== uk) {
+        return Promise.reject(new Error('user changed'));
+      }
       try {
-        return Promise.resolve(A.setLike(item, true));
+        return Promise.resolve(A.setLike(item, true)).then(function (res) {
+          if (userKey() !== uk) { throw new Error('user changed'); }
+          return res;
+        });
       } catch (e) {
         return Promise.reject(e);
       }
     }
     var c = A.api();
-    if (!c || !item || !item.Id || typeof c.ajax !== 'function' || typeof c.getUrl !== 'function') {
+    if (!c || !item || !item.Id || typeof c.ajax !== 'function' || typeof c.getUrl !== 'function' || userKey() !== uk) {
       return Promise.reject(new Error('no api'));
     }
-    var q = { userId: c.getCurrentUserId(), likes: true };
-    return Promise.resolve(c.ajax({
-      type: 'POST',
-      url: c.getUrl('UserItems/' + item.Id + '/Rating', q)
-    })).then(function () {
+    var uid = typeof c.getCurrentUserId === 'function' ? c.getCurrentUserId() : '';
+    if (!uid) {
+      return Promise.reject(new Error('no api'));
+    }
+    var q = { userId: uid, likes: true };
+    var req;
+    try {
+      req = c.ajax({
+        type: 'POST',
+        url: c.getUrl('UserItems/' + item.Id + '/Rating', q)
+      });
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    return Promise.resolve(req).then(function () {
+      if (userKey() !== uk || !A.api()) { throw new Error('user changed'); }
       if (!item.UserData) { item.UserData = {}; }
       item.UserData.Likes = true;
       if (typeof A.forgetItem === 'function') { A.forgetItem(item.Id); }
@@ -113,33 +149,55 @@
   }
 
   /* Bounded concurrency: at most `max` promises in flight at once, keeping
-     results in the original order. Never rejects; each slot is { ok, error }. */
-  function runPool(list, worker, max) {
+     results in the original order. Never rejects; each slot is { ok, error }.
+     shouldStop aborts pending launches (panel closed or account switched). */
+  function runPool(list, worker, max, shouldStop) {
     return new Promise(function (resolve) {
       var results = new Array(list.length);
       var next = 0;
       var active = 0;
       var done = 0;
-      if (!list.length) {
+      var settled = false;
+      function finish() {
+        if (settled) { return; }
+        settled = true;
         resolve(results);
+      }
+      function stops() {
+        return !!(shouldStop && shouldStop());
+      }
+      if (!list.length) {
+        finish();
         return;
       }
       function launch() {
+        if (settled) { return; }
+        if (stops()) {
+          finish();
+          return;
+        }
         while (active < max && next < list.length) {
           (function (i) {
             active++;
             next++;
             Promise.resolve().then(function () {
+              if (stops()) {
+                results[i] = { ok: false, error: new Error('stopped'), stopped: true };
+                return;
+              }
               return worker(list[i], i);
-            }).then(function () {
-              results[i] = { ok: true };
+            }).then(function (val) {
+              if (!results[i]) { results[i] = { ok: true, value: val }; }
             }, function (err) {
               results[i] = { ok: false, error: err };
             }).then(function () {
               active--;
               done++;
-              if (done === list.length) {
-                resolve(results);
+              if (settled) { return; }
+              if (stops()) {
+                finish();
+              } else if (done === list.length) {
+                finish();
               } else {
                 launch();
               }
@@ -152,7 +210,7 @@
   }
 
   function openTaste() {
-    var state = { closed: false, gen: 0, handle: null };
+    var state = { closed: false, gen: 0, handle: null, uk: userKey() };
     state.handle = A.panel({
       cls: 'nf-taste-panel',
       title: A.t('tsTitle'),
@@ -265,7 +323,8 @@
     }
 
     function toggleCard(item, card) {
-      if (saving || state.closed) { return; }
+      if (saving || state.closed || !node.isConnected) { return; }
+      if (state.uk && userKey() !== state.uk) { return; }
       if (picked.has(item)) {
         picked.delete(item);
       } else {
@@ -364,6 +423,8 @@
 
     function load() {
       if (state.closed || !node.isConnected || saving) { return; }
+      var loadUk = userKey();
+      if (!loadUk || (state.uk && loadUk !== state.uk)) { return; }
       state.gen++;
       var gen = state.gen;
       all = [];
@@ -400,11 +461,11 @@
         req = Promise.reject(e);
       }
       Promise.resolve(req).then(function (res) {
-        if (state.closed || gen !== state.gen || !node.isConnected) { return; }
+        if (state.closed || gen !== state.gen || !node.isConnected || userKey() !== loadUk) { return; }
         var raw = Array.isArray(res) ? res : ((res && Array.isArray(res.Items)) ? res.Items : []);
         raw = raw.filter(function (it) { return !!(it && it.Id); });
         var filtered = raw.filter(function (it) { return !isDisliked(it) && !isLiked(it); });
-        all = filtered.length >= BATCH ? filtered : raw;
+        all = filtered;
         if (!all.length) {
           setView('empty');
           paintCount();
@@ -414,7 +475,7 @@
         appendBatch(false);
         paintCount();
       }, function () {
-        if (state.closed || gen !== state.gen || !node.isConnected) { return; }
+        if (state.closed || gen !== state.gen || !node.isConnected || userKey() !== loadUk) { return; }
         setView('error');
         paintCount();
       });
@@ -422,6 +483,8 @@
 
     function startSave() {
       if (saving || state.closed || picked.size < MIN_PICK) { return; }
+      var uk = userKey();
+      if (!uk || !A.api() || (state.uk && uk !== state.uk)) { return; }
       var chosen = [];
       picked.forEach(function (it) { chosen.push(it); });
       if (!chosen.length) { return; }
@@ -432,21 +495,22 @@
       syncBusy();
 
       runPool(chosen, function (item) {
-        return likeOne(item);
-      }, MAX_CONCURRENT).then(function (results) {
+        return likeOne(item, uk);
+      }, MAX_CONCURRENT, function () {
+        return state.closed || !node.isConnected || userKey() !== uk;
+      }).then(function (results) {
+        saving = false;
+        if (state.closed || !node.isConnected || userKey() !== uk) { return; }
         var failed = [];
         results.forEach(function (r, i) {
           if (!r || !r.ok) { failed.push(chosen[i]); }
         });
         if (failed.length) {
-          saving = false;
           syncBusy();
-          if (!state.closed && node.isConnected) {
-            status.textContent = A.t('tsFail');
-            status.hidden = false;
-            status.classList.add('is-error');
-            try { if (!save.disabled) { save.focus({ preventScroll: true }); } } catch (e) { /* ignore */ }
-          }
+          status.textContent = A.t('tsFail');
+          status.hidden = false;
+          status.classList.add('is-error');
+          try { if (!save.disabled) { save.focus({ preventScroll: true }); } } catch (e) { /* ignore */ }
           notify(A.t('tsFail'), { error: true });
           if (typeof A.schedule === 'function') { A.schedule(); }
           return;

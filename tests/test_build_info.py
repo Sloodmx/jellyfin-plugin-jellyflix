@@ -119,6 +119,43 @@ class BuildInfoTests(unittest.TestCase):
                 built_at="2026-12-27 00:00:00",
             )
 
+    def test_zip_name_must_match_channel_version_and_file_basename(self):
+        # latest requires jellyflix_<version>.zip and dev requires jellyflix-dev.zip.
+        with self.assertRaises(bi.BuildInfoError):
+            bi.build_info("latest", "1.3.2.6", "abcdef1", self.dll, self.zip, "jellyflix-dev.zip")
+        with self.assertRaises(bi.BuildInfoError):
+            bi.build_info("latest", "1.3.2.6", "abcdef1", self.dll, self.zip, "jellyflix_1.3.2.5.zip")
+        latest_zip = self.root / "jellyflix_1.3.2.6.zip"
+        latest_zip.write_bytes(self.zip.read_bytes())
+        with self.assertRaises(bi.BuildInfoError):
+            bi.build_info("latest", "1.3.2.6", "abcdef1", self.dll, latest_zip, "jellyflix_1.3.2.5.zip")
+        # The zip file basename must match the declared zipName.
+        wrong_basename = self.root / "renamed.zip"
+        wrong_basename.write_bytes(self.zip.read_bytes())
+        with self.assertRaises(bi.BuildInfoError):
+            bi.build_info("dev", "1.3.2.6", "abcdef1", self.dll, wrong_basename, "jellyflix-dev.zip")
+
+    def test_trailing_newlines_are_rejected(self):
+        cases = [
+            ("version", "1.3.2.6\n"),
+            ("commit", "abcdef1\n"),
+            ("zip_name", "jellyflix-dev.zip\n"),
+            ("built_at", "2026-12-27T00:00:00Z\n"),
+        ]
+        for field, bad in cases:
+            kwargs = {
+                "channel": "dev",
+                "version": "1.3.2.6",
+                "commit": "abcdef1",
+                "dll_path": self.dll,
+                "zip_path": self.zip,
+                "zip_name": "jellyflix-dev.zip",
+                "built_at": "2026-12-27T00:00:00Z",
+            }
+            kwargs[field] = bad
+            with self.assertRaises(bi.BuildInfoError, msg=field):
+                bi.build_info(**kwargs)
+
     def test_cli_errors_return_nonzero_and_no_output(self):
         result = self._run("--channel", "bogus")
         self.assertNotEqual(result.returncode, 0)
@@ -128,11 +165,15 @@ class BuildInfoTests(unittest.TestCase):
         self.assertIn("version", result.stderr)
 
     def test_cli_writes_compact_valid_utf8_json(self):
-        result = self._run("--channel", "latest", "--zip-name", "jellyflix-dev.zip")
+        latest_zip = self.root / "jellyflix_1.3.2.6.zip"
+        latest_zip.write_bytes(self.zip.read_bytes())
+        result = self._run(
+            "--channel", "latest", "--zip", str(latest_zip), "--zip-name", "jellyflix_1.3.2.6.zip"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         raw = self.output.read_text(encoding="utf-8")
         self.assertTrue(raw.endswith("\n"))
-        self.assertEqual(json.loads(raw)["zipSha256"], hashlib.sha256(self.zip.read_bytes()).hexdigest())
+        self.assertEqual(json.loads(raw)["zipSha256"], hashlib.sha256(latest_zip.read_bytes()).hexdigest())
         self.assertEqual([p.name for p in self.output.parent.iterdir()], ["build-info.json"])
 
 

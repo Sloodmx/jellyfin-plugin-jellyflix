@@ -641,7 +641,18 @@
       });
       menu.appendChild(o);
     });
+    function isCloseKey(e) {
+      return e.key === 'Escape' || e.key === 'Esc' || e.key === 'Backspace'
+        || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 461 || e.keyCode === 10009;
+    }
     btn.addEventListener('keydown', function (e) {
+      if (!menu.hidden && isCloseKey(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu(box);
+        btn.focus();
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         btn.click();
@@ -673,7 +684,7 @@
         e.stopPropagation();
         return;
       }
-      if (e.key === 'Escape' || e.key === 'Backspace') {
+      if (isCloseKey(e)) {
         e.preventDefault();
         e.stopPropagation();
         closeMenu(box);
@@ -1576,7 +1587,7 @@
     function freshUpcoming() {
       try {
         if (typeof c.getJSON !== 'function' || typeof c.getUrl !== 'function') { return Promise.resolve([]); }
-        return Promise.resolve(c.getJSON(c.getUrl('Jellyflix/Upcoming/' + encodeURIComponent(show.Id))))
+        return Promise.resolve(c.getJSON(c.getUrl('Jellyflix/Upcoming/' + encodeURIComponent(show.Id), { tzOffset: new Date().getTimezoneOffset() })))
           .then(upcomingList, function () { return []; });
       } catch (e) {
         return Promise.resolve([]);

@@ -19,7 +19,7 @@ html.jellyflix .nf-rows {
     --nf-per: 4;
   }
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-rows {
     --nf-per: 3;
   }
@@ -243,7 +243,7 @@ html.jellyflix .nf-row-arrow:hover .material-icons {
     display: none;
   }
 }
-@media (max-width: 799px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-row {
     margin-bottom: 22px;
   }
@@ -405,7 +405,7 @@ html.jellyflix .amb-played .material-icons {
   font-weight: 700;
   line-height: 1;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .amb-played {
     top: 4px;
     right: 4px;
@@ -419,7 +419,7 @@ html.jellyflix .amb-played .material-icons {
 
 /* Touch: free momentum scrolling. Snap points stopped a fast swipe on every
    card, which felt like the row was stuck. */
-@media (hover: none), (max-width: 799px) {
+@media (hover: none), (max-width: 800px) {
   html.jellyflix:not(.amb-mouse) .nf-row-track,
   html.jellyflix:not(.amb-mouse) .amb-top10-track {
     scroll-snap-type: none !important;
@@ -430,7 +430,7 @@ html.jellyflix .amb-played .material-icons {
 }
 
 /* Home end: no big empty band after the last row (desktop). */
-@media (min-width: 800px) {
+@media (min-width: 801px) {
   html.jellyflix .homePage .nf-rows {
     padding-bottom: 32px !important;
   }
@@ -658,7 +658,7 @@ html.jellyflix .nf-toast-close:focus-visible {
   color: #fff;
   outline: 0;
 }
-@media (max-width: 799px) {
+@media (max-width: 800px) {
   html.jellyflix .nf-toasts {
     bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
   }
