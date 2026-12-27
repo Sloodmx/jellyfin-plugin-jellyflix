@@ -19,12 +19,37 @@
   var MIN_DX = 80;
   var start = null;
 
+  function overlayVisible(node) {
+    if (!node || node.classList.contains('MuiModal-hidden') || node.closest('.MuiModal-hidden')) {
+      return false;
+    }
+    if (node.getAttribute('aria-hidden') === 'true') {
+      return false;
+    }
+    if (!node.getClientRects || !node.getClientRects().length) {
+      return false;
+    }
+    try {
+      var cs = window.getComputedStyle(node);
+      if (cs.display === 'none' || cs.visibility === 'hidden') {
+        return false;
+      }
+    } catch (e) { /* ignore */ }
+    return true;
+  }
+
   function overlayOpen() {
-    return !!document.querySelector(
+    var nodes = document.querySelectorAll(
       '.nf-panel:not(.is-closing), .nf-profile-menu.is-sheet:not([hidden]), .actionSheet.opened, ' +
-      '.MuiDialog-root, .amb-nf-track-menu:not([hidden]), .amb-eps-menu:not([hidden]), .MuiMenu-paper, ' +
-      '.amb-next-screen, .MuiMenu-root'
+      '.MuiDialog-root, .MuiPopover-root, .MuiModal-root, .amb-nf-track-menu:not([hidden]), ' +
+      '.amb-eps-menu:not([hidden]), .MuiMenu-paper, .amb-next-screen'
     );
+    for (var i = 0; i < nodes.length; i++) {
+      if (overlayVisible(nodes[i])) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function swipeAllowed() {
