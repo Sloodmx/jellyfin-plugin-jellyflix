@@ -939,6 +939,7 @@ public class PluginUpdateService
         string pluginsPath,
         CancellationToken cancellationToken)
     {
+        ValidateCurrentPluginDirectory(currentDir, pluginsPath);
         var remote = await FetchRemoteReleaseAsync(channel, cancellationToken).ConfigureAwait(false);
         if (!IsUpdateAvailable(currentVersion, currentDllSha256, remote.Version, remote.DllSha256))
         {
@@ -999,16 +1000,29 @@ public class PluginUpdateService
             && parsedRemote is not null
             && parsedRemote.CompareTo(parsedCurrent) == 0;
 
-        if (isSameVersion)
+        var oldDirectoryRemoved = true;
+        if (isSameVersion && !OperatingSystem.IsWindows())
         {
             InstallIntoCurrentDirectory(currentDir, files, remote.Version, backupPath);
         }
         else
         {
-            InstallIntoNewDirectory(currentDir, pluginsPath, files, remote.Version, backupFileName);
+            var targetSuffix = isSameVersion
+                ? ShortHash(remote.DllSha256 ?? expectedZipHash)
+                : null;
+            oldDirectoryRemoved = InstallIntoNewDirectory(
+                currentDir,
+                pluginsPath,
+                files,
+                remote.Version,
+                backupFileName,
+                targetSuffix);
         }
 
         Interlocked.Exchange(ref _restartRequired, 1);
+        var message = oldDirectoryRemoved
+            ? "Update installed. Restart Jellyfin to load the new version."
+            : "Update installed. Restart Jellyfin to load the new version. The previous plugin folder could not be removed and was kept until the next server restart.";
         return new PluginInstallResultDto
         {
             Installed = true,
@@ -1018,8 +1032,56 @@ public class PluginUpdateService
             Version = remote.Version,
             Commit = remote.Commit,
             BackupFile = backupFileName,
-            Message = "Update installed. Restart Jellyfin to load the new version."
+            Message = message
         };
+    }
+
+    private static void ValidateCurrentPluginDirectory(string currentDir, string pluginsPath)
+    {
+        string fullCurrent;
+        string fullPlugins;
+        try
+        {
+            fullCurrent = NormalizeDirectoryPath(Path.GetFullPath(currentDir));
+            fullPlugins = NormalizeDirectoryPath(Path.GetFullPath(pluginsPath));
+        }
+        catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException)
+        {
+            throw new PluginUpdateException("The plugin folder path is invalid.", ex);
+        }
+
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (string.Equals(fullCurrent, fullPlugins, comparison))
+        {
+            throw new PluginUpdateException("Refusing to update the plugins root folder itself.");
+        }
+
+        var pluginsPrefix = fullPlugins.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal)
+            ? fullPlugins
+            : fullPlugins + Path.DirectorySeparatorChar;
+        if (!fullCurrent.StartsWith(pluginsPrefix, comparison) || fullCurrent.Length <= pluginsPrefix.Length)
+        {
+            throw new PluginUpdateException("The current plugin folder is not inside the plugins directory.");
+        }
+
+        var folderName = Path.GetFileName(fullCurrent);
+        if (string.IsNullOrEmpty(folderName)
+            || folderName.IndexOf("jellyflix", StringComparison.OrdinalIgnoreCase) < 0)
+        {
+            throw new PluginUpdateException("Refusing to update a folder that is not a dedicated Jellyflix plugin folder.");
+        }
+    }
+
+    private static string NormalizeDirectoryPath(string path)
+    {
+        var root = Path.GetPathRoot(path);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.IsNullOrEmpty(root) && string.Equals(path, root, comparison))
+        {
+            return path;
+        }
+
+        return path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
     private void InstallIntoCurrentDirectory(
@@ -1088,14 +1150,15 @@ public class PluginUpdateService
         }
     }
 
-    private void InstallIntoNewDirectory(
+    private bool InstallIntoNewDirectory(
         string currentDir,
         string pluginsPath,
         IReadOnlyDictionary<string, byte[]> files,
         string remoteVersion,
-        string backupFileName)
+        string backupFileName,
+        string? targetSuffix = null)
     {
-        var target = ResolveTargetDirectory(pluginsPath, remoteVersion);
+        var target = ResolveTargetDirectory(pluginsPath, remoteVersion, targetSuffix);
         if (Directory.Exists(target) || File.Exists(target))
         {
             throw new PluginUpdateException("The target plugin folder already exists: " + Path.GetFileName(target) + ".");
@@ -1142,15 +1205,30 @@ public class PluginUpdateService
                     ex,
                     "Jellyflix update: the old plugin folder could not be removed; backup {Backup} was kept",
                     backupFileName);
+                return false;
             }
         }
+
+        return true;
     }
 
-    private static string ResolveTargetDirectory(string pluginsPath, string remoteVersion)
+    /// <summary>
+    /// Resolves the sibling folder used to stage a new plugin version.
+    /// </summary>
+    /// <param name="pluginsPath">Plugins root folder.</param>
+    /// <param name="remoteVersion">Safe remote version.</param>
+    /// <param name="targetSuffix">Optional safe suffix, for example a short hash.</param>
+    /// <returns>The absolute target folder path.</returns>
+    internal static string ResolveTargetDirectory(string pluginsPath, string remoteVersion, string? targetSuffix = null)
     {
         if (!IsSafeFileName(remoteVersion))
         {
             throw new PluginUpdateException("The remote version is not a safe folder name.");
+        }
+
+        if (!string.IsNullOrEmpty(targetSuffix) && !IsSafeSegment(targetSuffix))
+        {
+            throw new PluginUpdateException("The update target folder suffix is invalid.");
         }
 
         var root = Path.GetFullPath(pluginsPath);
@@ -1159,7 +1237,13 @@ public class PluginUpdateService
             root += Path.DirectorySeparatorChar;
         }
 
-        var target = Path.GetFullPath(Path.Combine(root, "Jellyflix_" + remoteVersion));
+        var folderName = "Jellyflix_" + remoteVersion;
+        if (!string.IsNullOrEmpty(targetSuffix))
+        {
+            folderName += "_" + targetSuffix;
+        }
+
+        var target = Path.GetFullPath(Path.Combine(root, folderName));
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!target.StartsWith(root, comparison) || target.Length <= root.Length)
         {
@@ -1167,6 +1251,25 @@ public class PluginUpdateService
         }
 
         return target;
+    }
+
+    private static string ShortHash(string? value)
+    {
+        var raw = (value ?? string.Empty).Trim().ToLowerInvariant();
+        var builder = new StringBuilder(8);
+        foreach (var ch in raw)
+        {
+            if (Uri.IsHexDigit(ch))
+            {
+                builder.Append(char.ToLowerInvariant(ch));
+                if (builder.Length == 8)
+                {
+                    return builder.ToString();
+                }
+            }
+        }
+
+        return ComputeSha256Hex(Encoding.UTF8.GetBytes(raw))[..8];
     }
 
     private byte[] BuildMetaForNewVersion(string currentDir, string remoteVersion)
@@ -1563,6 +1666,31 @@ public class PluginUpdateService
         return new Uri(DownloadBase + "/" + tagName + "/" + assetName, UriKind.Absolute);
     }
 
+    private HttpClient CreateHttpClient()
+    {
+        // IHttpClientFactory's default factory wraps a handler that follows
+        // redirects automatically, which would bypass the manual loop and host
+        // allowlist below. Production uses a dedicated handler with redirects
+        // disabled; injected factories (tests) are still honored.
+        var factoryType = _httpClientFactory.GetType();
+        if (string.Equals(factoryType.Name, "DefaultHttpClientFactory", StringComparison.Ordinal))
+        {
+            var handler = new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false
+            };
+            return new HttpClient(handler, disposeHandler: true)
+            {
+                Timeout = Timeout.InfiniteTimeSpan
+            };
+        }
+
+        var client = _httpClientFactory.CreateClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
+        return client;
+    }
+
     private async Task<byte[]> GetBytesAsync(
         Uri initialUri,
         string? accept,
@@ -1571,8 +1699,7 @@ public class PluginUpdateService
         bool isApi,
         CancellationToken cancellationToken)
     {
-        var client = _httpClientFactory.CreateClient();
-        client.Timeout = Timeout.InfiniteTimeSpan;
+        using var client = CreateHttpClient();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(timeout);
         var token = timeoutCts.Token;

@@ -8,8 +8,9 @@
 // captured at desktop, phone and TV sizes, compared with baseline/*.png and
 // baseline/targets/*.png (pixelmatch), and checked with explicit DOM
 // assertions. The report is written to out/report.json, out/summary.md and
-// out/diff/*.png. Missing baselines fail unless --update is passed; the
-// command exits non-zero on any failed check.
+// out/diff/*.png. Missing baselines fail unless --update is passed; --update
+// stages captures and commits them to baseline/ only if the whole run passes.
+// The command exits non-zero on any failed check.
 //
 // The browser clock is frozen to the server's clock, third-party requests are
 // aborted and counted as failures, and page errors / console errors / HTTP
@@ -19,8 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import {
-  DEFAULT_MAX_DIFF, FIXTURE, buildSummary, classifyUrl, expectedCounts, parseArgs,
-  parseMoviesTxt, parseServerNow, poll, resolveBaseline, sleep,
+  DEFAULT_MAX_DIFF, FIXTURE, buildSummary, classifyUrl, createPendingBaselines,
+  expectedCounts, parseArgs, parseMoviesTxt, parseServerNow, poll, resolveBaseline, sleep,
 } from './lib.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -33,9 +34,12 @@ const UPDATE = ARGS.update;
 const MAX_DIFF = Number(process.env.VT_MAX_DIFF || DEFAULT_MAX_DIFF);
 if (!Number.isFinite(MAX_DIFF) || MAX_DIFF < 0 || MAX_DIFF > 1) throw new Error(`invalid VT_MAX_DIFF: ${process.env.VT_MAX_DIFF}`);
 
+const pendingBaselines = createPendingBaselines();
+let stepPending = null;
+
 if (ARGS.help) {
   console.log(`Usage: node shoot.mjs [--update] [--only=desktop,phone,tv]
-  --update   accept current screenshots as baselines (after DOM assertions pass)
+  --update   stage current screenshots as baselines and commit them only if every check passes
   --only=..  run only the listed viewport sizes
 Environment: JF_URL (default http://localhost:8096), VT_MAX_DIFF (default ${DEFAULT_MAX_DIFF})`);
   process.exit(0);
@@ -109,6 +113,9 @@ function compareImage(resultName, curFile, baseFile, maxDiff = MAX_DIFF) {
   const diffFile = path.join(OUT, 'diff', `${safeName(resultName)}.png`);
   if (res.diffPng) fs.writeFileSync(diffFile, res.diffPng);
   else fs.rmSync(diffFile, { force: true });
+  if (UPDATE && res.pending) {
+    (stepPending || pendingBaselines).stage(res.curFile, res.baseFile);
+  }
   addResult(resultName, res.status, res.diff, res.note || null);
   if (res.status === 'fail') console.error(`FAIL ${resultName}: ${res.note}`);
   return res;
@@ -372,14 +379,23 @@ function attachTracker(page) {
 
 async function runStep(page, tracker, label, fn) {
   tracker.reset();
+  const localPending = createPendingBaselines();
+  const previousPending = stepPending;
+  stepPending = localPending;
   try {
     await fn();
     tracker.assertClean(label);
+    // Only keep staged baseline captures for a step whose assertions and
+    // tracker checks all passed. The run-level commit still waits for the
+    // entire run to succeed.
+    if (UPDATE) pendingBaselines.merge(localPending);
     return true;
   } catch (e) {
     addFailure(label, e);
     await saveErrorArtifacts(page, label);
     return false;
+  } finally {
+    stepPending = previousPending;
   }
 }
 
@@ -2707,6 +2723,26 @@ try {
 }
 
 const failed = results.filter((r) => r.status === 'fail');
+let committedBaselines = 0;
+if (UPDATE) {
+  if (failed.length === 0) {
+    try {
+      committedBaselines = pendingBaselines.commit();
+      if (committedBaselines > 0) {
+        console.log(`Baselines committed: ${committedBaselines} file(s) (all checks passed).`);
+      }
+    } catch (e) {
+      console.error(`could not commit baselines: ${e.message}`);
+      exitCode = 1;
+    }
+  } else {
+    const pendingCount = pendingBaselines.size();
+    pendingBaselines.discard();
+    if (pendingCount > 0) {
+      console.log(`Baselines not updated: ${pendingCount} staged capture(s) discarded because the run has failures.`);
+    }
+  }
+}
 try {
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({
     generatedAt: new Date().toISOString(),
@@ -2718,6 +2754,7 @@ try {
     results,
     timings,
     failed: failed.length,
+    baselinesCommitted: committedBaselines,
   }, null, 2));
   const summary = buildSummary({
     results,

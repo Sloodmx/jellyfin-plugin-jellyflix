@@ -430,8 +430,12 @@ public class PluginConfigurationTests
         Assert.Contains("\"UpdateChannel\"", html, StringComparison.Ordinal);
         Assert.Contains("selects: [\"CardSize\", \"HeroSource\", \"LoginBackground\", \"Top10Source\", \"DefaultAudio\", \"UpdateChannel\"]", html, StringComparison.Ordinal);
 
-        var advancedStart = html.IndexOf("<div class=\"verticalSection amb-cfg-section\" data-tab=\"advanced\">", StringComparison.Ordinal);
-        var advancedEnd = html.IndexOf("<div class=\"amb-cfg-save\">", advancedStart, StringComparison.Ordinal);
+        var advancedMatch = System.Text.RegularExpressions.Regex.Match(
+            html,
+            "<div\\b[^>]*class=\"verticalSection amb-cfg-section\"[^>]*data-tab=\"advanced\"[^>]*>",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        var advancedStart = advancedMatch.Success ? advancedMatch.Index : -1;
+        var advancedEnd = html.IndexOf("<div class=\"amb-cfg-save\">", Math.Max(0, advancedStart), StringComparison.Ordinal);
         Assert.True(advancedStart > 0 && advancedEnd > advancedStart);
         var advanced = html[advancedStart..advancedEnd];
 

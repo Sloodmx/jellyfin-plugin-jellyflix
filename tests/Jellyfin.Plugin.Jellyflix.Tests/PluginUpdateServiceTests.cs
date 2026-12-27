@@ -256,7 +256,7 @@ public class PluginUpdateServiceTests
         string? extraFileName = null,
         byte[]? extraFileBytes = null)
     {
-        var currentDir = Path.Combine(env.Paths.PluginsPath, "Jellyflix");
+        var currentDir = Path.Combine(env.Paths.PluginsPath, "Jellyflix_1.3.2.6");
         Directory.CreateDirectory(currentDir);
         File.WriteAllBytes(Path.Combine(currentDir, DllName), dllBytes);
         if (metaJson is not null)
@@ -1075,6 +1075,184 @@ public class PluginUpdateServiceTests
         var response = new HttpResponseMessage(HttpStatusCode.Found);
         response.Headers.Location = new Uri(location, UriKind.Absolute);
         return response;
+    }
+
+    [Fact]
+    public async Task InstallCoreAsync_RejectsPluginsRootAndNonJellyflixFoldersWithoutDeleting()
+    {
+        using var env = new TestEnvironment();
+        var handler = new FakeHandler(_ => throw new InvalidOperationException("HTTP should not be called"));
+        var service = env.CreateService(handler);
+        var marker = Path.Combine(env.Paths.PluginsPath, "keep.txt");
+        File.WriteAllText(marker, "keep");
+        var otherDir = Path.Combine(env.Paths.PluginsPath, "OtherPlugin");
+        Directory.CreateDirectory(otherDir);
+        var otherFile = Path.Combine(otherDir, "plugin.dll");
+        File.WriteAllText(otherFile, "other");
+        var outsideDir = Path.Combine(env.Root, "Jellyflix");
+        Directory.CreateDirectory(outsideDir);
+        var outsideFile = Path.Combine(outsideDir, "keep.txt");
+        File.WriteAllText(outsideFile, "outside");
+
+        await Assert.ThrowsAsync<PluginUpdateException>(() => service.InstallCoreAsync(
+            "latest",
+            "1.3.2.6",
+            new string('a', 64),
+            env.Paths.PluginsPath,
+            env.Paths.PluginsPath,
+            CancellationToken.None));
+        await Assert.ThrowsAsync<PluginUpdateException>(() => service.InstallCoreAsync(
+            "latest",
+            "1.3.2.6",
+            new string('a', 64),
+            otherDir,
+            env.Paths.PluginsPath,
+            CancellationToken.None));
+        await Assert.ThrowsAsync<PluginUpdateException>(() => service.InstallCoreAsync(
+            "latest",
+            "1.3.2.6",
+            new string('a', 64),
+            outsideDir,
+            env.Paths.PluginsPath,
+            CancellationToken.None));
+
+        Assert.True(File.Exists(marker));
+        Assert.True(File.Exists(otherFile));
+        Assert.True(File.Exists(outsideFile));
+        Assert.Empty(handler.Requests);
+        Assert.False(Directory.Exists(env.BackupDirectory));
+    }
+
+    [Fact]
+    public void ResolveTargetDirectory_AppendsSafeSuffixAndRejectsUnsafeValues()
+    {
+        using var env = new TestEnvironment();
+
+        Assert.Equal(
+            Path.Combine(env.Paths.PluginsPath, "Jellyflix_1.3.2.6"),
+            PluginUpdateService.ResolveTargetDirectory(env.Paths.PluginsPath, "1.3.2.6"));
+        Assert.Equal(
+            Path.Combine(env.Paths.PluginsPath, "Jellyflix_1.3.2.6_0123abcd"),
+            PluginUpdateService.ResolveTargetDirectory(env.Paths.PluginsPath, "1.3.2.6", "0123abcd"));
+        Assert.Throws<PluginUpdateException>(() => PluginUpdateService.ResolveTargetDirectory(
+            env.Paths.PluginsPath,
+            "1.3.2.6",
+            "../escape"));
+        Assert.Throws<PluginUpdateException>(() => PluginUpdateService.ResolveTargetDirectory(
+            env.Paths.PluginsPath,
+            "../escape"));
+    }
+
+    [Fact]
+    public async Task InstallCoreAsync_NewVersionWarnsWhenOldFolderCannotBeDeleted()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var env = new TestEnvironment();
+        var oldDll = Encoding.UTF8.GetBytes("old dll");
+        var newDll = Encoding.UTF8.GetBytes("new dll");
+        var currentDir = CreateCurrentPlugin(env, oldDll, metaJson: "{\"version\":\"1.3.2.6\"}");
+        var (releaseJson, downloads) = CreateFeed("1.3.2.7", newDll);
+        var service = env.CreateService(FeedHandler("latest", releaseJson, downloads));
+
+        File.SetUnixFileMode(currentDir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            var result = await service.InstallCoreAsync(
+                "latest",
+                "1.3.2.6",
+                Sha256Hex(oldDll),
+                currentDir,
+                env.Paths.PluginsPath,
+                CancellationToken.None);
+
+            Assert.True(result.Installed);
+            Assert.True(result.RestartRequired);
+            Assert.NotNull(result.Message);
+            Assert.True(Directory.Exists(Path.Combine(env.Paths.PluginsPath, "Jellyflix_1.3.2.7")));
+            if (Directory.Exists(currentDir))
+            {
+                Assert.Contains("previous plugin folder could not be removed", result.Message!, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                Assert.Contains("Restart Jellyfin", result.Message!, StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(currentDir))
+            {
+                File.SetUnixFileMode(
+                    currentDir,
+                    UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                        | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
+                        | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task CheckCoreAsync_FollowsRelativeRedirectsWithinAllowedHost()
+    {
+        using var env = new TestEnvironment();
+        var newDll = Encoding.UTF8.GetBytes("redirected bytes");
+        var (releaseJson, downloads) = CreateFeed("1.3.2.7", newDll);
+        const string RedirectedReleaseUrl = "https://api.github.com/redirected-release";
+        var handler = new FakeHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            if (uri == LatestReleaseUrl)
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.Found);
+                response.Headers.Location = new Uri("/redirected-release", UriKind.Relative);
+                return response;
+            }
+
+            if (uri == RedirectedReleaseUrl)
+            {
+                return JsonResponse(releaseJson);
+            }
+
+            if (downloads.TryGetValue(uri, out var bytes))
+            {
+                return BytesResponse(bytes);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var service = env.CreateService(handler);
+
+        var status = await service.CheckCoreAsync("latest", "1.3.2.6", new string('f', 64), CancellationToken.None);
+
+        Assert.True(status.Available);
+        Assert.Equal("1.3.2.7", status.RemoteVersion);
+        Assert.Contains(handler.Requests, r => r.Uri.AbsoluteUri == RedirectedReleaseUrl);
+    }
+
+    [Fact]
+    public async Task CheckCoreAsync_RejectsTooManyRedirects()
+    {
+        using var env = new TestEnvironment();
+        var handler = new FakeHandler(request =>
+        {
+            var uri = request.RequestUri!.AbsoluteUri;
+            if (uri.StartsWith("https://api.github.com/", StringComparison.Ordinal))
+            {
+                return Redirect(LatestReleaseUrl);
+            }
+
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var service = env.CreateService(handler);
+
+        var ex = await Assert.ThrowsAsync<PluginUpdateException>(
+            () => service.CheckCoreAsync("latest", "1.3.2.6", new string('f', 64), CancellationToken.None));
+
+        Assert.Contains("redirected too many times", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

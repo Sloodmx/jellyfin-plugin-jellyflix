@@ -19,12 +19,23 @@
   var MIN_DX = 80;
   var start = null;
 
+  function overlayOpen() {
+    return !!document.querySelector(
+      '.nf-panel:not(.is-closing), .nf-profile-menu.is-sheet:not([hidden]), .actionSheet.opened, ' +
+      '.MuiDialog-root, .amb-nf-track-menu:not([hidden]), .amb-eps-menu:not([hidden]), .MuiMenu-paper, ' +
+      '.amb-next-screen, .MuiMenu-root'
+    );
+  }
+
   function swipeAllowed() {
     var r = A.route();
     if (!A.isPhone() || r === '/home' || r === '/login' || r === '/video') {
       return false;
     }
-    return !document.querySelector('.dialogContainer .dialog.opened, .videoPlayerContainer:not(.hide)');
+    if (overlayOpen()) {
+      return false;
+    }
+    return !document.querySelector('.dialogContainer .dialog.opened, dialog[open], .videoPlayerContainer:not(.hide)');
   }
 
   // Capture on window so the web client's own edge swipe (it opens the
@@ -42,8 +53,15 @@
     }
   }, { capture: true, passive: true });
 
+  document.addEventListener('touchmove', function (e) {
+    if (start && e.touches.length > 1) {
+      start = null;
+    }
+  }, { capture: true, passive: true });
+
   document.addEventListener('touchend', function (e) {
-    if (!start || !e.changedTouches.length) {
+    if (!start || e.changedTouches.length !== 1) {
+      if (e.changedTouches && e.changedTouches.length > 1) { start = null; }
       return;
     }
     var t = e.changedTouches[0];
@@ -51,7 +69,7 @@
     var dy = Math.abs(t.clientY - start.y);
     var quick = Date.now() - start.at < 700;
     start = null;
-    if (dx >= MIN_DX && dy < dx * 0.6 && quick) {
+    if (dx >= MIN_DX && dy < dx * 0.6 && quick && swipeAllowed()) {
       if (typeof A.back === 'function') {
         A.back();
       } else {
@@ -59,6 +77,10 @@
         window.location.replace('#/home');
       }
     }
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', function () {
+    start = null;
   }, { passive: true });
 
   /* ---------- search: clear button ---------- */
@@ -107,8 +129,17 @@
     av.textContent = name.charAt(0).toUpperCase();
     api.getCurrentUser().then(function (u) {
       if (u && u.PrimaryImageTag) {
-        av.textContent = '';
-        av.style.backgroundImage = 'url("' + api.getUserImageUrl(u.Id, { type: 'Primary', tag: u.PrimaryImageTag, height: 240 }) + '")';
+        var url = api.getUserImageUrl(u.Id, { type: 'Primary', tag: u.PrimaryImageTag, height: 240 });
+        var probe = new Image();
+        probe.onload = function () {
+          av.textContent = '';
+          av.style.backgroundImage = 'url("' + url + '")';
+        };
+        probe.onerror = function () {
+          av.textContent = name.charAt(0).toUpperCase();
+          av.style.backgroundImage = '';
+        };
+        probe.src = url;
       }
     }).catch(function () { /* initial stays */ });
     me.appendChild(av);
@@ -120,31 +151,60 @@
   /* ---------- details: skeleton while the page loads ---------- */
   var skel = null;
   var skelSince = 0;
+  var skelTimer = null;
   function detailsReady() {
     var p = document.querySelector('.itemDetailPage:not(.hide)');
     return !!(p && p.querySelector('.itemName, .amb-nf-title, .detailPageContent .nameContainer'));
   }
+  function clearSkelTimer() {
+    if (skelTimer) {
+      clearTimeout(skelTimer);
+      skelTimer = null;
+    }
+  }
+  function armSkelTimer() {
+    clearSkelTimer();
+    var left = Math.max(0, 15000 - (Date.now() - skelSince));
+    skelTimer = setTimeout(function () {
+      skelTimer = null;
+      skelSince = 0;
+      if (skel) {
+        skel.remove();
+        skel = null;
+      }
+      if (typeof A.schedule === 'function') {
+        A.schedule();
+      }
+    }, left);
+  }
   function updateDetailsSkeleton() {
     var want = A.route() === '/details' && !detailsReady() && Date.now() - skelSince < 15000;
-    if (want && !skel) {
-      skel = A.el('div', 'jf-dskel');
-      skel.setAttribute('aria-hidden', 'true');
-      skel.appendChild(A.el('div', 'jf-dskel-hero amb-skeleton'));
-      var body = A.el('div', 'jf-dskel-body');
-      ['jf-dskel-title', 'jf-dskel-meta', 'jf-dskel-btn', 'jf-dskel-line', 'jf-dskel-line', 'jf-dskel-line short'].forEach(function (c) {
-        body.appendChild(A.el('div', c + ' amb-skeleton'));
-      });
-      skel.appendChild(body);
-      document.body.appendChild(skel);
-    } else if (!want && skel) {
-      skel.remove();
-      skel = null;
+    if (want) {
+      if (!skel) {
+        skel = A.el('div', 'jf-dskel');
+        skel.setAttribute('aria-hidden', 'true');
+        skel.appendChild(A.el('div', 'jf-dskel-hero amb-skeleton'));
+        var body = A.el('div', 'jf-dskel-body');
+        ['jf-dskel-title', 'jf-dskel-meta', 'jf-dskel-btn', 'jf-dskel-line', 'jf-dskel-line', 'jf-dskel-line short'].forEach(function (c) {
+          body.appendChild(A.el('div', c + ' amb-skeleton'));
+        });
+        skel.appendChild(body);
+        document.body.appendChild(skel);
+      }
+      if (!skelTimer) { armSkelTimer(); }
+    } else {
+      clearSkelTimer();
+      if (skel) {
+        skel.remove();
+        skel = null;
+      }
     }
   }
 
   A.module('mobile', {
     route: function () {
       skelSince = Date.now();
+      clearSkelTimer();
       updateDetailsSkeleton();
     },
     run: function () {

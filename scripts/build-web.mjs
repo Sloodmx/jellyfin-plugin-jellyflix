@@ -38,7 +38,7 @@ export function loadManifest(manifestPath = DEFAULT_MANIFEST) {
   return manifest;
 }
 
-function validateModuleList(webDir, list, ext, label) {
+function validateModuleList(webDir, list, ext, label, { requireComplete = true } = {}) {
   if (!Array.isArray(list) || list.length === 0) {
     throw new Error(`Manifest "${label}" must be a non-empty array of module file names`);
   }
@@ -62,16 +62,18 @@ function validateModuleList(webDir, list, ext, label) {
       throw new Error(`Manifest "${label}" lists a missing module: Web/modules/${name}`);
     }
   }
-  const onDisk = fs.readdirSync(modulesDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(ext) && !entry.name.startsWith('.'))
-    .map((entry) => entry.name)
-    .sort();
-  const missing = onDisk.filter((name) => !seen.has(name));
-  if (missing.length > 0) {
-    throw new Error(
-      `Web/modules file(s) missing from manifest "${label}": ${missing.join(', ')}. ` +
-      'Add them to scripts/web-assets.json in load order.',
-    );
+  if (requireComplete) {
+    const onDisk = fs.readdirSync(modulesDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(ext) && !entry.name.startsWith('.'))
+      .map((entry) => entry.name)
+      .sort();
+    const missing = onDisk.filter((name) => !seen.has(name));
+    if (missing.length > 0) {
+      throw new Error(
+        `Web/modules file(s) missing from manifest "${label}": ${missing.join(', ')}. ` +
+        'Add them to scripts/web-assets.json in load order.',
+      );
+    }
   }
   return [...list];
 }
@@ -123,7 +125,7 @@ export function validateManifest(manifest, webDir = DEFAULT_WEB_DIR) {
   }
   const tvModules = manifest.tv.modules === undefined || (Array.isArray(manifest.tv.modules) && manifest.tv.modules.length === 0)
     ? []
-    : validateModuleList(webDir, manifest.tv.modules, '.css', 'tv.modules');
+    : validateModuleList(webDir, manifest.tv.modules, '.css', 'tv.modules', { requireComplete: false });
   for (const mod of tvModules) {
     if (!css.includes(mod)) {
       throw new Error(`Manifest "tv.modules" entry is not in the css manifest: ${mod}`);
@@ -170,13 +172,23 @@ export function composeCss(webDir, manifest) {
 
 export function composeTvCss(webDir, manifest) {
   const sections = [];
-  for (const rel of manifest.tv.files) {
+  const files = [...manifest.tv.files];
+  // tv-extra.css is the hand-curated native-client layer and must stay last so
+  // it wins over filtered module rules such as 96-tv.css.
+  const extraIndex = files.indexOf('tv-extra.css');
+  const before = extraIndex === -1 ? files : files.slice(0, extraIndex);
+  const after = extraIndex === -1 ? [] : files.slice(extraIndex);
+  for (const rel of before) {
     const raw = fs.readFileSync(path.join(webDir, rel), 'utf8');
     sections.push(`/* source: Web/${rel} */\n${transformTvCss(raw)}`);
   }
   for (const name of manifest.tv.modules ?? []) {
     const raw = fs.readFileSync(path.join(webDir, 'modules', name), 'utf8');
     sections.push(`/* source: Web/modules/${name} */\n${transformTvCss(raw)}`);
+  }
+  for (const rel of after) {
+    const raw = fs.readFileSync(path.join(webDir, rel), 'utf8');
+    sections.push(`/* source: Web/${rel} */\n${transformTvCss(raw)}`);
   }
   return `${sections.join('\n')}\n`;
 }

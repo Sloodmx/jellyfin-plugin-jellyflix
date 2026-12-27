@@ -12,7 +12,7 @@ a public issue** - follow [SECURITY.md](SECURITY.md).
 
 | Tool | Version / notes |
 |---|---|
-| **.NET SDK** | **10.0.x** (pinned by `global.json`; the plugin targets `net10.0` and compiles against Jellyfin 12.0) |
+| **.NET SDK** | **10.0.x** (pinned by `global.json`; the plugin targets `net10.0` and compiles against Jellyfin 12.4) |
 | **Node.js** | **24.x** (JavaScript checks, JS unit tests and visual tests) |
 | **npm** | Comes with Node.js; use `npm ci` where a lockfile exists |
 | **Python** | **3.x** (manifest tests and helper scripts) |
@@ -47,7 +47,7 @@ dotnet test tests/Jellyfin.Plugin.Jellyflix.Tests -c Release
 # JavaScript checks and tests (npm ci installs the pinned dev tooling)
 npm ci
 node --check src/Jellyfin.Plugin.Jellyflix/Web/jellyflix.js
-node --test
+npm run test:web         # node --test tests/js/*.test.mjs
 npm run lint
 npm test                 # JS unit tests + manifest tests
 
@@ -77,13 +77,19 @@ Jellyflix uses a small, predictable release process:
   `dev` to `main` via a release PR; nobody pushes directly to `main` and there
   are no direct, unreviewed stable releases.
 - **Release cadence:** stable releases are published roughly **weekly or
-  biweekly**, depending on what is ready. Beta/pre-release builds can ship more
-  often through a **beta pre-release channel with its own separate manifest** and
-  must not overwrite or replace stable entries in the stable manifest.
+  biweekly**, depending on what is ready. Pushes to `dev` also publish a rolling
+  dev pre-release under the fixed tag `dev-latest` (`jellyflix-dev.zip` +
+  `build-info.json`) for the in-plugin `dev` updater channel; it never
+  overwrites or replaces stable entries in the stable `manifest` branch. There
+  is no separate beta tag format or beta manifest: release tags are strictly
+  `vX.Y.Z.W`.
 - **Out-of-band releases** are reserved for blockers (a broken update or startup)
   and security fixes.
 - **Never move or delete a published tag** or rewrite published manifest history.
-  If a release is wrong, publish a new version on top of it.
+  If a release is wrong, publish a new version on top of it. Release tags must
+  point to commits reachable from `main`, and publishing runs in the `release`
+  GitHub environment (optional required-reviewer protection configured in
+  repository settings).
 - **Never bump the version in a feature or fix PR.** Version bumps belong in the
   release prep PR (and must stay in sync between `build.yaml` and the `.csproj`,
   as CI checks). Release tags use the format `vX.Y.Z.W` (for example
@@ -106,10 +112,11 @@ updates `manifest.json` on the `manifest` branch.
 
 ### Jellyfin compatibility
 
-- Target **Jellyfin 12.0+** (see `targetAbi` in `build.yaml`: currently
-  `12.0.0.0`). The plugin compiles against Jellyfin 12.0 packages and the
-  visual suite runs against Jellyfin 12.4; keep both working. Do not claim
-  support for Jellyfin 10.11 or older.
+- Target **Jellyfin 12.4+** (see `targetAbi` in `build.yaml`: currently
+  `12.4.0.0`). The plugin compiles against Jellyfin 12.4 packages and the
+  visual suite runs against Jellyfin 12.4; `scripts/verify_versions.py` checks
+  that `targetAbi` matches the NuGet package versions. Do not claim support for
+  Jellyfin 12.0-12.3 or 10.11 and older.
 - Preserve DOM compatibility across Jellyfin **Modern**, **Legacy** and **TV**
   (`html.layout-tv`) layouts. The TV layout and Tizen `tv.css` build must keep
   working when the script is not injected.
@@ -127,8 +134,7 @@ updates `manifest.json` on the `manifest` branch.
 
 - Add or update **.NET tests** for server logic (configuration, endpoints,
   avatar guard, audio selection, manifest helpers).
-- Add or update **JS tests** (`node --test`) for pure helpers, settings logic and
-  regressions.
+- Add or update **JS tests** (`npm run test:web`, i.e. `node --test tests/js/*.test.mjs`) for pure helpers, settings logic and regressions.
 - Visual changes need **screenshots and visual baselines**. Run the visual tests
   and include updates in the PR when the change is intentional; see
   [tests/visual/README.md](tests/visual/README.md).

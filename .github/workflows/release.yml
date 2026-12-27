@@ -31,6 +31,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Verify release commit is on main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::release commit $GITHUB_SHA ($GITHUB_REF_NAME) is not an ancestor of origin/main"
+            exit 1
+          fi
+          echo "release commit $GITHUB_SHA is reachable from origin/main"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -89,6 +100,13 @@ jobs:
             --zip "$ZIP" \
             --zip-name "$ZIP_NAME" \
             --output out/build-info.json
+          python3 scripts/verify_build_info.py \
+            --info out/build-info.json \
+            --channel latest \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --dll out/Jellyfin.Plugin.Jellyflix.dll \
+            --zip "$ZIP"
           {
             echo "## Release package"
             echo "- tag: ${VERSION_RAW}"
@@ -202,6 +220,9 @@ jobs:
   publish:
     needs: [verify, visual]
     runs-on: ubuntu-24.04
+    # Protect publishing with the optional "release" GitHub environment
+    # (required reviewers / deployment branch policy) configured in repo settings.
+    environment: release
     permissions:
       contents: write
       id-token: write
@@ -250,8 +271,29 @@ jobs:
             echo "::error::build-info.json missing from artifact"
             exit 1
           fi
+          DLL=$(find downloaded -type f -name "Jellyfin.Plugin.Jellyflix.dll" | head -n1)
+          if [ -z "$DLL" ] || [ ! -f "$DLL" ]; then
+            echo "::error::plugin DLL missing from artifact"
+            exit 1
+          fi
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
           echo "info=$INFO" >> "$GITHUB_OUTPUT"
+          echo "dll=$DLL" >> "$GITHUB_OUTPUT"
+
+      - name: Verify build metadata and hashes
+        env:
+          ZIP_PATH: ${{ steps.files.outputs.zip }}
+          INFO_PATH: ${{ steps.files.outputs.info }}
+          DLL_PATH: ${{ steps.files.outputs.dll }}
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_build_info.py \
+            --info "$INFO_PATH" \
+            --channel latest \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --dll "$DLL_PATH" \
+            --zip "$ZIP_PATH"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -262,6 +304,55 @@ jobs:
         run: |
           set -euo pipefail
           python3 .github/scripts/changelog_section.py --version "$VERSION" --file CHANGELOG.md --output release-notes.md
+
+      - name: Verify published manifest immutability before upload
+        run: |
+          set -euo pipefail
+          WORK=$(mktemp -d)
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          CRED_HELPER='!gh auth git-credential'
+          EXISTS=$(git -c credential.helper= -c credential.helper="$CRED_HELPER" ls-remote --heads "$REPO_URL" refs/heads/manifest)
+          if [ -z "$EXISTS" ]; then
+            echo "manifest branch does not exist yet; the first release will initialize it"
+            exit 0
+          fi
+          git -c credential.helper= -c credential.helper="$CRED_HELPER" clone --depth 1 --branch manifest "$REPO_URL" "$WORK"
+          python3 - "$WORK/manifest.json" "$VERSION" "$EXPECTED_MD5" <<'PY'
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, ".github/scripts")
+          from update_manifest import GUID, ManifestError, load_manifest
+
+          manifest_path = Path(sys.argv[1])
+          version = sys.argv[2]
+          checksum = sys.argv[3].lower()
+          if not manifest_path.is_file():
+              print("::error::manifest branch exists but manifest.json is missing", file=sys.stderr)
+              raise SystemExit(1)
+          try:
+              manifest = load_manifest(manifest_path, init=False)
+          except ManifestError as exc:
+              print(f"::error::invalid published manifest: {exc}", file=sys.stderr)
+              raise SystemExit(1)
+          plugin = next((entry for entry in manifest if entry.get("guid") == GUID), None)
+          if plugin is None:
+              print("::error::published manifest has no Jellyflix entry", file=sys.stderr)
+              raise SystemExit(1)
+          for entry in plugin.get("versions", []):
+              if entry.get("version") != version:
+                  continue
+              published = str(entry.get("checksum", "")).strip().lower()
+              if published != checksum:
+                  print(
+                      f"::error::version {version} is already published in the manifest with checksum "
+                      f"{published or '<none>'}; refusing to overwrite the release asset with {checksum}",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
+              print(f"manifest already contains {version} with the same checksum (idempotent republish)")
+              break
+          PY
 
       - name: Create or update GitHub release
         env:
@@ -323,18 +414,24 @@ jobs:
           REPO_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           CRED_HELPER='!gh auth git-credential'
           EXISTS=$(git -c credential.helper= -c credential.helper="$CRED_HELPER" ls-remote --heads "$REPO_URL" refs/heads/manifest)
+          INIT_FLAG=()
           if [ -n "$EXISTS" ]; then
             git -c credential.helper= -c credential.helper="$CRED_HELPER" clone --depth 1 --branch manifest "$REPO_URL" "$WORK"
+            if [ ! -s "$WORK/manifest.json" ]; then
+              echo "::error::manifest branch exists but manifest.json is missing or empty"
+              exit 1
+            fi
           else
             git -C "$WORK" init -q -b manifest
             git -C "$WORK" remote add origin "$REPO_URL"
+            INIT_FLAG=(--init)
           fi
           cd "$WORK"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           python3 "$GITHUB_WORKSPACE/.github/scripts/update_manifest.py" \
             --manifest "$WORK/manifest.json" \
-            --init \
+            "${INIT_FLAG[@]}" \
             --build-yaml "$GITHUB_WORKSPACE/build.yaml" \
             --version "$VERSION" \
             --target-abi "$TARGET_ABI" \

@@ -30,11 +30,11 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-VERSION_RE = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
-COMMIT_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+VERSION_RE = re.compile(r"\d+\.\d+\.\d+\.\d+\Z")
+COMMIT_RE = re.compile(r"[0-9a-fA-F]{7,40}\Z")
 CHANNELS = ("latest", "dev")
-BUILT_AT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
-ZIP_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+BUILT_AT_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z")
+ZIP_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 
 
 class BuildInfoError(ValueError):
@@ -50,9 +50,19 @@ def sha256_file(path: Path) -> str:
 
 
 def validate_zip_name(zip_name: str) -> str:
-    if not zip_name or not ZIP_NAME_RE.match(zip_name) or Path(zip_name).name != zip_name:
+    if (
+        not zip_name
+        or not ZIP_NAME_RE.fullmatch(zip_name)
+        or Path(zip_name).name != zip_name
+    ):
         raise BuildInfoError(f"zip name must be a simple basename, got {zip_name!r}")
     return zip_name
+
+
+def expected_zip_name(channel: str, version: str) -> str:
+    if channel == "dev":
+        return "jellyflix-dev.zip"
+    return f"jellyflix_{version}.zip"
 
 
 def build_info(
@@ -66,15 +76,20 @@ def build_info(
 ) -> dict:
     if channel not in CHANNELS:
         raise BuildInfoError(f"channel must be one of {', '.join(CHANNELS)}, got {channel!r}")
-    if not VERSION_RE.match(version):
+    if not VERSION_RE.fullmatch(version):
         raise BuildInfoError(f"version must be X.Y.Z.W, got {version!r}")
-    if not COMMIT_RE.match(commit):
+    if not COMMIT_RE.fullmatch(commit):
         raise BuildInfoError(f"commit must be 7-40 hex characters, got {commit!r}")
     normalized_commit = commit.lower()
     validate_zip_name(zip_name)
+    expected_name = expected_zip_name(channel, version)
+    if zip_name != expected_name:
+        raise BuildInfoError(
+            f"zip name for channel {channel!r} must be {expected_name!r}, got {zip_name!r}"
+        )
     if not built_at:
         built_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    elif not BUILT_AT_RE.match(built_at):
+    elif not BUILT_AT_RE.fullmatch(built_at):
         raise BuildInfoError(f"built-at must be UTC YYYY-MM-DDTHH:MM:SSZ, got {built_at!r}")
     dll_path = Path(dll_path)
     zip_path = Path(zip_path)
@@ -82,6 +97,10 @@ def build_info(
         raise BuildInfoError(f"plugin DLL not found: {dll_path}")
     if not zip_path.is_file():
         raise BuildInfoError(f"release zip not found: {zip_path}")
+    if zip_path.name != zip_name:
+        raise BuildInfoError(
+            f"release zip basename {zip_path.name!r} does not match zip name {zip_name!r}"
+        )
     return {
         "channel": channel,
         "version": version,

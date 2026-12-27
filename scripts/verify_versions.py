@@ -9,6 +9,8 @@ Checks:
   * build.yaml has the same version, valid targetAbi, expected guid and the
     metadata required by the plugin catalog (name, description, overview,
     owner, category MoviesAndShows, imageUrl, StreamFlix credit).
+  * The csproj/packages.lock.json Jellyfin.Controller and Jellyfin.Model
+    versions agree and match build.yaml targetAbi (12.4.0 -> 12.4.0.0).
   * CHANGELOG.md contains a non-empty section for that exact version.
   * If --tag is passed (release/CI tag), it must be exactly v<version>.
 """
@@ -16,11 +18,12 @@ Checks:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS_DIR = REPO_ROOT / ".github" / "scripts"
@@ -39,10 +42,128 @@ from update_manifest import (  # noqa: E402
 
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+\.\d+$")
 BOUND_PROPERTIES = ("AssemblyVersion", "FileVersion", "ProductVersion", "InformationalVersion")
+JELLYFIN_PACKAGES = ("Jellyfin.Controller", "Jellyfin.Model")
 
 
 def _local_name(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
+
+
+def _normalize_nuget_version(value: str) -> Optional[str]:
+    """Normalize a numeric NuGet version to the four-part targetAbi form."""
+    version = str(value).strip()
+    if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", version):
+        return version
+    if re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return version + ".0"
+    return None
+
+
+def read_jellyfin_package_versions(
+    csproj_path: Path, lock_path: Optional[Path] = None
+) -> tuple[Dict[str, Dict[str, str]], List[str]]:
+    """Read Jellyfin.Controller/Jellyfin.Model versions from csproj and lock file."""
+    errors: List[str] = []
+    versions: Dict[str, Dict[str, str]] = {
+        package: {"csproj": "", "lock": ""} for package in JELLYFIN_PACKAGES
+    }
+
+    if not csproj_path.is_file():
+        errors.append(f"missing csproj: {csproj_path}")
+    else:
+        try:
+            root = ET.parse(csproj_path).getroot()
+        except ET.ParseError as exc:
+            errors.append(f"invalid csproj XML: {exc}")
+        else:
+            seen: Dict[str, List[str]] = {package: [] for package in JELLYFIN_PACKAGES}
+            for elem in root.iter():
+                if _local_name(elem.tag) != "PackageReference":
+                    continue
+                include = (elem.attrib.get("Include") or "").strip()
+                if include not in seen:
+                    continue
+                raw = (
+                    elem.attrib.get("Version")
+                    or elem.attrib.get("VersionOverride")
+                    or next(
+                        (
+                            (child.text or "").strip()
+                            for child in elem
+                            if _local_name(child.tag) in ("Version", "VersionOverride")
+                        ),
+                        "",
+                    )
+                ).strip()
+                seen[include].append(raw)
+            for package in JELLYFIN_PACKAGES:
+                found = seen[package]
+                if not found:
+                    errors.append(f"csproj is missing PackageReference {package}")
+                    continue
+                if len(set(found)) > 1:
+                    errors.append(f"csproj has conflicting {package} versions: {sorted(set(found))}")
+                normalized = _normalize_nuget_version(found[0])
+                if normalized is None:
+                    errors.append(
+                        f"csproj {package} version must be numeric X.Y.Z or X.Y.Z.W, got {found[0]!r}"
+                    )
+                else:
+                    versions[package]["csproj"] = normalized
+
+    lock_path = lock_path or csproj_path.with_name("packages.lock.json")
+    if not lock_path.is_file():
+        errors.append(f"missing packages.lock.json: {lock_path}")
+    else:
+        try:
+            lock_data = json.loads(lock_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"invalid packages.lock.json: {exc}")
+        else:
+            dependencies = lock_data.get("dependencies") if isinstance(lock_data, dict) else None
+            if not isinstance(dependencies, dict):
+                errors.append("packages.lock.json has no dependencies object")
+            else:
+                resolved: Dict[str, set[str]] = {package: set() for package in JELLYFIN_PACKAGES}
+                for target in dependencies.values():
+                    if not isinstance(target, dict):
+                        continue
+                    for package in JELLYFIN_PACKAGES:
+                        entry = target.get(package)
+                        if not isinstance(entry, dict):
+                            continue
+                        raw = str(entry.get("resolved", "")).strip()
+                        if not raw:
+                            errors.append(
+                                f"packages.lock.json entry {package} has no resolved version"
+                            )
+                            continue
+                        normalized = _normalize_nuget_version(raw)
+                        if normalized is None:
+                            errors.append(
+                                f"packages.lock.json {package} resolved version is not numeric: {raw!r}"
+                            )
+                        else:
+                            resolved[package].add(normalized)
+                for package in JELLYFIN_PACKAGES:
+                    values = resolved[package]
+                    if not values:
+                        errors.append(f"packages.lock.json is missing {package}")
+                    elif len(values) > 1:
+                        errors.append(
+                            f"packages.lock.json has multiple {package} versions: {sorted(values)}"
+                        )
+                    else:
+                        versions[package]["lock"] = next(iter(values))
+
+    for package in JELLYFIN_PACKAGES:
+        csproj_version = versions[package]["csproj"]
+        lock_version = versions[package]["lock"]
+        if csproj_version and lock_version and csproj_version != lock_version:
+            errors.append(
+                f"{package} version mismatch: csproj {csproj_version} != packages.lock.json {lock_version}"
+            )
+    return versions, errors
 
 
 def read_csproj_version(csproj_path: Path) -> tuple[str, List[str]]:
@@ -105,6 +226,26 @@ def check_repository(root: Path = REPO_ROOT, tag: Optional[str] = None) -> List[
             target_abi = str(data.get("targetAbi", "")).strip()
             if not VERSION_RE.match(target_abi):
                 errors.append(f"build.yaml targetAbi must be X.Y.Z.W, got {target_abi!r}")
+            package_versions, package_errors = read_jellyfin_package_versions(
+                csproj, root / "src" / "Jellyfin.Plugin.Jellyflix" / "packages.lock.json"
+            )
+            errors.extend(package_errors)
+            package_targets = {
+                versions["csproj"]
+                for versions in package_versions.values()
+                if versions["csproj"]
+            }
+            if len(package_targets) > 1:
+                errors.append(
+                    "Jellyfin NuGet package versions differ: "
+                    + ", ".join(f"{pkg} {v['csproj']}" for pkg, v in package_versions.items())
+                )
+            elif len(package_targets) == 1 and VERSION_RE.match(target_abi):
+                expected_abi = next(iter(package_targets))
+                if target_abi != expected_abi:
+                    errors.append(
+                        f"build.yaml targetAbi {target_abi} does not match Jellyfin NuGet packages {expected_abi}"
+                    )
             if str(data.get("category", "")).strip() != "MoviesAndShows":
                 errors.append("build.yaml category must be 'MoviesAndShows'")
             if not str(data.get("imageUrl", "")).strip():

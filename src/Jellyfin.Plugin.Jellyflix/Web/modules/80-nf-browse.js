@@ -91,6 +91,11 @@
         var img = A.el('img');
         img.alt = '';
         img.loading = 'lazy';
+        img.addEventListener('error', function () {
+          if (img.parentNode) {
+            img.replaceWith(A.icon('person'));
+          }
+        });
         img.src = A.imageUrl(item.Id, 'Primary', tag, 320);
         ph.appendChild(img);
       } else {
@@ -306,7 +311,10 @@
       }
       renderExploreLine(line, query, genres);
     }).catch(function () {
-      /* line stays empty and hidden */
+      /* Remove the failed line so the next run can retry the request. */
+      if (line.getAttribute('data-q') === query) {
+        line.remove();
+      }
     });
   }
 
@@ -370,7 +378,8 @@
   var RECENT_MAX = 8;
 
   function recentKey() {
-    return 'jellyflix-recent-' + A.api().getCurrentUserId();
+    var c = A.api();
+    return 'jellyflix-recent-' + (c && c.getCurrentUserId ? (c.getCurrentUserId() || 'anon') : 'anon');
   }
 
   function recent() {
@@ -412,7 +421,7 @@
 
   function recentBlock(page) {
     var host = page.querySelector('.searchSuggestions:not(.hide)');
-    if (!host || host.querySelector('.nf-recent') || !A.genreList) {
+    if (!host || host.querySelector('.nf-recent')) {
       return;
     }
     var box = A.el('div', 'nf-recent padded-left padded-right');
@@ -437,8 +446,11 @@
       box.appendChild(head);
       box.appendChild(chips);
     }
-    A.genreList().then(function (g) {
-      if (!g.length) {
+    if (typeof A.genreList !== 'function') {
+      return;
+    }
+    Promise.resolve(A.genreList()).then(function (g) {
+      if (!g || !g.length) {
         return;
       }
       var h = A.el('div', 'nf-recent-head');
@@ -558,6 +570,17 @@
     mlInfo = {};
   }
 
+  function cleanupMyList() {
+    document.querySelectorAll('.amb-mylist-page').forEach(function (p) {
+      p.classList.remove('amb-mylist-page');
+    });
+    document.querySelectorAll('.amb-mylist-head').forEach(function (h) { h.remove(); });
+    document.querySelectorAll('.itemsContainer[data-amb-group]').forEach(function (b) {
+      b.removeAttribute('data-amb-group');
+    });
+    document.querySelectorAll('.amb-ml-group').forEach(function (h) { h.remove(); });
+  }
+
   /* My List page (#/list of favorite movies and series): a title and count
      on the left, the toolbar on the right, like the Movies / TV Shows pages. */
   function runMyListPage() {
@@ -586,7 +609,7 @@
     if (cnt.textContent !== label) {
       cnt.textContent = label;
     }
-    cnt.setAttribute('aria-label', A.t('nfbMyListHint'));
+    if (label) { cnt.setAttribute('aria-label', label); } else { cnt.removeAttribute('aria-label'); }
     // The list page draws bare posters: add title and year under each one,
     // like the library grids.
     groupMyList(page);
@@ -724,6 +747,7 @@
         mlTotalStatus = 'idle';
         mlTotalGen++;
         mlTotalErrorShown = false;
+        cleanupMyList();
       }
       if (route === '/search') {
         /* the header search box animates open after navigation */

@@ -152,6 +152,12 @@ public class PublicJellyflixConfig
     public bool Enabled { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether a valid TMDb API key is configured
+    /// on the server. The key itself is never exposed.
+    /// </summary>
+    public bool HasTmdb { get; set; }
+
+    /// <summary>
     /// Builds the public settings from the full configuration.
     /// </summary>
     /// <param name="c">Plugin configuration.</param>
@@ -159,6 +165,7 @@ public class PublicJellyflixConfig
     public static PublicJellyflixConfig From(Configuration.PluginConfiguration c)
     {
         ArgumentNullException.ThrowIfNull(c);
+        var tmdbKey = (c.TmdbApiKey ?? string.Empty).Trim();
         return new PublicJellyflixConfig
         {
             AccentColor = c.AccentColor,
@@ -207,7 +214,8 @@ public class PublicJellyflixConfig
             ShowProfilePicker = c.ShowProfilePicker,
             HideAvatarChange = c.HideAvatarChange,
             HideMyMediaRow = c.HideMyMediaRow,
-            Enabled = c.Enabled
+            Enabled = c.Enabled,
+            HasTmdb = tmdbKey.Length > 0 && Configuration.ConfigValidation.IsValidTmdbKey(tmdbKey)
         };
     }
 

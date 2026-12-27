@@ -296,31 +296,77 @@ html.jellyflix .amb-login-profiles .readOnlyContent > .emby-button.amb-manual:ho
 }
 
 html.jellyflix.layout-tv .amb-login-card:not(.amb-login-profiles) {
-  width: 450px;
+  width: clamp(520px, 32vw, 880px);
   font-size: 1em;
+  padding: clamp(44px, 3.2vw, 88px) clamp(48px, 3.4vw, 96px) clamp(36px, 2.6vw, 72px) !important;
+}
+html.jellyflix.layout-tv .amb-login-card .sectionTitle {
+  font-size: clamp(38px, 2.6vw, 64px) !important;
+  margin-bottom: clamp(20px, 1.5vw, 40px) !important;
+}
+html.jellyflix.layout-tv .amb-login-card .amb-float .inputLabel {
+  top: clamp(16px, 1.1vw, 26px);
+  font-size: clamp(16px, 1.1vw, 26px);
+}
+html.jellyflix.layout-tv .amb-login-card .amb-float:focus-within .inputLabel,
+html.jellyflix.layout-tv .amb-login-card .amb-float:has(.emby-input:not(:placeholder-shown)) .inputLabel {
+  top: clamp(6px, 0.45vw, 10px);
+  font-size: clamp(12px, 0.8vw, 18px);
+}
+html.jellyflix.layout-tv .amb-login-card .emby-input {
+  height: clamp(58px, 4.2vw, 96px);
+  font-size: clamp(18px, 1.25vw, 30px);
+}
+html.jellyflix.layout-tv .amb-login-card .button-submit {
+  height: clamp(54px, 3.8vw, 88px);
+  font-size: clamp(18px, 1.25vw, 30px);
+}
+html.jellyflix.layout-tv .amb-login-card .checkboxLabel,
+html.jellyflix.layout-tv .amb-login-card .readOnlyContent > .emby-button {
+  font-size: clamp(17px, 1.1vw, 26px);
+}
+html.jellyflix.layout-tv .amb-login-card .loginDisclaimerContainer {
+  font-size: clamp(14px, 0.9vw, 21px);
+}
+html.jellyflix.layout-tv .amb-login-profiles .amb-who {
+  font-size: clamp(36px, 3.5vw, 80px) !important;
+}
+html.jellyflix.layout-tv .amb-login-profiles #divUsers {
+  gap: clamp(20px, 2vw, 48px);
+}
+html.jellyflix.layout-tv .amb-login-profiles #divUsers .card {
+  width: clamp(110px, 10vw, 240px) !important;
+}
+html.jellyflix.layout-tv .amb-login-profiles #divUsers .cardText {
+  font-size: clamp(16px, 1.3vw, 30px);
+}
+html.jellyflix.layout-tv .amb-login-brand .amb-login-name {
+  font-size: clamp(28px, 2vw, 52px);
 }
 
 /* Phone: no box, black page */
-@media (max-width: 740px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix body.amb-login.amb-login-own-bg .backdropContainer,
   html.jellyflix body.amb-login .amb-login-bg {
     display: none !important;
   }
   html.jellyflix #loginPage {
     align-items: flex-start;
-    padding: calc(env(safe-area-inset-top, 0px) + 140px) 0 24px !important;
+    padding: calc(env(safe-area-inset-top, 0px) + 140px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px)) !important;
+    box-sizing: border-box;
   }
   html.jellyflix .amb-login-card {
     width: 100%;
     max-width: none;
-    padding: 0 24px !important;
+    box-sizing: border-box;
+    padding: 0 calc(24px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px)) !important;
     background: transparent;
   }
   html.jellyflix .amb-login-brand {
     position: absolute;
     top: calc(env(safe-area-inset-top, 0px) + 48px);
-    left: 24px;
-    right: 24px;
+    left: calc(24px + env(safe-area-inset-left, 0px));
+    right: calc(24px + env(safe-area-inset-right, 0px));
   }
   /* Keep the logo inside the 80px header band so it never covers the title */
   html.jellyflix body .amb-login-brand.has-logo .amb-login-logo {
@@ -359,7 +405,7 @@ html.jellyflix body.amb-login:not(.amb-login-own-bg) #loginPage {
 }
 
 /* Phone: plain black sign-in page, no splash screen. */
-@media (max-width: 740px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix body.amb-login .backdropContainer,
   html.jellyflix body.amb-login .backgroundContainer {
     display: none !important;
@@ -371,7 +417,7 @@ html.jellyflix body.amb-login:not(.amb-login-own-bg) #loginPage {
 }
 
 /* Phone: Quick Connect, Forgot password and Change server stacked and centered. */
-@media (max-width: 740px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix #loginPage .readOnlyContent:has(.btnQuick, .btnForgotPassword, .btnSelectServer) {
     display: flex !important;
     flex-direction: column !important;
@@ -385,5 +431,19 @@ html.jellyflix body.amb-login:not(.amb-login-own-bg) #loginPage {
     width: auto !important;
     text-align: center !important;
     justify-content: center !important;
+  }
+}
+
+
+/* Phone landscape: compact top spacing so the form stays above the fold. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix #loginPage {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 78px) !important;
+  }
+  html.jellyflix .amb-login-brand {
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+  }
+  html.jellyflix .amb-login-card .sectionTitle {
+    margin-bottom: 16px !important;
   }
 }

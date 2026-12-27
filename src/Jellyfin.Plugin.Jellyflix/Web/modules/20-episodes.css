@@ -933,8 +933,14 @@ html.jellyflix .amb-eps-stack-expand .material-icons {
   }
   html.jellyflix .amb-eps-select {
     min-width: 0;
+    min-height: 44px;
     font-size: 15px;
     padding: 6px 4px 6px 12px;
+  }
+  html.jellyflix .amb-eps-season-seen,
+  html.jellyflix .amb-eps-seen {
+    min-width: 44px;
+    min-height: 44px;
   }
   html.jellyflix .amb-eps-row {
     grid-template-columns: 128px minmax(0, 1fr);

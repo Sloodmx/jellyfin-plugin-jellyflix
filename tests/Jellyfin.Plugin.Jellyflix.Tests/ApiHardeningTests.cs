@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -737,5 +738,167 @@ public class ControllerHardeningTests
         Assert.Equal(2, shuffledSmall.Length);
         Assert.Equal(small.OrderBy(x => x), shuffledSmall.OrderBy(x => x));
         Assert.Empty(PosterWallService.Shuffle(Array.Empty<string>(), 40));
+    }
+}
+
+public class DelegateLibraryProxy : DispatchProxy
+{
+    public Func<List<MediaBrowser.Controller.Entities.BaseItem>>? OnGetItemList { get; set; }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+    {
+        if (targetMethod?.Name == nameof(ILibraryManager.GetItemList))
+        {
+            return OnGetItemList?.Invoke() ?? new List<MediaBrowser.Controller.Entities.BaseItem>();
+        }
+
+        var returnType = targetMethod?.ReturnType;
+        if (returnType is null || returnType == typeof(void))
+        {
+            return null;
+        }
+
+        if (returnType == typeof(Task))
+        {
+            return Task.CompletedTask;
+        }
+
+        return returnType.IsValueType ? Activator.CreateInstance(returnType) : null;
+    }
+}
+
+[Collection("PluginStatics")]
+public class AuditControllerTests
+{
+    [Fact]
+    public async Task GetLoginBackdrops_ReturnsEmptyWhenPluginDisabled()
+    {
+        using var plugin = new PluginScope(c =>
+        {
+            c.Enabled = false;
+            c.LoginBackground = "PosterWall";
+            c.PosterWallLibraryIds = Guid.NewGuid().ToString("D");
+        });
+        var library = DispatchProxy.Create<ILibraryManager, DelegateLibraryProxy>();
+        ((DelegateLibraryProxy)(object)library).OnGetItemList = () => throw new InvalidOperationException("library query must not run");
+        var controller = new JellyflixController(library, null!, NullLogger<JellyflixController>.Instance);
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        var result = await controller.GetLoginBackdrops(CancellationToken.None);
+
+        Assert.NotNull(result.Value);
+        Assert.Empty(result.Value!);
+        Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
+    }
+
+    [Fact]
+    public async Task GetBrandLogo_UsesRevalidatingCacheControlAndConditionalRequests()
+    {
+        using var plugin = new PluginScope(c => c.BrandLogoUrl = "https://example.com/logo.png");
+        var snapshotType = typeof(JellyflixController).GetNestedType("LogoSnapshot", BindingFlags.NonPublic)!;
+        var constructor = snapshotType
+            .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Single(c => c.GetParameters().Length == 6);
+        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00 };
+        var snapshot = constructor.Invoke(new object[]
+        {
+            "https://example.com/logo.png",
+            png,
+            "image/png",
+            "\"etag1\"",
+            DateTime.UtcNow,
+            DateTime.MinValue
+        });
+        var field = typeof(JellyflixController).GetField("_logo", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var previous = field.GetValue(null);
+        field.SetValue(null, snapshot);
+        try
+        {
+            var library = DispatchProxy.Create<ILibraryManager, DelegateLibraryProxy>();
+            var controller = new JellyflixController(library, null!, NullLogger<JellyflixController>.Instance);
+            controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+            var result = await controller.GetBrandLogo(CancellationToken.None);
+
+            Assert.Equal("no-cache", controller.Response.Headers.CacheControl.ToString());
+            Assert.Equal("\"etag1\"", controller.Response.Headers.ETag.ToString());
+            var file = Assert.IsType<FileContentResult>(result);
+            Assert.Equal(png, file.FileContents);
+
+            var secondContext = new DefaultHttpContext();
+            secondContext.Request.Headers.IfNoneMatch = "\"etag1\"";
+            controller.ControllerContext = new ControllerContext { HttpContext = secondContext };
+            var second = await controller.GetBrandLogo(CancellationToken.None);
+            var notModified = Assert.IsType<StatusCodeResult>(second);
+            Assert.Equal(StatusCodes.Status304NotModified, notModified.StatusCode);
+            Assert.Equal("no-cache", secondContext.Response.Headers.CacheControl.ToString());
+        }
+        finally
+        {
+            field.SetValue(null, previous);
+        }
+    }
+
+    [Fact]
+    public async Task PosterWall_CancelledCallerDoesNotAllowConcurrentBuilds()
+    {
+        ResetPosterWallState();
+        var entered = new ManualResetEventSlim(false);
+        var release = new ManualResetEventSlim(false);
+        var builds = 0;
+        var concurrent = 0;
+        var maxConcurrent = 0;
+        var library = DispatchProxy.Create<ILibraryManager, DelegateLibraryProxy>();
+        ((DelegateLibraryProxy)(object)library).OnGetItemList = () =>
+        {
+            Interlocked.Increment(ref builds);
+            var current = Interlocked.Increment(ref concurrent);
+            int observed;
+            do
+            {
+                observed = Volatile.Read(ref maxConcurrent);
+                if (current <= observed)
+                {
+                    break;
+                }
+            }
+            while (Interlocked.CompareExchange(ref maxConcurrent, current, observed) != observed);
+            entered.Set();
+            release.Wait(TimeSpan.FromSeconds(5));
+            Interlocked.Decrement(ref concurrent);
+            return new List<MediaBrowser.Controller.Entities.BaseItem>();
+        };
+        var allowed = new[] { Guid.NewGuid() };
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            var first = PosterWallService.GetShuffledAsync(library, allowed, cts.Token);
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+
+            var second = PosterWallService.GetShuffledAsync(library, allowed, CancellationToken.None);
+            await Task.Delay(50);
+            Assert.Equal(1, Volatile.Read(ref builds));
+            Assert.Equal(1, Volatile.Read(ref concurrent));
+
+            release.Set();
+            var result = await second.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Empty(result);
+            Assert.Equal(1, Volatile.Read(ref builds));
+            Assert.Equal(1, Volatile.Read(ref maxConcurrent));
+        }
+        finally
+        {
+            release.Set();
+            ResetPosterWallState();
+        }
+    }
+
+    private static void ResetPosterWallState()
+    {
+        var type = typeof(PosterWallService);
+        type.GetField("_pool", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, null);
+        type.GetField("_buildTask", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, null);
     }
 }

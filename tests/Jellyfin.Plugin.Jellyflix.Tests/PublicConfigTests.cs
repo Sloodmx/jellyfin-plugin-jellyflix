@@ -29,6 +29,7 @@ public class PublicConfigTests
         var configProps = typeof(PluginConfiguration).GetProperties().Select(p => p.Name).ToHashSet();
         var dtoProps = typeof(PublicJellyflixConfig).GetProperties().Select(p => p.Name).ToHashSet();
         var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel" };
+        var computedProps = new[] { "HasTmdb" };
 
         Assert.DoesNotContain("TmdbApiKey", dtoProps);
         Assert.DoesNotContain("PosterWallLibraryIds", dtoProps);
@@ -45,6 +46,11 @@ public class PublicConfigTests
 
         foreach (var name in dtoProps)
         {
+            if (computedProps.Contains(name))
+            {
+                continue;
+            }
+
             Assert.Contains(name, configProps);
         }
 
@@ -54,6 +60,7 @@ public class PublicConfigTests
         Assert.False(dto.RowComing);
         Assert.Equal("4k,hidden", dto.RowRecipes);
         Assert.True(dto.HeroTrailers);
+        Assert.True(dto.HasTmdb);
 
         var json = JsonSerializer.Serialize(dto);
         Assert.DoesNotContain(config.TmdbApiKey, json, StringComparison.Ordinal);
@@ -62,6 +69,41 @@ public class PublicConfigTests
         Assert.DoesNotContain("PosterWallLibraryIds", json, StringComparison.Ordinal);
         Assert.DoesNotContain("UpdateChannel", json, StringComparison.Ordinal);
         Assert.DoesNotContain("\"dev\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"HasTmdb\":true", json, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("secret-key-value")]
+    [InlineData("0123456789abcdef0123456789abcde")]
+    [InlineData("0123456789abcdef0123456789abcdef0")]
+    [InlineData("0123456789abcdef0123456789abcdeg")]
+    public void From_HasTmdbIsFalseForEmptyOrInvalidKeyAndNeverExposesIt(string key)
+    {
+        var config = new PluginConfiguration { TmdbApiKey = key };
+        var dto = PublicJellyflixConfig.From(config);
+
+        Assert.False(dto.HasTmdb);
+        var json = JsonSerializer.Serialize(dto);
+        Assert.Contains("\"HasTmdb\":false", json, StringComparison.Ordinal);
+        if (key.Trim().Length > 0)
+        {
+            Assert.DoesNotContain(key.Trim(), json, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void From_HasTmdbIsTrueForValidTrimmedKeyWithoutExposingIt()
+    {
+        const string key = "0123456789abcdef0123456789abcdef";
+        var config = new PluginConfiguration { TmdbApiKey = "  " + key + "  " };
+        var dto = PublicJellyflixConfig.From(config);
+
+        Assert.True(dto.HasTmdb);
+        var json = JsonSerializer.Serialize(dto);
+        Assert.Contains("\"HasTmdb\":true", json, StringComparison.Ordinal);
+        Assert.DoesNotContain(key, json, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -106,7 +148,9 @@ public class PublicConfigTests
         var config = new PluginConfiguration();
         config.TmdbApiKey = "secret-key-value";
         config.PosterWallLibraryIds = "11111111-1111-1111-1111-111111111111";
-        var json = JsonSerializer.Serialize(PublicJellyflixConfig.From(config));
+        var dto = PublicJellyflixConfig.From(config);
+        var json = JsonSerializer.Serialize(dto);
+        Assert.False(dto.HasTmdb);
         Assert.DoesNotContain("secret-key-value", json, StringComparison.Ordinal);
         Assert.DoesNotContain("11111111-1111-1111-1111-111111111111", json, StringComparison.Ordinal);
     }

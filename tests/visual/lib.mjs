@@ -139,12 +139,25 @@ export function comparePngBuffers(baseBuf, curBuf, maxDiff = DEFAULT_MAX_DIFF) {
 // Compare outFile with baseFile. A missing baseline without --update is a
 // failure: silently copying the current image as baseline (the old
 // behaviour) made deleting a baseline look green.
+//
+// With --update the capture is NOT copied yet: callers stage it in a
+// PendingBaselines collector and only commit at the end of a fully passing run.
 export function resolveBaseline({ curFile, baseFile, update = false, maxDiff = DEFAULT_MAX_DIFF }) {
   const existed = fs.existsSync(baseFile);
   if (update) {
-    fs.mkdirSync(path.dirname(baseFile), { recursive: true });
-    fs.copyFileSync(curFile, baseFile);
-    return { status: existed ? 'updated' : 'new', diff: 0, note: null, diffPng: null, pixels: 0 };
+    if (!fs.existsSync(curFile)) {
+      throw new Error(`cannot stage baseline: capture missing: ${curFile}`);
+    }
+    return {
+      status: existed ? 'updated' : 'new',
+      diff: 0,
+      note: null,
+      diffPng: null,
+      pixels: 0,
+      pending: true,
+      curFile,
+      baseFile,
+    };
   }
   if (!existed) {
     return {
@@ -161,6 +174,47 @@ export function resolveBaseline({ curFile, baseFile, update = false, maxDiff = D
 
 export function isPassingStatus(status) {
   return status === 'ok' || status === 'updated' || status === 'new';
+}
+
+// Collect baseline captures staged during --update and copy them only once the
+// whole run has passed. Steps use their own collector and merge into the run
+// collector only after their assertions and tracker checks succeed.
+export function createPendingBaselines() {
+  const entries = new Map();
+  return {
+    stage(curFile, baseFile) {
+      const baseResolver = path.resolve(baseFile);
+      entries.set(baseResolver, {
+        curFile: path.resolve(curFile),
+        baseFile: baseResolver,
+      });
+    },
+    merge(other) {
+      if (!other) return;
+      for (const entry of other.entries()) {
+        entries.set(entry.baseFile, entry);
+      }
+    },
+    entries() {
+      return [...entries.values()];
+    },
+    size() {
+      return entries.size;
+    },
+    commit() {
+      let count = 0;
+      for (const { curFile, baseFile } of entries.values()) {
+        fs.mkdirSync(path.dirname(baseFile), { recursive: true });
+        fs.copyFileSync(curFile, baseFile);
+        count += 1;
+      }
+      entries.clear();
+      return count;
+    },
+    discard() {
+      entries.clear();
+    },
+  };
 }
 
 // ------------------------------------------------------------------ polling

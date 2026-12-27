@@ -70,7 +70,9 @@ public class UserPreferenceStore
     /// <param name="fallback">Server default.</param>
     /// <returns>The version to use.</returns>
     public static string Resolve(string? chosen, string? fallback)
-        => chosen ?? (IsValid(fallback) ? fallback! : string.Empty);
+        => IsValid(chosen)
+            ? chosen!
+            : (IsValid(fallback) ? fallback! : string.Empty);
 
     /// <summary>
     /// Saves the audio version a user prefers.
@@ -79,6 +81,11 @@ public class UserPreferenceStore
     /// <param name="value">A valid preference.</param>
     public void SetAudio(Guid userId, string value)
     {
+        if (!IsValid(value))
+        {
+            throw new ArgumentException("Audio preference must be '', 'VFQ', 'VFF' or 'VO'.", nameof(value));
+        }
+
         lock (_lock)
         {
             // Fails without touching memory or disk when the existing file

@@ -293,7 +293,7 @@ html.jellyflix.layout-tv .nf-taste-panel .nf-taste-more:focus {
 @media (max-width: 1150px) {
   html.jellyflix .nf-taste-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 700px) {
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-taste-panel .nf-panel-body { padding-bottom: 0; }
   html.jellyflix .nf-taste { font-size: 15px; }
   html.jellyflix .nf-taste-intro { font-size: 0.96em; }
@@ -310,6 +310,8 @@ html.jellyflix.layout-tv .nf-taste-panel .nf-taste-more:focus {
     gap: 0.55em;
     padding-top: 0.7em;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.8em);
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   html.jellyflix .nf-taste-count { flex-basis: 100%; font-size: 0.9em; }
   html.jellyflix .nf-taste-actions { width: 100%; margin-left: 0; }

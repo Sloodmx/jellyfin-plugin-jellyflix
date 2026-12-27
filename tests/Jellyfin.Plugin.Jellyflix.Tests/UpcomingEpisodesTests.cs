@@ -112,6 +112,56 @@ public class UpcomingEpisodesTests
     }
 
     [Fact]
+    public void CollectPresentEpisodes_BoundsHugeRangesAndIgnoresNegatives()
+    {
+        var episodes = new[]
+        {
+            MakeEpisode(1, 1, null, false, indexNumberEnd: int.MaxValue),
+            MakeEpisode(1, 5, null, false, indexNumberEnd: -5),
+            MakeEpisode(1, -2, null, false),
+            MakeEpisode(2, 3, null, false, indexNumberEnd: 2000),
+            MakeEpisode(3, int.MaxValue - 2, null, false, indexNumberEnd: int.MaxValue)
+        };
+
+        var result = JellyflixUpcomingController.CollectPresentEpisodes(episodes);
+
+        Assert.Equal(1000, result[1].Count);
+        Assert.Contains(1, result[1]);
+        Assert.Contains(1000, result[1]);
+        Assert.DoesNotContain(1001, result[1]);
+        Assert.Contains(5, result[1]);
+        Assert.DoesNotContain(-2, result[1]);
+
+        Assert.Equal(1000, result[2].Count);
+        Assert.Contains(3, result[2]);
+        Assert.Contains(1002, result[2]);
+        Assert.DoesNotContain(1003, result[2]);
+
+        Assert.Equal(
+            new HashSet<int> { int.MaxValue - 2, int.MaxValue - 1, int.MaxValue },
+            result[3]);
+    }
+
+    [Fact]
+    public void SelectUpcoming_AppliesClientTimezoneToLocalAirDate()
+    {
+        var utcPremiere = new DateTime(2027, 1, 2, 2, 0, 0, DateTimeKind.Utc);
+        var episode = MakeEpisode(1, 1, utcPremiere, true, "New Year");
+
+        var utcResult = JellyflixUpcomingController.SelectUpcoming(
+            [episode], "42", new DateTime(2027, 1, 2), 0);
+        var estResult = JellyflixUpcomingController.SelectUpcoming(
+            [episode], "42", new DateTime(2027, 1, 1), 300);
+        var plusFiveResult = JellyflixUpcomingController.SelectUpcoming(
+            [episode], "42", new DateTime(2027, 1, 2), -300);
+
+        Assert.Equal("2027-01-02", utcResult[0].AirDate);
+        Assert.Equal("2027-01-01", estResult[0].AirDate);
+        Assert.Equal("2027-01-02", plusFiveResult[0].AirDate);
+        Assert.Equal("42", estResult[0].SeriesTmdbId);
+    }
+
+    [Fact]
     public void MergeUpcoming_PrefersLocalAndSortsBySeasonAndEpisode()
     {
         var local = new[]

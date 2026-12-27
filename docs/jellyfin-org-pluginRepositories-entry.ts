@@ -6,11 +6,14 @@
 //
 // Do NOT open this PR until BOTH of these are true:
 //   1. The published `manifest` branch of jellyfin-plugin-jellyflix has working
-//      `imageUrl` and per-version `changelog` fields for Jellyflix (the Jellyfin
-//      website and clients read them; a missing/empty image or "See ..." changelog
-//      placeholder is not acceptable for the official listing).
+//      `imageUrl` and a per-version `changelog` for the current release (the
+//      release workflow writes real notes extracted from CHANGELOG.md; a
+//      missing/empty image or a "See release" placeholder is not acceptable for
+//      the official listing). Older frozen manifest entries are handled
+//      separately and are not a reason to rewrite the published history.
 //   2. The repository info is stable and the manifest URL below returns valid
-//      JSON with at least one release whose `targetAbi` matches current Jellyfin.
+//      JSON with at least one current release whose `targetAbi` (`12.4.0.0`)
+//      matches current Jellyfin 12.4.
 //
 // How to submit:
 //   1. Fork jellyfin/jellyfin.org.

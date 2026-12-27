@@ -2,6 +2,11 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Changed
+- Compatibility: raised `targetAbi` from `12.0.0.0` to `12.4.0.0`, matching the Jellyfin 12.4 NuGet packages the plugin is compiled against and the Jellyfin 12.4 visual test server. Jellyfin 12.4+ is now required (see `build.yaml`); version checks enforce that `targetAbi` matches the Jellyfin.Controller/Jellyfin.Model package versions.
+
 ## [1.4.0.2] - 2026-12-27
 
 ### Fixed

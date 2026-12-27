@@ -37,25 +37,35 @@ def summarize(paths: List[str]) -> str:
             if local(elem.tag) == "Counters":
                 counters = elem
                 break
+        counter_failed = 0
         if counters is not None:
             total += int(counters.attrib.get("total", 0))
             passed += int(counters.attrib.get("passed", 0))
-            failed += int(counters.attrib.get("failed", 0))
+            counter_failed += int(counters.attrib.get("failed", 0))
             # Some runners count errors separately; include them in failures.
-            failed += int(counters.attrib.get("error", 0))
+            counter_failed += int(counters.attrib.get("error", 0))
             skipped += int(counters.attrib.get("notExecuted", 0))
+        result_failed = 0
         for elem in root.iter():
             if local(elem.tag) != "UnitTestResult":
                 continue
             outcome = elem.attrib.get("outcome", "")
             if outcome.lower() not in ("passed", "notexecuted"):
+                # Includes Failed, Error, Timeout, Aborted and any other
+                # non-passing outcome not accounted for by the failed counter.
+                result_failed += 1
                 name = elem.attrib.get("testName", "<unknown>")
                 message = ""
                 for child in elem.iter():
                     if local(child.tag) == "Message" and child.text:
-                        message = child.text.strip().splitlines()[0][:240]
+                        message_lines = [
+                            line.strip() for line in child.text.splitlines() if line.strip()
+                        ]
+                        if message_lines:
+                            message = message_lines[0][:240]
                         break
                 failures.append(f"  - `{name}`: {message}" if message else f"  - `{name}`")
+        failed += max(counter_failed, result_failed)
     if not found:
         lines.append("No TRX files found.")
         return "\n".join(lines) + "\n"

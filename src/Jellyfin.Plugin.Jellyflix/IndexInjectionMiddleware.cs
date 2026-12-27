@@ -213,6 +213,9 @@ public class IndexInjectionMiddleware
             return null;
         }
 
+        var brSeen = false;
+        var gzipSeen = false;
+        var deflateSeen = false;
         double br = 0, gzip = 0, deflate = 0, star = 0;
         foreach (var raw in header)
         {
@@ -245,13 +248,16 @@ public class IndexInjectionMiddleware
                 switch (name)
                 {
                     case "br":
+                        brSeen = true;
                         br = Math.Max(br, quality);
                         break;
                     case "gzip":
                     case "x-gzip":
+                        gzipSeen = true;
                         gzip = Math.Max(gzip, quality);
                         break;
                     case "deflate":
+                        deflateSeen = true;
                         deflate = Math.Max(deflate, quality);
                         break;
                     case "*":
@@ -261,17 +267,17 @@ public class IndexInjectionMiddleware
             }
         }
 
-        if (br <= 0)
+        if (!brSeen)
         {
             br = star;
         }
 
-        if (gzip <= 0)
+        if (!gzipSeen)
         {
             gzip = star;
         }
 
-        if (deflate <= 0)
+        if (!deflateSeen)
         {
             deflate = star;
         }
