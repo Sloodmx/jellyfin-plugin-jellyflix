@@ -27,15 +27,15 @@
       hrRec4k: '4K & HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Hidden Gems', hrRecShort: 'Short & Sweet', hrRecReturning: 'Returning Shows', hrRecNewMonth: 'New This Month', hrRecAcclaimed: 'Critically Acclaimed', hrRecTrending: 'Trending This Week'
     },
     fr: {
-      hrComingSoon: '\u00c0 venir cette semaine', hrSeeAll: 'Tout voir', hrToday: 'Aujourd\'hui', hrTomorrow: 'Demain', hrTba: 'TBA', hrNextEpisode: 'Prochain \u00e9pisode : {0}',
+      hrComingSoon: '\u00c0 venir cette semaine', hrSeeAll: 'Tout voir', hrToday: 'Aujourd\'hui', hrTomorrow: 'Demain', hrTba: '\u00c0 annoncer', hrNextEpisode: 'Prochain \u00e9pisode : {0}',
       hrRec4k: '4K et HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'P\u00e9pites cach\u00e9es', hrRecShort: 'Court et sympa', hrRecReturning: 'S\u00e9ries qui reviennent', hrRecNewMonth: 'Nouveaut\u00e9s du mois', hrRecAcclaimed: 'Acclam\u00e9 par la critique', hrRecTrending: 'Tendances de la semaine'
     },
     de: {
-      hrComingSoon: 'Demn\u00e4chst', hrSeeAll: 'Alle ansehen', hrToday: 'Heute', hrTomorrow: 'Morgen', hrTba: 'TBA', hrNextEpisode: 'N\u00e4chste Folge: {0}',
+      hrComingSoon: 'Demn\u00e4chst', hrSeeAll: 'Alle ansehen', hrToday: 'Heute', hrTomorrow: 'Morgen', hrTba: 'Noch offen', hrNextEpisode: 'N\u00e4chste Folge: {0}',
       hrRec4k: '4K & HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Verborgene Sch\u00e4tze', hrRecShort: 'Kurz & s\u00fc\u00df', hrRecReturning: 'Wiederkehrende Serien', hrRecNewMonth: 'Neu in diesem Monat', hrRecAcclaimed: 'Von Kritikern gelobt', hrRecTrending: 'Im Trend dieser Woche'
     },
     es: {
-      hrComingSoon: 'Pr\u00f3ximamente esta semana', hrSeeAll: 'Ver todo', hrToday: 'Hoy', hrTomorrow: 'Ma\u00f1ana', hrTba: 'TBA', hrNextEpisode: 'Pr\u00f3ximo episodio: {0}',
+      hrComingSoon: 'Pr\u00f3ximamente esta semana', hrSeeAll: 'Ver todo', hrToday: 'Hoy', hrTomorrow: 'Ma\u00f1ana', hrTba: 'Por anunciar', hrNextEpisode: 'Pr\u00f3ximo episodio: {0}',
       hrRec4k: '4K y HDR', hrRecDv: 'Dolby Vision', hrRecHidden: 'Joyas ocultas', hrRecShort: 'Corto y dulce', hrRecReturning: 'Series que regresan', hrRecNewMonth: 'Novedades del mes', hrRecAcclaimed: 'Aclamado por la cr\u00edtica', hrRecTrending: 'Tendencias de la semana'
     }
   });
