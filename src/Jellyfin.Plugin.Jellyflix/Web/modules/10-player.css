@@ -104,34 +104,62 @@ html.jellyflix.amb-player-skin .osdHeader .MuiIconButton-root:hover {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* ---- Centred title in the control bar ---- */
+/* ---- Title in the header, next to the back arrow (right: set by script) ---- */
 html.jellyflix .amb-osd-info {
   display: none;
 }
 html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info {
-  display: block;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  max-width: min(36vw, 560px);
-  padding: 0;
+  display: flex;
+  position: fixed;
+  z-index: 2;
+  top: max(clamp(6px, 1.4vh, 14px), env(safe-area-inset-top, 0px));
+  left: calc(max(clamp(8px, 2vw, 32px), env(safe-area-inset-left, 0px)) + 60px);
+  right: 130px;
+  height: 64px;
+  align-items: center;
   color: #fff;
   pointer-events: none;
   font-family: var(--amb-font);
-  font-size: clamp(14px, 1.25vw, 19px);
+  font-size: clamp(16px, 1.25vw, 22px);
   line-height: 1.3;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+html.jellyflix.amb-player-skin.layout-tv #videoOsdPage .amb-osd-info {
+  height: 52px;
+}
+html.jellyflix.amb-player-skin.amb-osd-up #videoOsdPage .amb-osd-info {
+  opacity: 1;
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
   display: none !important;
 }
+html.jellyflix.amb-player-skin .amb-osd-title,
+html.jellyflix.amb-player-skin .amb-osd-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.jellyflix.amb-player-skin .amb-osd-title {
+  flex: none;
+  max-width: 100%;
+}
 @media (max-width: 800px) {
   html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info {
-    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    font-size: 15px;
+  }
+  html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info > span {
+    flex-shrink: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+  html.jellyflix.amb-player-skin .amb-osd-sub {
+    font-size: 13px;
   }
 }
 html.jellyflix.amb-player-skin .amb-osd-title {
@@ -272,8 +300,27 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons button:focus-visible > .
   transform: scale(1.18);
 }
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.8);
+  /* The client removes outlines on these buttons with !important. */
+  outline: 2px solid #fff !important;
   outline-offset: -2px;
+}
+/* Tablet and small window: an episode has 15 buttons. Smaller ones fit in one
+   row; the row wraps if a plugin adds more. */
+@media (max-width: 1100px) {
+  html.jellyflix.amb-player-skin .videoOsdBottom .buttons {
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .buttons button {
+    width: 44px;
+    height: 44px;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .buttons button > .material-icons {
+    font-size: 30px !important;
+  }
+  html.jellyflix.amb-player-skin .videoOsdBottom .btnPause > .material-icons {
+    font-size: 36px !important;
+  }
 }
 /* Phone */
 @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
@@ -351,6 +398,13 @@ html.jellyflix.amb-player-skin .videoOsdBottom .osdVolumeSliderContainer {
   }
 }
 
+/* Touch tablets have volume keys; the slider never collapses there. */
+@media (max-width: 1000px) and (hover: none) {
+  html.jellyflix.amb-player-skin .videoOsdBottom .osdVolumeSliderContainer {
+    display: none !important;
+  }
+}
+
 /* TV */
 html.jellyflix.amb-player-skin.layout-tv .videoOsdBottom .buttons {
   flex-wrap: nowrap;
@@ -402,6 +456,12 @@ html.jellyflix.amb-player-skin .skip-button:focus {
   html.jellyflix.amb-player-skin .skip-button {
     margin-right: max(1rem, env(safe-area-inset-right, 0px));
   }
+}
+
+/* The client draws it above everything: not over Playing Next or a panel. */
+html.jellyflix.amb-next-open .skip-button-container,
+html.jellyflix.amb-in-player.nf-panel-open .skip-button-container {
+  display: none !important;
 }
 
 /* ---- Up Next: solid dark card bottom-right ---- */
@@ -589,7 +649,9 @@ html.jellyflix.amb-pause-screen .amb-pause.is-on {
   opacity: 1;
 }
 html.jellyflix .amb-pause-inner {
+  min-width: 0;
   max-width: min(620px, 80vw);
+  overflow-wrap: anywhere;
   transform: translateY(12px);
   transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -664,8 +726,23 @@ html.jellyflix .amb-pause-flag {
   html.jellyflix .amb-pause-meta { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html.jellyflix.amb-player-skin #videoOsdPage .amb-osd-info { transition: none; }
   html.jellyflix .amb-pause,
   html.jellyflix .amb-pause-inner { transition: none !important; }
+}
+
+/* No captions through the text of the pause screen. */
+html.jellyflix.amb-pause-screen.amb-pause-on video::-webkit-media-text-track-container {
+  opacity: 0 !important;
+}
+html.jellyflix.amb-pause-screen.amb-pause-on video::cue {
+  color: transparent !important;
+  background: transparent !important;
+  text-shadow: none !important;
+}
+html.jellyflix.amb-pause-screen.amb-pause-on .videoSubtitles,
+html.jellyflix.amb-pause-screen.amb-pause-on .libassjs-canvas-parent {
+  visibility: hidden !important;
 }
 
 /* ---- Audio / Subtitles / Settings panels: flat dark, no blur ---- */
@@ -715,6 +792,8 @@ html.jellyflix.amb-in-player .actionSheet.opened .actionSheetMenuItem:has(.actio
 html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemText {
   font-weight: inherit;
   font-size: 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetMenuItem {
   color: #fff;
@@ -833,8 +912,38 @@ html.jellyflix.amb-in-player .actionSheet.opened .jf-sheet-close {
 html.jellyflix.amb-in-player .actionSheet.opened .jf-sheet-close:hover {
   background: rgba(255, 255, 255, 0.22);
 }
-html.jellyflix.amb-in-player .actionSheet.opened:has(.jf-sheet-close) .actionSheetContent {
-  padding-top: 36px;
+html.jellyflix.amb-in-player .actionSheet.opened:has(.jf-sheet-close) .actionSheetTitle {
+  margin-right: 52px !important;
+}
+html.jellyflix.amb-in-player .actionSheet.opened:has(.jf-sheet-close) .actionSheetContent:not(:has(.actionSheetTitle)) {
+  padding-top: 40px;
+}
+/* TV: sofa-size text, and the current row as a white bar with black content. */
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem {
+  min-height: 3.2vw;
+  font-size: 1.3vw;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetTitle {
+  font-size: 1.8vw !important;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem .actionSheetItemText {
+  font-size: 1.3vw !important;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
+  font-size: 1.15vw;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem .actionsheetMenuItemIcon {
+  color: #fff !important;
+  font-size: 1.6vw;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem:focus {
+  background: #fff !important;
+}
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem:focus,
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem:focus .actionSheetItemText,
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem:focus .actionSheetItemAsideText,
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem:focus .actionsheetMenuItemIcon {
+  color: #000 !important;
 }
 
 /* Seek bar: the thumb is always visible (it used to appear on hover only, so
@@ -908,7 +1017,6 @@ html.jellyflix .amb-next-bg {
   z-index: 0;
   background: #141416 center / cover no-repeat;
   filter: blur(1px) saturate(1.05);
-  transform: scale(1.03);
   pointer-events: none;
 }
 html.jellyflix .amb-next-bg::after {
@@ -932,7 +1040,9 @@ html.jellyflix .amb-next-content {
   width: min(720px, 100%);
   max-height: 100%;
   overflow-y: auto;
-  padding-right: clamp(0px, 4vw, 48px);
+  /* Room for the focus ring, which the scroll box would clip. */
+  margin: 0 0 -8px -8px;
+  padding: 0 clamp(8px, 4vw, 48px) 8px 8px;
   scrollbar-width: thin;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
 }
@@ -1081,7 +1191,9 @@ html.jellyflix .amb-next-btn:focus-visible {
     background: linear-gradient(0deg, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.72) 46%, rgba(0, 0, 0, 0.2) 100%);
   }
   html.jellyflix .amb-next-content {
-    padding-right: 0;
+    width: calc(100% + 16px);
+    margin-right: -8px;
+    padding-right: 8px;
   }
   html.jellyflix .amb-next-series {
     font-size: clamp(26px, 7vw, 38px);
@@ -1153,7 +1265,6 @@ html.jellyflix.amb-player-skin.layout-tv .amb-next-btn:focus {
 @media (prefers-reduced-motion: reduce) {
   html.jellyflix .amb-next-bg {
     filter: none;
-    transform: none;
   }
   html.jellyflix .amb-next-btn,
   html.jellyflix .amb-next-count-bar > span {
@@ -1162,6 +1273,14 @@ html.jellyflix.amb-player-skin.layout-tv .amb-next-btn:focus {
   html.jellyflix .amb-next-btn:active {
     transform: none !important;
   }
+}
+
+/* In the player, toasts sit under the header: the bottom holds the controls,
+   the skip button, the subtitles and the Playing Next buttons. */
+html.jellyflix.amb-in-player .nf-toasts,
+html.jellyflix.amb-in-player .amb-ptoasts {
+  top: calc(max(clamp(6px, 1.4vh, 14px), env(safe-area-inset-top, 0px)) + 70px);
+  bottom: auto;
 }
 
 /* Local player toast fallback (used only when A.nfToast / A.toast are absent) */
