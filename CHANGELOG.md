@@ -2,6 +2,12 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.4.0.1] - 2026-12-27
+
+### Fixed
+- On phones, the next-episode date badge now sits at the bottom of posters instead of overlapping the top-right episode count bubble, and lifts above the centred NEW ribbon when a card has both.
+- Visual regression checks allow the small font-antialiasing noise on dense search-page screenshots without relaxing the other screenshots.
+
 ## [1.4.0.0] - 2026-12-27
 
 ### Added

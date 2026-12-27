@@ -178,3 +178,20 @@ html.jellyflix .jf-dskel-line.short {
     width: 100%;
   }
 }
+
+/* Phones: keep the next-episode date away from the top-right episode count.
+   On card artwork it sits bottom-left, and above the centred NEW ribbon when
+   the card also carries that ribbon. */
+@media (max-width: 799px) {
+  html.jellyflix .nf-next-badge,
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
+    top: auto;
+    bottom: 6px;
+    left: 6px;
+    right: auto;
+    max-width: calc(100% - 12px);
+  }
+  html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge {
+    bottom: calc(6px + 1.85em);
+  }
+}
