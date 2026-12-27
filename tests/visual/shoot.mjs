@@ -174,6 +174,12 @@ async function waitImages(page, timeout = 8000) {
       i.addEventListener('error', done, { once: true });
       setTimeout(done, timeout);
     }))), timeout).catch(() => {});
+  // Wait for the Inter web font: TV/native layouts can screenshot with the
+  // fallback font otherwise, shifting text antialiasing past the pixel budget.
+  await page.evaluate(() => {
+    if (document.fonts && document.fonts.ready) return document.fonts.ready.then(() => true);
+    return true;
+  }).catch(() => {});
 }
 
 async function settle(page, ms = 1200) {
