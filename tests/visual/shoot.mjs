@@ -1410,6 +1410,10 @@ async function homeDiscoveryTest(page, tracker, ids) {
       await saveConfigApi(page, { RowRecipes: 'hidden,short' });
       await goto(page, '#/home');
       await waitApp(page, 'desktop');
+      // The rows are built asynchronously after the header is ready: wait
+      // until the Coming Soon / recipe rows exist before warming their lazy
+      // loaders, otherwise a fast manual pass misses rows created afterwards.
+      await page.waitForSelector('.nf-row[data-row="coming"], .nf-row[data-row="recipe-short"]', { timeout: 20000 });
       await page.evaluate(() => {
         document.querySelectorAll('.nf-row.is-loading, .amb-top10').forEach((r) => { if (r._ambLoad) r._ambLoad(); });
       });

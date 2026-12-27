@@ -1028,20 +1028,14 @@
     } catch (e2) { return ''; }
   }
 
-  function bufferStorageKey() {
-    var uid = bufferUserId();
-    return BUFFER_LIMIT_KEY + ':' + encodeURIComponent(uid || 'anon');
-  }
-
   function readBufferLimit() {
-    var key = bufferStorageKey();
     try {
-      var raw = window.localStorage.getItem(key);
+      var raw = window.localStorage.getItem(BUFFER_LIMIT_KEY);
       if (!raw) { return null; }
       var rec = JSON.parse(raw);
       if (!rec || typeof rec.bitrate !== 'number' || !(rec.bitrate > 0)) { return null; }
       if (!rec.until || rec.until <= Date.now()) {
-        window.localStorage.removeItem(key);
+        window.localStorage.removeItem(BUFFER_LIMIT_KEY);
         return null;
       }
       return rec;
@@ -1058,7 +1052,7 @@
 
   function storeBufferLimit(bitrate) {
     try {
-      window.localStorage.setItem(bufferStorageKey(), JSON.stringify({
+      window.localStorage.setItem(BUFFER_LIMIT_KEY, JSON.stringify({
         userId: bufferUserId(),
         bitrate: bitrate,
         until: Date.now() + BUFFER_LIMIT_TTL
@@ -1067,7 +1061,7 @@
   }
 
   function clearBufferLimit() {
-    try { window.localStorage.removeItem(bufferStorageKey()); } catch (e) { /* ignore */ }
+    try { window.localStorage.removeItem(BUFFER_LIMIT_KEY); } catch (e) { /* ignore */ }
   }
 
   function playerToast(message, actionLabel, onAction) {
