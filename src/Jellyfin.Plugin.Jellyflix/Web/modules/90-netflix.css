@@ -2343,6 +2343,28 @@ html.jellyflix body .je-recommendations-category-header::after {
   display: none !important;
 }
 
+/* Jellyfin Enhanced Similar / Recommended rows on item details pages: keep
+   the horizontal scroller inside the page so it can never widen the phone
+   viewport, and give it the same gutter/scroll behaviour as Jellyflix rows. */
+html.jellyflix body .jellyseerr-details-section {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+html.jellyflix body .jellyseerr-details-section .emby-scroller {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+html.jellyflix body .jellyseerr-details-section .itemsContainer {
+  padding-top: 8px;
+  padding-bottom: 14px;
+}
+
 /* Phone: the fixed bottom tab bar overlapped the last rows of Jellyfin
    Enhanced's Recommendations page. Its plugin page sets padding: 0 on the
    content wrapper, and the outer .page has a fixed height, so bottom padding
@@ -2352,6 +2374,10 @@ html.jellyflix body .je-recommendations-category-header::after {
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container,
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-container-tab,
   html.jellyflix.nf-has-tabbar.nf-chrome #je-recommendations-category-container {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+  }
+  html.jellyflix.nf-has-tabbar.nf-chrome .detailPageSecondaryContainer:has(.jellyseerr-details-section) {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box;
   }

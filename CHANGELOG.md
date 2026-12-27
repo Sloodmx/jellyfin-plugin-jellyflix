@@ -2,6 +2,12 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.4.0.2] - 2026-12-27
+
+### Fixed
+- NEW ribbons now appear on every new card (including the New Movies / New TV Shows and New Episodes rows) instead of being capped at two per row or skipped once per page; a newly added series is considered new from whichever is newer, `DateCreated` or `DateLastMediaAdded`, and new episodes keep their own ribbon label.
+- Jellyfin Enhanced Similar/Recommended rows on item details pages stay inside the phone viewport (no page-level horizontal overflow), get Jellyflix row paging/wrapping, and keep clear space above the bottom tab bar.
+
 ## [1.4.0.1] - 2026-12-27
 
 ### Fixed

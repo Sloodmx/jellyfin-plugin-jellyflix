@@ -314,16 +314,12 @@
     return { url: null, baked: false };
   }
 
-  var MAX_RIBBONS = 2;
-  var ribboned = new Set();
-
   function episodeCode(item) {
     return A.t('hrEp', item.ParentIndexNumber || 0).replace('{1}', item.IndexNumber || 0);
   }
 
-  function card(item, opts, state) {
+  function card(item, opts) {
     opts = opts || {};
-    state = state || { ribbons: MAX_RIBBONS };
     var wrap = A.el('div', 'nf-card-wrap');
     var a = A.el('a', 'card nf-card focusable');
     a.href = A.detailsHref(item);
@@ -349,15 +345,12 @@
       scal.appendChild(A.el('span', 'nf-card-title', titleLabel));
     }
     remember(item);
-    // A title wears the ribbon once per page, at most twice per row.
-    // Already watched: the check badge says more than "new".
+    // Every new title gets its ribbon; already watched: the check badge
+    // says more than "new".
     var watchedAlready = !!(item.UserData && item.UserData.Played);
-    if (isNew(item.Id) && !watchedAlready && !opts.progress && !opts.noRibbon && state.ribbons < MAX_RIBBONS && !ribboned.has(item.Id)) {
-      state.ribbons++;
-      ribboned.add(item.Id);
-      var ribbonLabel = item.Type === 'Episode' ? A.t('hrNewEp')
-        : item.Type === 'Series' && item.DateLastMediaAdded && item.DateLastMediaAdded !== item.DateCreated ? A.t('hrNewSeason') : A.t('hrNew');
-      scal.appendChild(A.el('span', 'nf-ribbon', ribbonLabel));
+    if (isNew(item.Id) && !watchedAlready && !opts.progress && !opts.noRibbon) {
+      var ribbonKey = newKinds.get(item.Id) || (item.Type === 'Episode' ? 'hrNewEp' : 'hrNew');
+      scal.appendChild(A.el('span', 'nf-ribbon', A.t(ribbonKey)));
     }
     var ud = item.UserData || {};
     a.appendChild(scal);
@@ -827,13 +820,12 @@
           h.textContent = res.title;
         }
         track.textContent = '';
-        var state = { ribbons: 0 };
         var seen = {};
         list.forEach(function (it) {
           var key = it.Id != null ? String(it.Id) : [it.SeriesId, it.Date, it.SeasonNumber, it.EpisodeNumber].join('|');
           if (!seen[key]) {
             seen[key] = 1;
-            var node = typeof opts.renderItem === 'function' ? opts.renderItem(it, state) : card(it, opts, state);
+            var node = typeof opts.renderItem === 'function' ? opts.renderItem(it) : card(it, opts);
             if (node) {
               track.appendChild(node);
             }
@@ -1568,7 +1560,6 @@
     host._ambCfgSig = sig;
     ctx.sections.insertAdjacentElement('afterend', host);
     calls = 0;
-    ribboned.clear();
     /* Row order comes from the RowOrder setting: one hidden slot per row
        kind, and each row is inserted just before its slot, so rows that
        load late (genres) and the core's Top 10 still land in place. */
@@ -1619,10 +1610,9 @@
             return o.CollectionType === v.CollectionType;
           }).length > 1;
           var title = twins ? A.t('hrLatest', v.Name) : A.t(v.CollectionType === 'tvshows' ? 'hrNewShows' : 'hrNewMovies');
-          // The row title already says "new": no ribbons there.
           add(makeRow('latest-' + v.Id, title, function () {
             return loadLatest(v);
-          }, { noRibbon: true }), 'latest');
+          }), 'latest');
         });
       }
       var season = cfg.RowSeasonal !== false ? currentSeason() : null;
@@ -1648,7 +1638,7 @@
       }
       if (cfg.RowNewEpisodes !== false) {
         live('neweps', function () {
-          return makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes, { noRibbon: true });
+          return makeRow('neweps', A.t('hrNewEps'), loadNewEpisodes);
         });
       }
       if (cfg.RowFeatured !== false) {
@@ -1873,7 +1863,7 @@
      the rows get the Jellyflix arrows, so every row on every page pages the
      same way. */
   function pageSeerrRows() {
-    var secs = document.querySelectorAll('.je-recommendations-section:not(.amb-paged)');
+    var secs = document.querySelectorAll('.je-recommendations-section:not(.amb-paged), .jellyseerr-details-section:not(.amb-paged)');
     Array.prototype.forEach.call(secs, function (sec) {
       var track = sec.querySelector('.emby-scroller');
       if (!track || !track.parentNode || !track.querySelector('.card')) {
@@ -1912,20 +1902,33 @@
   /* ---------------- "Recently added" ribbon ---------------- */
 
   var dates = new Map();
+  var newKinds = new Map();
   var pending = new Set();
   var badgeTimer = null;
 
   function remember(item) {
-    var d = item.Type === 'Series' ? (item.DateLastMediaAdded || item.DateCreated) : item.DateCreated;
-    if (d || !dates.has(item.Id)) {
-      dates.set(item.Id, d ? Date.parse(d) || 0 : 0);
+    var created = Date.parse(item.DateCreated) || 0;
+    var added = item.Type === 'Series' ? (Date.parse(item.DateLastMediaAdded) || 0) : 0;
+    var ts = Math.max(created, added);
+    if (ts || !dates.has(item.Id)) {
+      dates.set(item.Id, ts);
     }
+    var kind = 'hrNew';
+    if (item.Type === 'Episode') {
+      kind = 'hrNewEp';
+    } else if (item.Type === 'Series' && created > 0 && added > created + 60000) {
+      kind = 'hrNewSeason';
+    }
+    newKinds.set(item.Id, kind);
+  }
+
+  function isNewTs(ts) {
+    var days = A.cfg.NewBadgeDays | 0;
+    return days > 0 && ts > 0 && Date.now() - ts < days * 86400000;
   }
 
   function isNew(id) {
-    var days = A.cfg.NewBadgeDays | 0;
-    var ts = dates.get(id);
-    return days > 0 && ts > 0 && Date.now() - ts < days * 86400000;
+    return isNewTs(dates.get(id));
   }
 
   function applyBadge(cardNode) {
@@ -1934,9 +1937,8 @@
     if (!scal || scal.querySelector('.nf-ribbon') || cardNode.querySelector('.playedIndicator, .amb-played')) {
       return;
     }
-    var box = cardNode.closest('.itemsContainer, .scrollSlider') || cardNode.parentNode;
-    if (isNew(id) && box && box.querySelectorAll('.nf-ribbon').length < MAX_RIBBONS) {
-      scal.appendChild(A.el('span', 'nf-ribbon', A.t('hrNew')));
+    if (isNew(id)) {
+      scal.appendChild(A.el('span', 'nf-ribbon', A.t(newKinds.get(id) || 'hrNew')));
     }
   }
 
@@ -2307,6 +2309,7 @@
   });
   document.addEventListener('jellyflix:user', function () {
     dates.clear();
+    newKinds.clear();
     pending.clear();
     if (badgeTimer) {
       clearTimeout(badgeTimer);
@@ -2314,7 +2317,6 @@
     }
     resetNextCache();
     clearNextBadges();
-    ribboned.clear();
     stale = {};
     var h = document.querySelector('.amb-rows');
     if (h) {

@@ -694,8 +694,8 @@ async function assertHome(page, size, ids, continueIds) {
   // most two ribbons per row must be visible.
   const ribbons = await page.locator('.amb-rows .nf-ribbon, .amb-top10 .nf-ribbon').count();
   check(ribbons >= 1, 'no NEW ribbons on home cards (fixture dates or clock alignment broken)');
-  const perRow = await page.evaluate(() => [...document.querySelectorAll('.nf-row')].map((r) => r.querySelectorAll('.nf-ribbon').length));
-  check(perRow.every((n) => n <= 2), `more than 2 ribbons in a row: ${perRow.join(', ')}`);
+  // New ribbons are no longer capped per row: every new title keeps its ribbon,
+  // including the New Movies / New TV Shows rows.
 
   return { rowKeys, ribbons, top10Count: top10.length };
 }
