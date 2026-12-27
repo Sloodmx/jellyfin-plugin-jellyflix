@@ -15,28 +15,28 @@
         calToday: 'Today', calFollowing: 'Following', calTrending: 'Trending', calAll: 'All',
         calLibrary: 'Library', calAllLibraries: 'All libraries',
         calEmpty: 'No episodes scheduled this week.', calTrendingOff: 'Trending needs a TMDb API key in the Jellyflix settings. Showing local suggestions instead.', calError: 'Could not load the calendar.',
-        calRetry: 'Retry', calLoading: 'Loading\u2026'
+        calRetry: 'Retry', calLoading: 'Loading\u2026', calTba: 'TBA'
       },
       fr: {
         calTitle: 'Calendrier', calMenu: 'Calendrier', calPrev: 'Semaine pr\u00e9c\u00e9dente', calNext: 'Semaine suivante',
         calToday: 'Aujourd\u2019hui', calFollowing: 'Abonnements', calTrending: 'Tendances', calAll: 'Tout',
         calLibrary: 'Biblioth\u00e8que', calAllLibraries: 'Toutes les biblioth\u00e8ques',
         calEmpty: 'Aucun \u00e9pisode pr\u00e9vu cette semaine.', calTrendingOff: 'Tendances n\u00e9cessite une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.', calError: 'Impossible de charger le calendrier.',
-        calRetry: 'R\u00e9essayer', calLoading: 'Chargement\u2026'
+        calRetry: 'R\u00e9essayer', calLoading: 'Chargement\u2026', calTba: '\u00c0 annoncer'
       },
       de: {
         calTitle: 'Kalender', calMenu: 'Kalender', calPrev: 'Vorherige Woche', calNext: 'N\u00e4chste Woche',
         calToday: 'Heute', calFollowing: 'Abonniert', calTrending: 'Im Trend', calAll: 'Alle',
         calLibrary: 'Mediathek', calAllLibraries: 'Alle Mediatheken',
         calEmpty: 'Diese Woche sind keine Folgen geplant.', calTrendingOff: 'Im Trend ben\u00f6tigt einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.', calError: 'Der Kalender konnte nicht geladen werden.',
-        calRetry: 'Erneut versuchen', calLoading: 'Wird geladen\u2026'
+        calRetry: 'Erneut versuchen', calLoading: 'Wird geladen\u2026', calTba: 'Noch offen'
       },
       es: {
         calTitle: 'Calendario', calMenu: 'Calendario', calPrev: 'Semana anterior', calNext: 'Semana siguiente',
         calToday: 'Hoy', calFollowing: 'Siguiendo', calTrending: 'Tendencias', calAll: 'Todo',
         calLibrary: 'Biblioteca', calAllLibraries: 'Todas las bibliotecas',
         calEmpty: 'No hay episodios programados esta semana.', calTrendingOff: 'Tendencias necesita una clave API de TMDb en los ajustes de Jellyflix.', calError: 'No se pudo cargar el calendario.',
-        calRetry: 'Reintentar', calLoading: 'Cargando\u2026'
+        calRetry: 'Reintentar', calLoading: 'Cargando\u2026', calTba: 'Por anunciar'
       }
     });
   }
@@ -211,8 +211,11 @@
 
     bar.appendChild(nav);
     bar.appendChild(today);
-    bar.appendChild(filters);
-    bar.appendChild(library);
+    // One group: on a phone it is a single line that scrolls sideways.
+    var pick = A.el('div', 'nf-cal-pick');
+    pick.appendChild(filters);
+    pick.appendChild(library);
+    bar.appendChild(pick);
     bar.appendChild(retry);
 
     var loading = A.el('p', 'nf-cal-state nf-cal-loading', A.t('calLoading'));
@@ -280,8 +283,12 @@
 
     function paintRange() {
       var end = addDays(state.start, 6);
-      var text = fmtDate(state.start, { day: 'numeric', month: 'short' }) +
-        ' \u2013 ' + fmtDate(end, { day: 'numeric', month: 'short' });
+      var from = { day: 'numeric', month: 'short' };
+      var to = { day: 'numeric', month: 'short' };
+      if (end.getFullYear() !== state.start.getFullYear()) { from.year = 'numeric'; }
+      if (from.year || end.getFullYear() !== new Date().getFullYear()) { to.year = 'numeric'; }
+      // Narrow screens break the line after the dash, never inside a date.
+      var text = (fmtDate(state.start, from) + ' \u2013').replace(/ /g, '\u00a0') + ' ' + fmtDate(end, to).replace(/ /g, '\u00a0');
       range.textContent = text;
       range.title = text;
     }
@@ -316,7 +323,8 @@
       var sid = ev.SeriesId || '';
       var seriesName = ev.SeriesName || '';
       var code = epCode(ev);
-      var epName = ev.EpisodeName && String(ev.EpisodeName).trim() ? String(ev.EpisodeName).trim() : 'TBA';
+      var epName = String(ev.EpisodeName || '').trim();
+      if (!epName || epName === 'TBA') { epName = A.t('calTba'); }
       var tag = ev.SeriesPrimaryImageTag || '';
       var card = A.el(sid ? 'a' : 'div', 'nf-cal-ev');
       if (sid) {
@@ -425,7 +433,18 @@
       } else {
         grid.hidden = false;
         empty.hidden = true;
+        showToday();
       }
+    }
+
+    /* Stacked days (phones, narrow windows): start at today, under the bar. */
+    function showToday() {
+      var day = grid.querySelector('.is-today');
+      if (!day) { return; }
+      var box = body.getBoundingClientRect();
+      var r = day.getBoundingClientRect();
+      var top = box.top + bar.offsetHeight;
+      if (r.top < top || r.bottom > box.bottom) { body.scrollTop += r.top - top - 8; }
     }
 
     function load() {
@@ -473,7 +492,7 @@
     today.addEventListener('click', function () {
       if (state.closed || !node.isConnected) { return; }
       var m = mondayOf(new Date());
-      if (localISO(m) === localISO(state.start)) { return; }
+      if (localISO(m) === localISO(state.start)) { showToday(); return; }
       state.start = m;
       renderDays();
       load();
