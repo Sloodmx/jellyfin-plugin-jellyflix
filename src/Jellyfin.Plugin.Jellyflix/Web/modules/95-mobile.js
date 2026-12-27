@@ -226,6 +226,78 @@
     }
   }
 
+  /* ---------- header links: fade the edge that hides more of them ---------- */
+  var navNode = null;
+  var navWatch = null;
+  function paintNavFade() {
+    if (!navNode) {
+      return;
+    }
+    var left = navNode.scrollLeft;
+    var rest = navNode.scrollWidth - navNode.clientWidth - left;
+    navNode.classList.toggle('has-more-before', left > 2);
+    navNode.classList.toggle('has-more-after', rest > 2);
+  }
+  /* A plain mouse wheel has no sideways axis. */
+  function onNavWheel(e) {
+    if (e.ctrlKey || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+      return;
+    }
+    var before = navNode ? navNode.scrollLeft : 0;
+    if (navNode) {
+      navNode.scrollLeft += e.deltaY;
+      if (navNode.scrollLeft !== before) {
+        e.preventDefault();
+      }
+    }
+  }
+  function watchNav() {
+    var nav = document.querySelector('.MuiAppBar-root .nf-nav');
+    if (nav !== navNode) {
+      if (navNode) {
+        navNode.removeEventListener('scroll', paintNavFade);
+        navNode.removeEventListener('wheel', onNavWheel);
+      }
+      if (navWatch) {
+        navWatch.disconnect();
+        navWatch = null;
+      }
+      navNode = nav;
+      if (nav) {
+        nav.addEventListener('scroll', paintNavFade, { passive: true });
+        nav.addEventListener('wheel', onNavWheel, { passive: false });
+        if ('ResizeObserver' in window) {
+          navWatch = new ResizeObserver(paintNavFade);
+          navWatch.observe(nav);
+        }
+      }
+    }
+    paintNavFade();
+  }
+
+  /* ---------- rotation with a menu open ----------
+     The web client places an action sheet once, next to its button: after a
+     rotation it could sit below the screen, with only the dimmed page left. */
+  var sheetTimer = null;
+  function keepSheetOnScreen() {
+    sheetTimer = null;
+    document.querySelectorAll('.actionSheet.opened').forEach(function (sheet) {
+      var r = sheet.getBoundingClientRect();
+      if (!r.width || (r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth)) {
+        return;
+      }
+      var gap = 10;
+      sheet.style.maxHeight = (window.innerHeight - 2 * gap) + 'px';
+      r = sheet.getBoundingClientRect();
+      sheet.style.top = Math.max(gap, Math.min(r.top, window.innerHeight - r.height - gap)) + 'px';
+      sheet.style.left = Math.max(gap, Math.min(r.left, window.innerWidth - r.width - gap)) + 'px';
+    });
+  }
+  window.addEventListener('resize', function () {
+    clearTimeout(sheetTimer);
+    sheetTimer = setTimeout(keepSheetOnScreen, 120);
+  });
+
   A.module('mobile', {
     route: function () {
       skelSince = Date.now();
@@ -234,6 +306,7 @@
     },
     run: function () {
       updateDetailsSkeleton();
+      watchNav();
       enhanceSearch();
       if (A.isPhone() && /^\/mypreferencesmenu/.test(A.route())) {
         enhancePrefsMenu();
