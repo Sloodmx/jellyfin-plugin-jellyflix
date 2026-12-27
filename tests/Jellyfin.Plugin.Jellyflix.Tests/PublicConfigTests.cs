@@ -21,16 +21,18 @@ public class PublicConfigTests
             RowFeatured = false,
             RowComing = false,
             RowRecipes = "4k,hidden",
-            HeroTrailers = true
+            HeroTrailers = true,
+            UpdateChannel = "dev"
         };
         var dto = PublicJellyflixConfig.From(config);
 
         var configProps = typeof(PluginConfiguration).GetProperties().Select(p => p.Name).ToHashSet();
         var dtoProps = typeof(PublicJellyflixConfig).GetProperties().Select(p => p.Name).ToHashSet();
-        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds" };
+        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel" };
 
         Assert.DoesNotContain("TmdbApiKey", dtoProps);
         Assert.DoesNotContain("PosterWallLibraryIds", dtoProps);
+        Assert.DoesNotContain("UpdateChannel", dtoProps);
         foreach (var name in configProps)
         {
             if (secrets.Contains(name))
@@ -58,6 +60,8 @@ public class PublicConfigTests
         Assert.DoesNotContain(config.PosterWallLibraryIds, json, StringComparison.Ordinal);
         Assert.DoesNotContain("TmdbApiKey", json, StringComparison.Ordinal);
         Assert.DoesNotContain("PosterWallLibraryIds", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("UpdateChannel", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"dev\"", json, StringComparison.Ordinal);
     }
 
     [Theory]

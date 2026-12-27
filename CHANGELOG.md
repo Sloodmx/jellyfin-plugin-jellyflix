@@ -14,6 +14,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Taste Seed: pick at least 3 liked titles from the profile menu to seed recommendations through Jellyfin thumbs up.
 - Buffering-aware player quality: repeated significant stalls lower the automatic streaming bitrate with a **Restore quality** action and a per-user temporary limit (2 h).
 - Full-screen **Playing Next** screen when the native next-episode prompt appears, with backdrop, episode details, countdown, Play and Cancel.
+- Admin in-plugin updates: `UpdateChannel` (`latest` stable releases or `dev` rolling builds published by the new dev release workflow as `dev-latest`), **Check for updates** / **Install update** buttons in the settings, a GitHub `build-info.json` fingerprint per release, automatic ZIP backup of the previous plugin folder under `<DataPath>/jellyflix/backups/`, and a restart-required notice. Nothing updates automatically.
+- Top 10 Trending now combines TMDb daily trends, weekly trends and popular movies/series (weighted so daily #1 ranks first, refreshed hourly instead of every 6 hours) before matching the library, so newly released/anticipated series and current hits rank above old catalog titles.
 
 ## [1.3.2.6] - 2026-12-26
 

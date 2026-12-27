@@ -18,16 +18,22 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Jellyflix.Api;
 
 /// <summary>
-/// Weekly TMDb trends matched against the local library, for the Top 10 row.
+/// Current TMDb trends matched against the local library, for the Top 10 row.
 /// Requires the administrator's TMDb API key (<c>TmdbApiKey</c>): no key is
 /// scraped from other plugins. When no key is configured the result is empty
 /// and the client falls back to the local (most played) Top 10.
 ///
 /// Behaviour:
-/// - A full fetch is cached for 6 hours.
-/// - A partial fetch (some pages failed) never overwrites a complete list; a
-///   short 15-minute retry is scheduled. Without a previous complete list the
-///   partial match is served for at most 15 minutes.
+/// - Combines four TMDb sources server-side, up to five pages each:
+///   <c>trending/all/day</c> (weight 4), <c>trending/all/week</c> (weight 2),
+///   <c>movie/popular</c> (weight 1) and <c>tv/popular</c> (weight 1). Entries
+///   are scored by source weight and rank, deduplicated by (movie/TV, TMDb id),
+///   and returned in descending score order so what is hot today ranks first
+///   while popular movies and series keep the list current.
+/// - A full fetch is cached for 1 hour.
+/// - A partial fetch (some source/page failed) never overwrites a complete
+///   list; a short 15-minute retry is scheduled. Without a previous complete
+///   list the partial match is served for at most 15 minutes.
 /// - A failed fetch keeps the previous list and retries after a short backoff.
 ///   An expired list is served immediately while a single background refresh
 ///   runs (stale-while-revalidate).
@@ -37,13 +43,21 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 /// </summary>
 internal static class TrendingService
 {
-    private const int Pages = 15;
+    private const int PagesPerSource = 5;
+    private const int MaxItemsPerSource = PagesPerSource * 20;
     private const int MaxIds = 40;
-    private static readonly TimeSpan Ttl = TimeSpan.FromHours(6);
+    private static readonly TimeSpan Ttl = TimeSpan.FromHours(1);
     private static readonly TimeSpan RetryAfterPartial = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan RefreshBudget = TimeSpan.FromSeconds(30);
     private static readonly object Gate = new();
+    private static readonly SourceSpec[] Sources =
+    [
+        new("trending/all/day", null, 4),
+        new("trending/all/week", null, 2),
+        new("movie/popular", true, 1),
+        new("tv/popular", false, 1)
+    ];
 
     private static volatile Snapshot _snapshot = new(Array.Empty<string>(), false, DateTime.MinValue, DateTime.MinValue);
     private static Task? _refreshTask;
@@ -53,7 +67,7 @@ internal static class TrendingService
     /// </summary>
     internal sealed class FetchResult
     {
-        /// <summary>Gets the trend entries (movie flag, TMDb id) in trend order.</summary>
+        /// <summary>Gets the trend entries (movie flag, TMDb id) in combined rank order.</summary>
         public List<(bool Movie, string Id)> Trends { get; } = new();
 
         /// <summary>Gets or sets a value indicating whether every needed page was fetched successfully.</summary>
@@ -65,8 +79,21 @@ internal static class TrendingService
 
     private sealed record Snapshot(string[] Ids, bool HasComplete, DateTime ExpiresUtc, DateTime RetryAfterUtc);
 
+    private sealed record SourceSpec(string Path, bool? FixedMovie, int Weight);
+
+    private sealed record RankedCandidate(bool Movie, string Id, long Score, int SourceOrder, int Rank);
+
+    private sealed class SourceResult
+    {
+        public List<(bool Movie, string Id)> Entries { get; } = new();
+
+        public bool Complete { get; set; } = true;
+
+        public bool AnyPageSucceeded { get; set; }
+    }
+
     /// <summary>
-    /// Gets the library item ids (N format) in trend order, at most <see cref="MaxIds"/>,
+    /// Gets the library item ids (N format) in current trend order, at most <see cref="MaxIds"/>,
     /// or an empty array when no TMDb key is configured or TMDb is unreachable and
     /// no previous list exists. A previous complete list is served stale while it
     /// is refreshed in the background.
@@ -145,8 +172,9 @@ internal static class TrendingService
     }
 
     /// <summary>
-    /// Fetches the trending pages using a server-owned cancellation token.
-    /// Safe to call directly from tests.
+    /// Fetches the daily/weekly trending pages and popular movie/series pages
+    /// using a server-owned cancellation token, then combines them by weighted
+    /// source rank. Safe to call directly from tests.
     /// </summary>
     /// <param name="httpClientFactory">HTTP client factory.</param>
     /// <param name="logger">Logger.</param>
@@ -167,21 +195,79 @@ internal static class TrendingService
 
         var client = httpClientFactory.CreateClient();
         client.Timeout = TimeSpan.FromSeconds(15);
-        var anyFailure = false;
 
-        for (var page = 1; page <= Pages; page++)
+        var tasks = new Task<SourceResult>[Sources.Length];
+        for (var i = 0; i < Sources.Length; i++)
+        {
+            tasks[i] = FetchSourceAsync(client, logger, apiKey, Sources[i], cancellationToken);
+        }
+
+        var sourceResults = await Task.WhenAll(tasks).ConfigureAwait(false);
+        result.Complete = true;
+        var candidates = new Dictionary<(bool Movie, string Id), RankedCandidate>();
+
+        for (var sourceIndex = 0; sourceIndex < sourceResults.Length; sourceIndex++)
+        {
+            var source = Sources[sourceIndex];
+            var sourceResult = sourceResults[sourceIndex];
+            result.Complete &= sourceResult.Complete;
+            result.AnyPageSucceeded |= sourceResult.AnyPageSucceeded;
+
+            for (var rank = 0; rank < sourceResult.Entries.Count; rank++)
+            {
+                var entry = sourceResult.Entries[rank];
+                var score = Math.Max(1L, MaxItemsPerSource - rank) * source.Weight;
+                if (!candidates.TryGetValue(entry, out var existing)
+                    || score > existing.Score
+                    || (score == existing.Score
+                        && (sourceIndex < existing.SourceOrder
+                            || (sourceIndex == existing.SourceOrder && rank < existing.Rank))))
+                {
+                    candidates[entry] = new RankedCandidate(entry.Movie, entry.Id, score, sourceIndex, rank);
+                }
+            }
+        }
+
+        foreach (var candidate in candidates.Values
+            .OrderByDescending(c => c.Score)
+            .ThenBy(c => c.SourceOrder)
+            .ThenBy(c => c.Rank)
+            .ThenByDescending(c => c.Movie)
+            .ThenBy(c => c.Id, StringComparer.Ordinal))
+        {
+            result.Trends.Add((candidate.Movie, candidate.Id));
+        }
+
+        return result;
+    }
+
+    private static async Task<SourceResult> FetchSourceAsync(
+        HttpClient client,
+        ILogger logger,
+        string apiKey,
+        SourceSpec source,
+        CancellationToken cancellationToken)
+    {
+        var result = new SourceResult();
+        for (var page = 1; page <= PagesPerSource; page++)
         {
             try
             {
-                var url = "https://api.themoviedb.org/3/trending/all/week?api_key="
+                var url = "https://api.themoviedb.org/3/"
+                    + source.Path
+                    + "?api_key="
                     + Uri.EscapeDataString(apiKey)
                     + "&page="
                     + page.ToString(CultureInfo.InvariantCulture);
                 using var resp = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
                 if (!resp.IsSuccessStatusCode)
                 {
-                    logger.LogWarning("Jellyflix Top 10: TMDb answered {Status} on page {Page}", (int)resp.StatusCode, page);
-                    anyFailure = true;
+                    logger.LogWarning(
+                        "Jellyflix Top 10: TMDb answered {Status} on {Source} page {Page}",
+                        (int)resp.StatusCode,
+                        source.Path,
+                        page);
+                    result.Complete = false;
                     break;
                 }
 
@@ -192,44 +278,31 @@ internal static class TrendingService
                     || !root.TryGetProperty("results", out var results)
                     || results.ValueKind != JsonValueKind.Array)
                 {
-                    logger.LogWarning("Jellyflix Top 10: TMDb returned an unexpected payload on page {Page}", page);
-                    anyFailure = true;
+                    logger.LogWarning(
+                        "Jellyflix Top 10: TMDb returned an unexpected payload for {Source} on page {Page}",
+                        source.Path,
+                        page);
+                    result.Complete = false;
                     break;
                 }
 
                 var totalPages = TryGetInt(root, "total_pages");
                 if (results.GetArrayLength() == 0 && !totalPages.HasValue)
                 {
-                    logger.LogWarning("Jellyflix Top 10: TMDb returned no results and no page count on page {Page}", page);
-                    anyFailure = true;
+                    logger.LogWarning(
+                        "Jellyflix Top 10: TMDb returned no results and no page count for {Source} on page {Page}",
+                        source.Path,
+                        page);
+                    result.Complete = false;
                     break;
                 }
 
                 foreach (var entry in results.EnumerateArray())
                 {
-                    if (entry.ValueKind != JsonValueKind.Object)
+                    if (TryParseEntry(entry, source.FixedMovie, out var movie, out var id))
                     {
-                        continue;
+                        result.Entries.Add((movie, id));
                     }
-
-                    if (!entry.TryGetProperty("media_type", out var mediaEl)
-                        || mediaEl.ValueKind != JsonValueKind.String)
-                    {
-                        continue;
-                    }
-
-                    var media = mediaEl.GetString();
-                    if (media != "movie" && media != "tv")
-                    {
-                        continue;
-                    }
-
-                    if (!entry.TryGetProperty("id", out var idEl) || !TryGetInt64(idEl, out var id) || id <= 0)
-                    {
-                        continue;
-                    }
-
-                    result.Trends.Add((media == "movie", id.ToString(CultureInfo.InvariantCulture)));
                 }
 
                 result.AnyPageSucceeded = true;
@@ -240,8 +313,12 @@ internal static class TrendingService
             }
             catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
-                logger.LogWarning(ex, "Jellyflix Top 10: TMDb request timed out on page {Page}", page);
-                anyFailure = true;
+                logger.LogWarning(
+                    ex,
+                    "Jellyflix Top 10: TMDb request timed out for {Source} on page {Page}",
+                    source.Path,
+                    page);
+                result.Complete = false;
                 break;
             }
             catch (Exception ex) when (ex is HttpRequestException
@@ -252,14 +329,62 @@ internal static class TrendingService
                 or FormatException
                 or IOException)
             {
-                logger.LogWarning(ex, "Jellyflix Top 10: TMDb request failed on page {Page}", page);
-                anyFailure = true;
+                logger.LogWarning(
+                    ex,
+                    "Jellyflix Top 10: TMDb request failed for {Source} on page {Page}",
+                    source.Path,
+                    page);
+                result.Complete = false;
                 break;
             }
         }
 
-        result.Complete = !anyFailure;
         return result;
+    }
+
+    private static bool TryParseEntry(JsonElement entry, bool? fixedMovie, out bool movie, out string id)
+    {
+        movie = false;
+        id = string.Empty;
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (fixedMovie.HasValue)
+        {
+            movie = fixedMovie.Value;
+        }
+        else
+        {
+            if (!entry.TryGetProperty("media_type", out var mediaEl)
+                || mediaEl.ValueKind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            var media = mediaEl.GetString();
+            if (media == "movie")
+            {
+                movie = true;
+            }
+            else if (media == "tv")
+            {
+                movie = false;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (!entry.TryGetProperty("id", out var idEl) || !TryGetInt64(idEl, out var numericId) || numericId <= 0)
+        {
+            return false;
+        }
+
+        id = numericId.ToString(CultureInfo.InvariantCulture);
+        return true;
     }
 
     private static async Task<string[]> AwaitRefreshAsync(

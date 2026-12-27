@@ -1,11 +1,14 @@
 // Regenerate the clean, representative README screenshots (not the pixel
-// regression baselines). Needs the same throwaway Jellyfin + fixture as
-// shoot.mjs: run tests/visual/setup.sh first.
+// regression baselines). Needs the throwaway Jellyfin started with
+// VT_README_DEMO=1 tests/visual/setup.sh so the library contains the real
+// films/series from tests/visual/readme-demo/manifest.json.
 //
 // Usage: node readme-shots.mjs [--out=DIR] [--no-webp]
 // Default output: <repo>/assets/screens (home, preview, top10, details, mylist,
 // library, login, player, phone, settings as .png and .webp). Only those ten
 // names are touched, and only the .webp files are linked from the READMEs.
+// To keep the repository WebP-only, run with --out=/tmp/readme-shots and copy
+// just the generated .webp files into assets/screens.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +18,9 @@ import { classifyUrl, parseServerNow } from './lib.mjs';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(DIR, '..', '..');
 const JF = (process.env.JF_URL || 'http://localhost:8096').replace(/\/+$/, '');
+const DEMO = JSON.parse(fs.readFileSync(path.join(DIR, 'readme-demo', 'manifest.json'), 'utf8'));
+const DEMO_MOVIES = DEMO.movies;
+const DEMO_SERIES = DEMO.series;
 const args = process.argv.slice(2);
 const NO_WEBP = args.includes('--no-webp');
 const outArg = args.find((a) => a.startsWith('--out='));
@@ -133,18 +139,36 @@ async function state(page, now) {
     };
   });
   const by = new Map(s.movies.map((m) => [m.name, m]));
-  const amber = by.get('Amber Road') || s.movies[0];
-  const blue = by.get('Blue Horizon') || s.movies[1];
-  const crimson = by.get('Crimson Tide Line') || s.movies[2];
-  const final = by.get('Final Frontier') || s.movies[5];
-  for (const id of [amber.id, s.series[1].id]) await api(page, 'POST', `UserFavoriteItems/${id}`);
+  const shows = new Map(s.series.map((m) => [m.name, m]));
+  // Demo server: items carry the real titles from readme-demo/manifest.json
+  // (mapped to the same fixture slots, e.g. Amber Road -> The Shawshank
+  // Redemption). Default synthetic fixture: fall back to the fixture names.
+  const pickMovie = (index) => {
+    const entry = DEMO_MOVIES[index] || {};
+    return by.get(entry.title) || by.get(entry.fixture) || s.movies[index];
+  };
+  const pickSeries = (index) => {
+    const entry = DEMO_SERIES[index] || {};
+    return shows.get(entry.title) || shows.get(entry.fixture) || s.series[index];
+  };
+  const amber = pickMovie(0);
+  const blue = pickMovie(1);
+  const crimson = pickMovie(2);
+  const final = pickMovie(5);
+  const favSeries = pickSeries(1);
+  // Reset watched/progress state so repeated runs (or a previous player
+  // capture) cannot reorder Top 10 or add watched badges to the captures.
+  for (const item of [...s.movies, ...s.series]) {
+    await api(page, 'POST', `UserItems/${item.id}/UserData`, { Played: false, PlaybackPositionTicks: 0, PlayedPercentage: 0 });
+  }
+  for (const id of [amber.id, favSeries.id]) await api(page, 'POST', `UserFavoriteItems/${id}`);
   const cont = [blue, amber, crimson];
   for (let i = 0; i < cont.length; i++) {
     await api(page, 'POST', `UserItems/${cont[i].id}/UserData`, {
       PlaybackPositionTicks: 16000000, Played: false, LastPlayedDate: new Date(now - (i + 1) * 3600 * 1000).toISOString(),
     });
   }
-  return { ...s, amber, blue, crimson, final };
+  return { ...s, amber, blue, crimson, final, favSeries };
 }
 
 function attachGuards(page, blocked) {
@@ -158,11 +182,25 @@ function attachGuards(page, blocked) {
 
 async function blockExternal(ctx, page, blocked) {
   const stockStub = /^https:\/\/www\.gstatic\.com\/cv\/js\/sender\/v1\/cast_sender\.js(\?.*)?$/;
-  await ctx.route('**/*', (route) => {
+  await ctx.route('**/*', async (route) => {
     const url = route.request().url();
     if (stockStub.test(url)) return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* blocked stock Jellyfin Cast SDK */' });
     const kind = classifyUrl(url, JF);
-    if (kind === 'local' || kind === 'internal') return route.continue();
+    if (kind === 'local' || kind === 'internal') {
+      // The poster-wall endpoint shuffles ids on every request; sort the local
+      // response so the README login capture is repeatable across runs.
+      try {
+        if (new URL(url).pathname === '/Jellyflix/LoginBackdrops' && route.request().method() === 'GET') {
+          const resp = await route.fetch();
+          const ids = await resp.json();
+          if (Array.isArray(ids)) {
+            return route.fulfill({ status: resp.status(), headers: resp.headers(), body: JSON.stringify([...ids].sort()) });
+          }
+          return route.fulfill({ response: resp });
+        }
+      } catch { /* fall through to the normal local request */ }
+      return route.continue();
+    }
     blocked.push(url);
     return route.abort('blockedbyclient');
   });
@@ -238,6 +276,27 @@ try {
   await goto(page, '#/login');
   await page.locator('#txtManualName:visible, .btnManual:visible').first().waitFor({ state: 'visible', timeout: 30000 });
   await settle(page, 1200);
+  if (await page.evaluate(() => window.Jellyflix && window.Jellyflix.cfg && window.Jellyflix.cfg.LoginBackground === 'PosterWall').catch(() => false)) {
+    const wall = await page.waitForSelector('.amb-login-wall', { timeout: 8000 }).catch(() => null);
+    if (wall) {
+      // The wall cells are inserted before the plugin's readiness probe runs;
+      // mark the wall ready only after its local poster backgrounds decoded.
+      await page.evaluate(async () => {
+        const w = document.querySelector('.amb-login-wall');
+        if (!w) return;
+        const cells = [...w.querySelectorAll('span')].slice(0, 24);
+        await Promise.all(cells.map((cell) => {
+          const m = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(cell).backgroundImage || '');
+          if (!m) return Promise.resolve();
+          const img = new Image();
+          img.src = m[1];
+          return (img.decode ? img.decode() : new Promise((res) => { img.onload = res; img.onerror = res; })).catch(() => {});
+        }));
+        w.classList.add('is-ready');
+      }).catch(() => {});
+      await page.waitForTimeout(500);
+    }
+  }
   await shot(page, 'login');
   await login(page);
   await waitApp(page);

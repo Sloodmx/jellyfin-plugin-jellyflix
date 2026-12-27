@@ -34,6 +34,7 @@ public class PluginConfigurationTests
         Assert.True(c.RowFeatured);
         Assert.Equal(string.Empty, c.TmdbApiKey);
         Assert.Equal(string.Empty, c.PosterWallLibraryIds);
+        Assert.Equal("latest", c.UpdateChannel);
     }
 
     [Fact]
@@ -383,7 +384,8 @@ public class PluginConfigurationTests
             LoginBackground = null!,
             ForgotPasswordUrl = null!,
             TmdbApiKey = null!,
-            PosterWallLibraryIds = null!
+            PosterWallLibraryIds = null!,
+            UpdateChannel = null!
         };
         ConfigValidation.Normalize(c);
         Assert.Equal("#e50914", c.AccentColor);
@@ -400,6 +402,63 @@ public class PluginConfigurationTests
         Assert.Equal(string.Empty, c.ForgotPasswordUrl);
         Assert.Equal(string.Empty, c.TmdbApiKey);
         Assert.Equal(string.Empty, c.PosterWallLibraryIds);
+        Assert.Equal("latest", c.UpdateChannel);
+    }
+
+    [Theory]
+    [InlineData(null, "latest")]
+    [InlineData("", "latest")]
+    [InlineData("   ", "latest")]
+    [InlineData("latest", "latest")]
+    [InlineData("dev", "dev")]
+    [InlineData(" DEV ", "dev")]
+    [InlineData("Dev", "dev")]
+    [InlineData("junk", "latest")]
+    public void Normalize_UpdateChannel_NormalizesAndFallsBackToLatest(string? input, string expected)
+    {
+        var c = new PluginConfiguration { UpdateChannel = input! };
+        ConfigValidation.Normalize(c);
+        Assert.Equal(expected, c.UpdateChannel);
+        Assert.Equal(expected, ConfigValidation.NormalizeUpdateChannel(input));
+    }
+
+    [Fact]
+    public void ConfigPage_HasUpdateChannelSelectorAndUpdaterControls()
+    {
+        var html = ReadConfigPage();
+
+        Assert.Contains("\"UpdateChannel\"", html, StringComparison.Ordinal);
+        Assert.Contains("selects: [\"CardSize\", \"HeroSource\", \"LoginBackground\", \"Top10Source\", \"DefaultAudio\", \"UpdateChannel\"]", html, StringComparison.Ordinal);
+
+        var advancedStart = html.IndexOf("<div class=\"verticalSection amb-cfg-section\" data-tab=\"advanced\">", StringComparison.Ordinal);
+        var advancedEnd = html.IndexOf("<div class=\"amb-cfg-save\">", advancedStart, StringComparison.Ordinal);
+        Assert.True(advancedStart > 0 && advancedEnd > advancedStart);
+        var advanced = html[advancedStart..advancedEnd];
+
+        Assert.Contains("<select is=\"emby-select\" id=\"UpdateChannel\" name=\"UpdateChannel\" label=\"Update channel\">", advanced, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"latest\">Latest stable release</option>", advanced, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"dev\">Dev build (GitHub dev-latest)</option>", advanced, StringComparison.Ordinal);
+        Assert.Contains("id=\"CheckUpdateBtn\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("id=\"InstallUpdateBtn\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("id=\"UpdateStatus\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("role=\"status\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("id=\"UpdateError\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("role=\"alert\"", advanced, StringComparison.Ordinal);
+        Assert.Contains("id=\"UpdateRestart\"", advanced, StringComparison.Ordinal);
+        Assert.Matches("<button[^>]*type=\"button\"[^>]*id=\"CheckUpdateBtn\"", advanced);
+        Assert.Matches("<button[^>]*type=\"button\"[^>]*id=\"InstallUpdateBtn\"[^>]*\\bhidden\\b", advanced);
+        Assert.Contains("Nothing is downloaded or installed automatically", advanced, StringComparison.Ordinal);
+
+        // No automatic update call on load: check/install are only invoked from the click handlers.
+        Assert.Contains("ApiClient.getUrl('Jellyflix/Update/Check', { channel: channel })", html, StringComparison.Ordinal);
+        Assert.Contains("ApiClient.getUrl('Jellyflix/Update/Install', { channel: channel })", html, StringComparison.Ordinal);
+        Assert.Contains("type: 'GET'", html, StringComparison.Ordinal);
+        Assert.Contains("type: 'POST'", html, StringComparison.Ordinal);
+        Assert.Contains("checkUpdateBtn.addEventListener('click'", html, StringComparison.Ordinal);
+        Assert.Contains("installUpdateBtn.addEventListener('click'", html, StringComparison.Ordinal);
+        Assert.Equal(2, Regex.Matches(html, @"\bcheckUpdate\(\)").Count);
+        Assert.Equal(2, Regex.Matches(html, @"\binstallUpdate\(\)").Count);
+        Assert.DoesNotContain("setInterval", html, StringComparison.Ordinal);
     }
 
     private static string ReadConfigPage()

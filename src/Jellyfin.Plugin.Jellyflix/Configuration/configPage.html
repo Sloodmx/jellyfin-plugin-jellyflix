@@ -31,6 +31,11 @@
             #JellyflixConfigPage .amb-cfg-tmdb { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin: 1.2em 0 .4em; padding: .8em 1em; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
             #JellyflixConfigPage .amb-cfg-tmdb svg { height: 1.8em; width: auto; display: block; flex: none; }
             #JellyflixConfigPage .amb-cfg-tmdb a { color: inherit; text-decoration: underline; }
+            #JellyflixConfigPage .amb-cfg-update { border: 1px solid rgba(255,255,255,.08); border-radius: 6px; padding: .6em 1em 1em; margin: 1.4em 0 0; background: rgba(255,255,255,.03); }
+            #JellyflixConfigPage .amb-cfg-update legend { font-weight: 600; padding: 0 .4em; }
+            #JellyflixConfigPage .amb-cfg-update-actions { display: flex; flex-wrap: wrap; gap: .6em; margin: .8em 0 .2em; }
+            #JellyflixConfigPage .amb-cfg-update-status { min-height: 1.2em; margin: .4em 0; }
+            #JellyflixConfigPage .amb-cfg-update [hidden] { display: none !important; }
         </style>
         <div data-role="content">
             <div class="content-primary">
@@ -225,8 +230,8 @@
                             </li>
                         </ul>
                         <div class="selectContainer">
-                            <select is="emby-select" id="Top10Source" name="Top10Source" label="Top 10 source"><option value="Trending">Trending this week (TMDb)</option><option value="Local">Most played on this server</option></select>
-                            <div class="fieldDescription">Trending: this week's most popular movies and shows on TMDb that are in your library, refreshed every 6 hours, topped up with the most played titles. Needs a TMDb API key below; without one it falls back to Local. Local: most played titles on this server; works without a key.</div>
+                            <select is="emby-select" id="Top10Source" name="Top10Source" label="Top 10 source"><option value="Trending">Trending now (TMDb)</option><option value="Local">Most played on this server</option></select>
+                            <div class="fieldDescription">Trending: today's and this week's most viewed movies and shows on TMDb (plus popular movies/series) that are in your library, refreshed every hour, with daily trends ranked first and topped up with the most played titles when needed. Needs a TMDb API key below; without one it falls back to Local. Local: most played titles on this server; works without a key.</div>
                         </div>
                         <div class="inputContainer">
                             <input id="TmdbApiKey" name="TmdbApiKey" type="password" is="emby-input" maxlength="32" label="TMDb API key" autocomplete="off" spellcheck="false" />
@@ -413,6 +418,20 @@
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Search icon in the top bar that opens a search field.</div>
                         </div>
+                        <fieldset class="amb-cfg-update">
+                            <legend>Plugin updates</legend>
+                            <div class="selectContainer">
+                                <select is="emby-select" id="UpdateChannel" name="UpdateChannel" label="Update channel"><option value="latest">Latest stable release</option><option value="dev">Dev build (GitHub dev-latest)</option></select>
+                                <div class="fieldDescription">Latest: stable release. Dev: latest build from the dev branch. Nothing is downloaded or installed automatically; an update is only checked or installed when you click the buttons below.</div>
+                            </div>
+                            <div class="amb-cfg-update-actions">
+                                <button type="button" id="CheckUpdateBtn" is="emby-button" class="raised button-submit emby-button"><span>Check for updates</span></button>
+                                <button type="button" id="InstallUpdateBtn" is="emby-button" class="raised button-submit emby-button" hidden><span>Install update</span></button>
+                            </div>
+                            <p id="UpdateStatus" class="fieldDescription amb-cfg-update-status" role="status" aria-live="polite"></p>
+                            <div id="UpdateRestart" class="fieldDescription" role="status" hidden></div>
+                            <div id="UpdateError" class="amb-cfg-error" role="alert" hidden></div>
+                        </fieldset>
                     </div>
 
                     <div class="amb-cfg-save">
@@ -429,7 +448,7 @@
                 bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
-                selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio"]
+                selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio", "UpdateChannel"]
             };
 
             (function () {
@@ -687,6 +706,207 @@
                         showFormError('Could not load the Jellyflix settings. Check your connection and reload the page.');
                     }).then(finish, finish);
                 });
+
+                var channelSelect = byId(form, 'UpdateChannel');
+                var checkUpdateBtn = byId(form, 'CheckUpdateBtn');
+                var installUpdateBtn = byId(form, 'InstallUpdateBtn');
+                var updateStatus = byId(form, 'UpdateStatus');
+                var updateError = byId(form, 'UpdateError');
+                var updateRestart = byId(form, 'UpdateRestart');
+                var updateBusy = false;
+
+                function setUpdateStatus(message) {
+                    if (updateStatus) {
+                        updateStatus.textContent = message || '';
+                    }
+                }
+
+                function setUpdateError(message) {
+                    if (updateError) {
+                        updateError.textContent = message || '';
+                        updateError.hidden = !message;
+                    }
+                }
+
+                function setUpdateRestart(message) {
+                    if (updateRestart) {
+                        updateRestart.textContent = message || '';
+                        updateRestart.hidden = !message;
+                    }
+                }
+
+                function setUpdateBusy(busy) {
+                    updateBusy = !!busy;
+                    if (checkUpdateBtn) {
+                        checkUpdateBtn.disabled = updateBusy;
+                    }
+                    if (installUpdateBtn) {
+                        installUpdateBtn.disabled = updateBusy;
+                    }
+                }
+
+                function problemDetail(err) {
+                    var candidates = [err, err && err.responseJSON, err && err.problemDetails];
+                    for (var i = 0; i < candidates.length; i++) {
+                        var candidate = candidates[i];
+                        if (candidate && typeof candidate === 'object' && typeof candidate.detail === 'string' && candidate.detail.trim()) {
+                            return candidate.detail.trim();
+                        }
+                    }
+                    return '';
+                }
+
+                function selectedUpdateChannel() {
+                    return channelSelect && channelSelect.value ? channelSelect.value : 'latest';
+                }
+
+                function hasApiClient() {
+                    return !!(window.ApiClient && typeof window.ApiClient.getUrl === 'function' && typeof window.ApiClient.ajax === 'function');
+                }
+
+                function checkUpdate() {
+                    if (updateBusy) {
+                        return;
+                    }
+                    setUpdateError('');
+                    setUpdateRestart('');
+                    setUpdateStatus('');
+                    if (installUpdateBtn) {
+                        installUpdateBtn.hidden = true;
+                    }
+                    if (!hasApiClient()) {
+                        setUpdateError('Could not check for updates. Check the server logs and try again.');
+                        return;
+                    }
+                    setUpdateBusy(true);
+                    setUpdateStatus('Checking for updates\u2026');
+                    var channel = selectedUpdateChannel();
+                    var url;
+                    try {
+                        url = ApiClient.getUrl('Jellyflix/Update/Check', { channel: channel });
+                    } catch (err) {
+                        setUpdateStatus('');
+                        setUpdateError(problemDetail(err) || 'Could not check for updates. Check the server logs and try again.');
+                        setUpdateBusy(false);
+                        return;
+                    }
+                    ApiClient.ajax({ url: url, type: 'GET', dataType: 'json' }).then(function (data) {
+                        data = data || {};
+                        if (data.RestartRequired) {
+                            setUpdateStatus('Update installed. Restart Jellyfin to finish.');
+                            if (installUpdateBtn) {
+                                installUpdateBtn.hidden = true;
+                            }
+                            setUpdateRestart('Update installed. Restart Jellyfin to finish.');
+                        } else if (data.Available) {
+                            var current = data.CurrentVersion || 'unknown';
+                            var remote = data.RemoteVersion || 'unknown';
+                            var commit = data.RemoteCommit || data.Commit || data.CommitSha || data.Sha || '';
+                            if (commit) {
+                                commit = String(commit).slice(0, 7);
+                            }
+                            var channelLabel = data.Channel || channel;
+                            setUpdateStatus('Update available: ' + remote + ' (' + channelLabel + (commit ? ', ' + commit : '') + '). Installed: ' + current + '.');
+                            if (installUpdateBtn) {
+                                installUpdateBtn.hidden = false;
+                            }
+                        } else {
+                            setUpdateStatus('You are up to date (version ' + (data.CurrentVersion || 'unknown') + ', channel ' + (data.Channel || channel) + ').');
+                            if (installUpdateBtn) {
+                                installUpdateBtn.hidden = true;
+                            }
+                        }
+                        setUpdateBusy(false);
+                    }, function (err) {
+                        setUpdateStatus('');
+                        if (installUpdateBtn) {
+                            installUpdateBtn.hidden = true;
+                        }
+                        setUpdateError(problemDetail(err) || 'Could not check for updates. Check the server logs and try again.');
+                        setUpdateBusy(false);
+                    });
+                }
+
+                function installUpdate() {
+                    if (updateBusy) {
+                        return;
+                    }
+                    if (!hasApiClient()) {
+                        setUpdateError('Update failed. Check the server logs and try again.');
+                        return;
+                    }
+                    var wasInstallVisible = !!(installUpdateBtn && !installUpdateBtn.hidden);
+                    setUpdateBusy(true);
+                    setUpdateError('');
+                    setUpdateRestart('');
+                    setUpdateStatus('Installing update\u2026');
+                    if (installUpdateBtn) {
+                        installUpdateBtn.hidden = true;
+                    }
+                    var channel = selectedUpdateChannel();
+                    var url;
+                    try {
+                        url = ApiClient.getUrl('Jellyflix/Update/Install', { channel: channel });
+                    } catch (err) {
+                        setUpdateStatus('');
+                        if (wasInstallVisible && installUpdateBtn) {
+                            installUpdateBtn.hidden = false;
+                        }
+                        setUpdateError(problemDetail(err) || 'Update failed. Check the server logs and try again.');
+                        setUpdateBusy(false);
+                        return;
+                    }
+                    ApiClient.ajax({ url: url, type: 'POST', dataType: 'json' }).then(function (data) {
+                        data = data || {};
+                        if (data.Installed) {
+                            var version = data.Version || data.RemoteVersion || data.CurrentVersion || 'unknown';
+                            var message = 'Update installed (version ' + version + '). Restart Jellyfin to finish.';
+                            setUpdateStatus(message);
+                            var backup = data.BackupFile ? String(data.BackupFile) : '';
+                            setUpdateRestart(message + (backup ? ' Backup saved on the server: ' + backup + '.' : ''));
+                        } else if (data.AlreadyUpToDate) {
+                            setUpdateStatus('Already up to date (version ' + (data.CurrentVersion || data.Version || 'unknown') + ').');
+                            setUpdateRestart('');
+                        } else {
+                            setUpdateStatus('');
+                            if (wasInstallVisible && installUpdateBtn) {
+                                installUpdateBtn.hidden = false;
+                            }
+                            setUpdateError('Update failed. Check the server logs and try again.');
+                        }
+                        setUpdateBusy(false);
+                    }, function (err) {
+                        setUpdateStatus('');
+                        if (wasInstallVisible && installUpdateBtn) {
+                            installUpdateBtn.hidden = false;
+                        }
+                        setUpdateError(problemDetail(err) || 'Update failed. Check the server logs and try again.');
+                        setUpdateBusy(false);
+                    });
+                }
+
+                if (channelSelect) {
+                    channelSelect.addEventListener('change', function () {
+                        if (installUpdateBtn) {
+                            installUpdateBtn.hidden = true;
+                        }
+                        setUpdateError('');
+                        setUpdateRestart('');
+                        setUpdateStatus('');
+                    });
+                }
+                if (checkUpdateBtn) {
+                    checkUpdateBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        checkUpdate();
+                    });
+                }
+                if (installUpdateBtn) {
+                    installUpdateBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        installUpdate();
+                    });
+                }
 
                 form.addEventListener('submit', function (e) {
                     e.preventDefault();

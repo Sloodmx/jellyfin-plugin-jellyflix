@@ -286,4 +286,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// posters on the sign-in wall. Empty means no posters are shown (safe default).
     /// </summary>
     public string PosterWallLibraryIds { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the update channel: "latest" (stable release) or "dev" (rolling dev
+    /// build). Only used when the administrator clicks update check or install; nothing
+    /// is downloaded or updated automatically.
+    /// </summary>
+    public string UpdateChannel { get; set; } = "latest";
 }

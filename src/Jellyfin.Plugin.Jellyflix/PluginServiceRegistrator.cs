@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.Jellyflix.Api;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
@@ -17,6 +18,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddTransient<IStartupFilter, InjectionStartupFilter>();
         serviceCollection.AddSingleton<UserPreferenceStore>();
         serviceCollection.AddSingleton<AvatarGuardFilter>();
+        serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.Configure<MvcOptions>(options => options.Filters.Add<AvatarGuardFilter>());
         MediaSourceManagerProxy.Register(serviceCollection);
     }

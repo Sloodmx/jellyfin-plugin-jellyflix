@@ -1829,6 +1829,82 @@ async function configPageTest(page, tracker, ids) {
       await submitConfig(page);
       await poll(async () => (await getConfig(page)).RowRecipes === '', { timeout: 10000, interval: 250, message: 'clearing RowRecipes did not persist' });
 
+      // Plugin update UI: channel select + Check/Install against mocked local endpoints.
+      await configTab(page, 'advanced');
+      const updateChannel = page.locator('#JellyflixConfigPage #UpdateChannel');
+      await expectVisible(updateChannel, 'UpdateChannel select in Advanced tab', 8000);
+      check(await updateChannel.inputValue() === 'latest', 'UpdateChannel should default to latest');
+      const checkUpdateBtn = page.locator('#JellyflixConfigPage #CheckUpdateBtn');
+      const installUpdateBtn = page.locator('#JellyflixConfigPage #InstallUpdateBtn');
+      await expectVisible(checkUpdateBtn, 'Check for updates button', 8000);
+      check(await installUpdateBtn.isHidden(), 'Install update button should start hidden');
+      const checkUrls = [];
+      const installUrls = [];
+      const checkMatcher = '**/Jellyflix/Update/Check**';
+      const installMatcher = '**/Jellyflix/Update/Install**';
+      const checkHandler = (route) => {
+        checkUrls.push(route.request().url());
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            Channel: 'dev',
+            CurrentVersion: '1.3.2.6',
+            CurrentDllSha256: 'a'.repeat(64),
+            RemoteVersion: '1.3.3.0',
+            RemoteCommit: 'abcdef1234567890abcdef1234567890abcdef12',
+            RemoteDllSha256: 'b'.repeat(64),
+            Available: true,
+            RestartRequired: false
+          })
+        });
+      };
+      const installHandler = (route) => {
+        installUrls.push(route.request().url());
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            Installed: true,
+            AlreadyUpToDate: false,
+            RestartRequired: true,
+            Channel: 'dev',
+            Version: '1.3.3.0',
+            Commit: 'abcdef1234567890abcdef1234567890abcdef12',
+            BackupFile: 'jellyflix-backup-1.3.2.6-20261227-000000.zip'
+          })
+        });
+      };
+      await page.route(checkMatcher, checkHandler);
+      await page.route(installMatcher, installHandler);
+      try {
+        await updateChannel.selectOption('dev');
+        await checkUpdateBtn.click();
+        await page.waitForFunction(() => {
+          const s = document.querySelector('#JellyflixConfigPage #UpdateStatus');
+          return !!(s && /Update available: 1\.3\.3\.0.*dev/i.test(s.textContent || ''));
+        }, null, { timeout: 8000 }).catch(async () => {
+          const s = await page.locator('#JellyflixConfigPage #UpdateStatus').innerText().catch(() => '');
+          throw new Error(`update check status wrong: "${s}"`);
+        });
+        check(checkUrls.some((u) => /\/Jellyflix\/Update\/Check\?.*channel=dev/.test(u)), `update check URL wrong: ${checkUrls.join(', ')}`);
+        await expectVisible(installUpdateBtn, 'Install update button after an available update', 5000);
+        await installUpdateBtn.click();
+        await page.waitForFunction(() => {
+          const r = document.querySelector('#JellyflixConfigPage #UpdateRestart');
+          return !!(r && !r.hidden && /Restart Jellyfin/i.test(r.textContent || '') && /jellyflix-backup-1\.3\.2\.6-20261227-000000\.zip/.test(r.textContent || ''));
+        }, null, { timeout: 8000 }).catch(async () => {
+          const r = await page.locator('#JellyflixConfigPage #UpdateRestart').innerText().catch(() => '');
+          throw new Error(`update install restart message wrong: "${r}"`);
+        });
+        check(installUrls.some((u) => /\/Jellyflix\/Update\/Install\?.*channel=dev/.test(u)), `update install URL wrong: ${installUrls.join(', ')}`);
+        check(await installUpdateBtn.isHidden(), 'Install update button should hide after installing');
+        check(!(await checkUpdateBtn.isDisabled()), 'Check for updates button should be re-enabled after install');
+      } finally {
+        await page.unroute(checkMatcher, checkHandler).catch(() => {});
+        await page.unroute(installMatcher, installHandler).catch(() => {});
+      }
+
       // BrandLogoUrl accepts the server-relative /logo.png without native URL validation blocking submit.
       await configTab(page, 'brand');
       const logoInput = page.locator('#JellyflixConfigPage #BrandLogoUrl');

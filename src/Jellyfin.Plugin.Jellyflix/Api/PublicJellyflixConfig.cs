@@ -4,8 +4,9 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 
 /// <summary>
 /// The settings the web client may read without being signed in. This is an
-/// explicit allowlist of display preferences: secrets such as
-/// <c>TmdbApiKey</c> and <c>PosterWallLibraryIds</c> are never part of it.
+/// explicit allowlist of display preferences: secrets and server-only settings
+/// such as <c>TmdbApiKey</c>, <c>PosterWallLibraryIds</c> and <c>UpdateChannel</c>
+/// are never part of it.
 /// </summary>
 public class PublicJellyflixConfig
 {

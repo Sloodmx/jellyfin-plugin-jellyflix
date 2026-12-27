@@ -1,0 +1,134 @@
+name: Dev release
+
+# Push to dev (or manual dispatch) builds and publishes a rolling pre-release
+# under the fixed tag "dev-latest" with assets jellyflix-dev.zip and
+# build-info.json for the in-plugin dev updater channel.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dev-release
+  cancel-in-progress: true
+
+jobs:
+  dev-release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Build, test and package
+        run: bash scripts/build.sh
+
+      - name: Prepare dev package
+        id: package
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c 'import pathlib, sys; sys.path.insert(0, "scripts"); from package import read_version; print(read_version(pathlib.Path(".")))')
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::invalid version from build.yaml: $VERSION"
+            exit 1
+          fi
+          ZIP="out/jellyflix_${VERSION}.zip"
+          if [ ! -f "$ZIP" ]; then
+            echo "::error::release zip was not created: $ZIP"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$ZIP" dist/jellyflix-dev.zip
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Generate build-info.json
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build_info.py \
+            --channel dev \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --dll src/Jellyfin.Plugin.Jellyflix/bin/Release/net10.0/Jellyfin.Plugin.Jellyflix.dll \
+            --zip dist/jellyflix-dev.zip \
+            --zip-name jellyflix-dev.zip \
+            --output dist/build-info.json
+
+      - name: Verify build-info.json hashes
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+          DLL_PATH: src/Jellyfin.Plugin.Jellyflix/bin/Release/net10.0/Jellyfin.Plugin.Jellyflix.dll
+          ZIP_PATH: dist/jellyflix-dev.zip
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import sys
+
+          info = json.loads(pathlib.Path("dist/build-info.json").read_text(encoding="utf-8"))
+          expected_keys = [
+              "channel", "version", "commit", "dllSha256",
+              "zipSha256", "zipName", "builtAt",
+          ]
+          errors = []
+          if sorted(info.keys()) != sorted(expected_keys):
+              errors.append(f"unexpected keys: {sorted(info.keys())}")
+          if info.get("channel") != "dev":
+              errors.append(f"channel mismatch: {info.get('channel')!r}")
+          if info.get("version") != os.environ["VERSION"]:
+              errors.append(f"version mismatch: {info.get('version')!r}")
+          if str(info.get("commit", "")).lower() != os.environ["GITHUB_SHA"].lower():
+              errors.append(f"commit mismatch: {info.get('commit')!r}")
+          if info.get("zipName") != "jellyflix-dev.zip":
+              errors.append(f"zipName mismatch: {info.get('zipName')!r}")
+          dll_sha = hashlib.sha256(pathlib.Path(os.environ["DLL_PATH"]).read_bytes()).hexdigest()
+          zip_sha = hashlib.sha256(pathlib.Path(os.environ["ZIP_PATH"]).read_bytes()).hexdigest()
+          if info.get("dllSha256") != dll_sha:
+              errors.append("dllSha256 does not match sha256sum of DLL")
+          if info.get("zipSha256") != zip_sha:
+              errors.append("zipSha256 does not match sha256sum of zip")
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+          print(f"build-info.json verified: dll={dll_sha} zip={zip_sha}")
+          PY
+
+      - name: Publish dev pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NOTES="Automated dev build from ${GITHUB_SHA} (${GITHUB_REF_NAME})."
+          if gh release view dev-latest >/dev/null 2>&1; then
+            gh release upload dev-latest dist/jellyflix-dev.zip --clobber
+            gh release upload dev-latest dist/build-info.json --clobber
+            gh release edit dev-latest --title "Jellyflix dev build" --notes "$NOTES" --prerelease
+          else
+            gh release create dev-latest dist/jellyflix-dev.zip dist/build-info.json --target "$GITHUB_SHA" --prerelease --title "Jellyflix dev build" --notes "$NOTES"
+          fi

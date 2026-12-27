@@ -3318,7 +3318,6 @@
     host.insertBefore(wall, host.firstChild);
     var probe = new Image();
     probe.onload = probe.onerror = function () {
-      loaded++;
       wall.classList.add('is-ready');
     };
     probe.src = base + 'Items/' + encodeURIComponent(ids[0]) + '/Images/Primary?maxWidth=300&quality=80';

@@ -18,6 +18,9 @@ internal static class ConfigValidation
     /// <summary>Default accent color.</summary>
     public const string DefaultAccent = "#e50914";
 
+    /// <summary>Default update channel.</summary>
+    internal const string DefaultUpdateChannel = "latest";
+
     private static readonly string[] KnownRowKeys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
     private static readonly string[] KnownRecipeKeys = ["4k", "dv", "hidden", "short", "returning", "newmonth", "acclaimed", "trending"];
     private static readonly Regex AccentColorRegex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -85,6 +88,19 @@ internal static class ConfigValidation
         c.PosterWallLibraryIds = NormalizeLibraryIds(c.PosterWallLibraryIds);
         c.RowOrder = NormalizeRowOrder(c.RowOrder);
         c.RowRecipes = NormalizeRowRecipes(c.RowRecipes);
+        c.UpdateChannel = NormalizeUpdateChannel(c.UpdateChannel);
+    }
+
+    /// <summary>
+    /// Normalizes the update channel: trimmed and lowercased; "dev" is kept,
+    /// anything else falls back to "latest" (stable).
+    /// </summary>
+    /// <param name="value">Raw setting.</param>
+    /// <returns>"dev" or "latest".</returns>
+    internal static string NormalizeUpdateChannel(string? value)
+    {
+        var channel = (value ?? string.Empty).Trim().ToLowerInvariant();
+        return channel == "dev" ? "dev" : DefaultUpdateChannel;
     }
 
     /// <summary>

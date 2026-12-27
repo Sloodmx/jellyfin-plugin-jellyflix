@@ -81,6 +81,14 @@ jobs:
           echo "md5=$MD5" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
           printf '%s  %s\n' "$SHA256" "$ZIP_NAME" > out/SHA256SUMS
+          python3 scripts/build_info.py \
+            --channel latest \
+            --version "$VERSION" \
+            --commit "$GITHUB_SHA" \
+            --dll out/Jellyfin.Plugin.Jellyflix.dll \
+            --zip "$ZIP" \
+            --zip-name "$ZIP_NAME" \
+            --output out/build-info.json
           {
             echo "## Release package"
             echo "- tag: ${VERSION_RAW}"
@@ -97,6 +105,7 @@ jobs:
             out/jellyflix_*.zip
             out/Jellyfin.Plugin.Jellyflix.dll
             out/SHA256SUMS
+            out/build-info.json
           if-no-files-found: error
           retention-days: 7
 
@@ -236,7 +245,13 @@ jobs:
             echo "::error::release zip missing from artifact"
             exit 1
           fi
+          INFO=$(find downloaded -type f -name "build-info.json" | head -n1)
+          if [ -z "$INFO" ] || [ ! -f "$INFO" ]; then
+            echo "::error::build-info.json missing from artifact"
+            exit 1
+          fi
           echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "info=$INFO" >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -251,6 +266,7 @@ jobs:
       - name: Create or update GitHub release
         env:
           ZIP_PATH: ${{ steps.files.outputs.zip }}
+          INFO_PATH: ${{ steps.files.outputs.info }}
         run: |
           set -euo pipefail
           ACTUAL_MD5=$(md5sum "$ZIP_PATH" | awk '{print $1}')
@@ -269,6 +285,7 @@ jobs:
           else
             gh release create "$VERSION_RAW" "$ZIP_PATH" --title "Jellyflix $VERSION_RAW" --notes-file release-notes.md
           fi
+          gh release upload "$VERSION_RAW" "$INFO_PATH" --clobber
 
       - name: Verify public release asset URL and checksum
         id: verify_asset

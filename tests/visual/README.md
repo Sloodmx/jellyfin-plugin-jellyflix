@@ -301,23 +301,59 @@ The summary reports `SKIP` rows instead of hiding gaps:
 
 ## README screenshots (`readme-shots.mjs`)
 
+The tracked README screenshots show real films and series (real titles, plots,
+posters and backdrops) rather than the synthetic colored test fixture. That
+library lives in `tests/visual/readme-demo/` and is opt-in through
+`VT_README_DEMO=1`, so the default visual regression fixture and its baselines
+do not change. The demo artwork is only for README captures — it is not
+bundled in the plugin; source/attribution details are in
+`tests/visual/readme-demo/README.md`.
+
 ```bash
-# after setup.sh, same JF_URL as the tests
+# from the repository root, with the freshly built plugin DLL
+# (the pinned Jellyfin image or your local stand-in via PATH/DOCKER)
+VT_README_DEMO=1 bash tests/visual/setup.sh \
+  /path/to/Jellyfin.Plugin.Jellyflix.dll
+
+# from tests/visual, same JF_URL as the tests
 cd tests/visual
-npm run readme                 # writes assets/screens/*.png and *.webp
-npm run readme -- --out=/tmp/assets --no-webp   # preview somewhere else
+npm run readme -- --out=/tmp/readme-shots   # writes PNG + WebP there
+# the repository tracks only the ten .webp files in assets/screens
+cp /tmp/readme-shots/{home,preview,top10,details,mylist,library,login,player,phone,settings}.webp \
+  ../../assets/screens/
+# (plain `npm run readme` writes PNG + WebP into assets/screens; delete the
+#  intermediate .png files before committing so only .webp stays tracked.)
+
+# stop and remove the throwaway server/work directory
+bash cleanup.sh
 ```
 
-This produces clean, deterministic capture images for the README: `home`,
-`preview`, `top10`, `details`, `mylist`, `library`, `login`, `player`,
-`phone` (780x1688) and `settings` (1440x900 otherwise), as PNG plus WebP
-(converted in Chromium canvas at quality 82). It only writes those ten names
-and leaves `icon.*` and `tmdb-logo.*` untouched. It uses the same local
-fixture and a server-aligned advancing clock (same `clock.install` +
-`resume` approach), logs in as `vt`, marks favorites/progress, sorts the
-random genre/More-Like-This rows for a repeatable picture, and blocks
-external requests (stock Cast SDK stubbed locally); it does **not** compare
-against baselines or require `--update`.
+With `VT_README_DEMO=1`, `setup.sh` still creates **20 movies / 3 series / 24
+episodes** with the same 4-second VP8/Opus master clip (3 audio tracks, 3
+subtitles, 3 chapters) and multi-version first movie, but:
+* NFOs carry the manifest's real titles, years, genres, plots and unique
+  ratings; `poster.jpg`/`fanart.jpg` are the optimized demo artwork (searched
+  at `/media/movies/<Title> (<year>)/` and `/media/shows/...`);
+* the master clip is encoded from the *Interstellar* backdrop with a subtle
+  zoom/pan instead of `testsrc2` color bars;
+* the plugin config uses `LoginBackground=PosterWall` (local posters only) so
+  the login capture also shows real artwork;
+* setup validation checks the demo multi-version title from the manifest.
+
+`readme-shots.mjs` reads `tests/visual/readme-demo/manifest.json`, locates the
+mapped movie/series items by real title (falling back to the fixture names
+when run against the default fixture), and produces clean deterministic
+capture images: `home`, `preview`, `top10`, `details`, `mylist`, `library`,
+`login`, `player`, `phone` (780x1688) and `settings` (1440x900 otherwise), as
+PNG plus WebP (converted in Chromium canvas at quality 82). It only writes
+those ten names and leaves `icon.*` and `tmdb-logo.*` untouched. It uses a
+server-aligned advancing clock (same `clock.install` + `resume` approach),
+logs in as `vt`, resets watched/progress state, marks favorites/progress
+(Shawshank Redemption + Stranger Things), sorts the random
+genre/More-Like-This rows and the local `/Jellyflix/LoginBackdrops` response
+for a repeatable picture (and waits for the poster-wall images to decode), and
+blocks external requests (stock Cast SDK stubbed locally; server-side artwork
+is local); it does **not** compare against baselines or require `--update`.
 
 ## Troubleshooting
 

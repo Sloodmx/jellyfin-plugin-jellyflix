@@ -15,6 +15,8 @@
 #   VT_ROOT=/abs/path       work directory instead of mktemp
 #   VT_KEEP=1               keep the work directory if setup fails
 #   VT_EXTRA_PLUGINS=...    comma list: customtabs,enhanced (pinned releases)
+#   VT_README_DEMO=1        use the real-title/artwork demo library from
+#                           tests/visual/readme-demo for README screenshots
 #   VT_CONTAINER=jf-vt      docker container name
 #   JF_IMAGE=jellyfin/jellyfin:<tag>@sha256:<digest>  image override
 #
@@ -42,6 +44,15 @@ KEEP_ROOT="${VT_KEEP:-0}"
 # Where Jellyfin (inside the container) sees the generated media. Only change
 # this when running the test server without the container mount.
 MEDIA_ROOT="${VT_MEDIA_ROOT:-/media}"
+# README screenshot mode: opt-in real films/series metadata and artwork from
+# tests/visual/readme-demo. The default fixture stays byte-for-byte synthetic.
+README_DEMO="${VT_README_DEMO:-0}"
+DEMO_DIR="$SCRIPT_DIR/readme-demo"
+LOGIN_BG="Plain"
+MULTI_VERSION_TITLE="Amber Road"
+DEMO_MOVIE_LINES=()
+DEMO_SERIES_LINES=()
+DEMO_PLAYER_TITLE=""
 created_root=0
 root=""
 container_started=0
@@ -233,6 +244,70 @@ cat > "$ROOT/config/plugins/Jellyflix_$VER/meta.json" <<EOF
 {"guid":"$GUID","name":"Jellyflix","version":"$VER","targetAbi":"$ABI","status":"Active","autoUpdate":false}
 EOF
 
+# ------------------------------------------------------- README demo library
+# Real titles/plots/posters/backdrops for the README captures only. The files
+# are checked in under tests/visual/readme-demo and are never fetched at
+# browser time; the default fixture does not read this manifest at all.
+if [ "$README_DEMO" = "1" ]; then
+  [ -f "$DEMO_DIR/manifest.json" ] || die "README demo manifest not found: $DEMO_DIR/manifest.json"
+  if ! python3 - "$DEMO_DIR/manifest.json" "$DEMO_DIR" "$MOVIES_TXT" \
+      "$GEN/demo_movies.tsv" "$GEN/demo_series.tsv" "$GEN/demo_player.tsv" <<'PY'
+import html, json, os, sys
+
+manifest_path, demo_dir, movies_txt, movies_out, series_out, player_out = sys.argv[1:7]
+with open(manifest_path, encoding="utf-8") as f:
+    m = json.load(f)
+
+def esc(v):
+    return html.escape(str(v), quote=False).replace("\t", " ").replace("\r", " ").replace("\n", " ").strip()
+
+fixture_rows = [line for line in open(movies_txt, encoding="utf-8")
+                if line.strip() and not line.strip().startswith("#")]
+movies = m.get("movies") or []
+series = m.get("series") or []
+if len(movies) != len(fixture_rows):
+    raise SystemExit(f"manifest movies={len(movies)} != movies.txt rows={len(fixture_rows)}")
+if len(series) != 3:
+    raise SystemExit(f"manifest series={len(series)}, expected 3")
+for group in (movies, series):
+    for e in group:
+        for field in ("title", "year", "genre", "plot", "rating", "poster", "backdrop"):
+            if not e.get(field):
+                raise SystemExit(f"manifest entry missing {field}: {e.get('title') or e.get('slug')}")
+        for field in ("poster", "backdrop"):
+            path = os.path.join(demo_dir, e[field])
+            if not os.path.isfile(path):
+                raise SystemExit(f"demo asset missing: {path}")
+
+def write_tsv(path, entries):
+    fields = ("title", "year", "genre", "rating", "plot", "poster", "backdrop")
+    with open(path, "w", encoding="utf-8") as out:
+        for e in entries:
+            out.write("\t".join(esc(e[k]) for k in fields) + "\n")
+
+write_tsv(movies_out, movies)
+write_tsv(series_out, series)
+player = m.get("player") or {}
+backdrop = player.get("backdrop")
+if not backdrop or not os.path.isfile(os.path.join(demo_dir, backdrop)):
+    raise SystemExit("manifest player.backdrop is missing or not a file")
+with open(player_out, "w", encoding="utf-8") as out:
+    out.write(esc(player.get("title") or "") + "\t" + backdrop + "\n")
+PY
+  then
+    die "could not prepare README demo fixture metadata from $DEMO_DIR/manifest.json"
+  fi
+  mapfile -t DEMO_MOVIE_LINES < "$GEN/demo_movies.tsv"
+  mapfile -t DEMO_SERIES_LINES < "$GEN/demo_series.tsv"
+  IFS=$'\t' read -r DEMO_PLAYER_TITLE DEMO_STILL_REL < "$GEN/demo_player.tsv"
+  IFS=$'\t' read -r MULTI_VERSION_TITLE _demo_rest <<< "${DEMO_MOVIE_LINES[0]}"
+  [ -n "$MULTI_VERSION_TITLE" ] || die "README demo manifest has no first movie title"
+  cp "$DEMO_DIR/$DEMO_STILL_REL" "$GEN/demo-still.jpg" \
+    || die "could not copy demo player backdrop: $DEMO_STILL_REL"
+  LOGIN_BG="PosterWall"
+  log "README demo mode: real titles/plots/artwork from tests/visual/readme-demo (player: ${DEMO_PLAYER_TITLE:-demo})"
+fi
+
 # ------------------------------------------------------------------ test media
 # One tiny master reused everywhere: 4 s 1280x720 VP8 + 3 Opus audio tracks
 # (fre VFQ, fre VFF, eng VO), 3 WebVTT subtitle tracks (VFQ, VFF, English SDH)
@@ -286,29 +361,55 @@ START=3000
 END=4000
 title=Ending
 EOF
-log "generating 4 s master clip (VP8/Opus, 3 audio, 3 subtitles, 3 chapters)"
-run_ffmpeg \
-  -f lavfi -i "testsrc2=size=1280x720:rate=24:duration=4" \
-  -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" \
-  -f lavfi -i "sine=frequency=554:sample_rate=48000:duration=4" \
-  -f lavfi -i "sine=frequency=659:sample_rate=48000:duration=4" \
-  -f srt -i gen/vfq.srt -f srt -i gen/vff.srt -f srt -i gen/sdh.srt \
-  -f ffmetadata -i gen/chapters.txt \
-  -filter_complex "[1:a]aformat=channel_layouts=stereo,volume=0.25[a0];[2:a]aformat=channel_layouts=stereo,volume=0.25[a1];[3:a]aformat=channel_layouts=stereo,volume=0.25[a2]" \
-  -map 0:v -map "[a0]" -map "[a1]" -map "[a2]" -map 4:s -map 5:s -map 6:s \
-  -map_metadata 7 -map_chapters 7 -t 4 \
-  -c:v libvpx -b:v 500k -crf 30 -deadline realtime -cpu-used 8 -g 48 \
-  -c:a libopus -b:a 48k -vbr off \
-  -c:s webvtt -strict -2 \
-  -metadata:s:a:0 language=fre -metadata:s:a:0 title=VFQ -metadata:s:a:0 handler_name=VFQ \
-  -metadata:s:a:1 language=fre -metadata:s:a:1 title=VFF -metadata:s:a:1 handler_name=VFF \
-  -metadata:s:a:2 language=eng -metadata:s:a:2 title=VO -metadata:s:a:2 handler_name=VO \
-  -metadata:s:s:0 language=fre -metadata:s:s:0 title=VFQ -metadata:s:s:0 handler_name=VFQ \
-  -metadata:s:s:1 language=fre -metadata:s:s:1 title=VFF -metadata:s:s:1 handler_name=VFF \
-  -metadata:s:s:2 language=eng -metadata:s:s:2 title=SDH -metadata:s:s:2 handler_name=SDH \
-  -disposition:a:0 default -disposition:a:1 0 -disposition:a:2 0 \
-  -disposition:s:0 0 -disposition:s:1 0 -disposition:s:2 hearing_impaired \
-  gen/master.webm || die "ffmpeg failed to generate the master clip (ffmpeg source: $FF_MODE)"
+if [ "$README_DEMO" = "1" ]; then
+  log "generating 4 s README demo master clip (real backdrop still, VP8/Opus, 3 audio, 3 subtitles, 3 chapters)"
+  run_ffmpeg \
+    -i gen/demo-still.jpg \
+    -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" \
+    -f lavfi -i "sine=frequency=554:sample_rate=48000:duration=4" \
+    -f lavfi -i "sine=frequency=659:sample_rate=48000:duration=4" \
+    -f srt -i gen/vfq.srt -f srt -i gen/vff.srt -f srt -i gen/sdh.srt \
+    -f ffmetadata -i gen/chapters.txt \
+    -filter_complex "[0:v]zoompan=z='1+0.06*on/95':x='(iw-iw/zoom)*(0.4+0.2*on/95)':y='(ih-ih/zoom)*0.5':d=96:s=1280x720:fps=24,format=yuv420p[v];[1:a]aformat=channel_layouts=stereo,volume=0.25[a0];[2:a]aformat=channel_layouts=stereo,volume=0.25[a1];[3:a]aformat=channel_layouts=stereo,volume=0.25[a2]" \
+    -map "[v]" -map "[a0]" -map "[a1]" -map "[a2]" -map 4:s -map 5:s -map 6:s \
+    -map_metadata 7 -map_chapters 7 -t 4 \
+    -c:v libvpx -b:v 500k -crf 30 -deadline realtime -cpu-used 8 -g 48 \
+    -c:a libopus -b:a 48k -vbr off \
+    -c:s webvtt -strict -2 \
+    -metadata:s:a:0 language=fre -metadata:s:a:0 title=VFQ -metadata:s:a:0 handler_name=VFQ \
+    -metadata:s:a:1 language=fre -metadata:s:a:1 title=VFF -metadata:s:a:1 handler_name=VFF \
+    -metadata:s:a:2 language=eng -metadata:s:a:2 title=VO -metadata:s:a:2 handler_name=VO \
+    -metadata:s:s:0 language=fre -metadata:s:s:0 title=VFQ -metadata:s:s:0 handler_name=VFQ \
+    -metadata:s:s:1 language=fre -metadata:s:s:1 title=VFF -metadata:s:s:1 handler_name=VFF \
+    -metadata:s:s:2 language=eng -metadata:s:s:2 title=SDH -metadata:s:s:2 handler_name=SDH \
+    -disposition:a:0 default -disposition:a:1 0 -disposition:a:2 0 \
+    -disposition:s:0 0 -disposition:s:1 0 -disposition:s:2 hearing_impaired \
+    gen/master.webm || die "ffmpeg failed to generate the README demo master clip (ffmpeg source: $FF_MODE)"
+else
+  log "generating 4 s master clip (VP8/Opus, 3 audio, 3 subtitles, 3 chapters)"
+  run_ffmpeg \
+    -f lavfi -i "testsrc2=size=1280x720:rate=24:duration=4" \
+    -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=4" \
+    -f lavfi -i "sine=frequency=554:sample_rate=48000:duration=4" \
+    -f lavfi -i "sine=frequency=659:sample_rate=48000:duration=4" \
+    -f srt -i gen/vfq.srt -f srt -i gen/vff.srt -f srt -i gen/sdh.srt \
+    -f ffmetadata -i gen/chapters.txt \
+    -filter_complex "[1:a]aformat=channel_layouts=stereo,volume=0.25[a0];[2:a]aformat=channel_layouts=stereo,volume=0.25[a1];[3:a]aformat=channel_layouts=stereo,volume=0.25[a2]" \
+    -map 0:v -map "[a0]" -map "[a1]" -map "[a2]" -map 4:s -map 5:s -map 6:s \
+    -map_metadata 7 -map_chapters 7 -t 4 \
+    -c:v libvpx -b:v 500k -crf 30 -deadline realtime -cpu-used 8 -g 48 \
+    -c:a libopus -b:a 48k -vbr off \
+    -c:s webvtt -strict -2 \
+    -metadata:s:a:0 language=fre -metadata:s:a:0 title=VFQ -metadata:s:a:0 handler_name=VFQ \
+    -metadata:s:a:1 language=fre -metadata:s:a:1 title=VFF -metadata:s:a:1 handler_name=VFF \
+    -metadata:s:a:2 language=eng -metadata:s:a:2 title=VO -metadata:s:a:2 handler_name=VO \
+    -metadata:s:s:0 language=fre -metadata:s:s:0 title=VFQ -metadata:s:s:0 handler_name=VFQ \
+    -metadata:s:s:1 language=fre -metadata:s:s:1 title=VFF -metadata:s:s:1 handler_name=VFF \
+    -metadata:s:s:2 language=eng -metadata:s:s:2 title=SDH -metadata:s:s:2 handler_name=SDH \
+    -disposition:a:0 default -disposition:a:1 0 -disposition:a:2 0 \
+    -disposition:s:0 0 -disposition:s:1 0 -disposition:s:2 hearing_impaired \
+    gen/master.webm || die "ffmpeg failed to generate the master clip (ffmpeg source: $FF_MODE)"
+fi
 
 # Plain colored poster/backdrop. No drawtext (fonts differ between ffmpeg
 # builds), so images are byte-stable no matter which ffmpeg produced them.
@@ -338,6 +439,20 @@ write_movie_nfo() { # path title year genre epoch rating
 EOF
 }
 
+write_demo_movie_nfo() { # path title year genre epoch rating plot
+  cat > "$1" <<EOF
+<movie>
+  <title>$2</title>
+  <year>$3</year>
+  <genre>$4</genre>
+  <plot>$7</plot>
+  <mpaa>PG</mpaa>
+  <rating>$6</rating>
+  <dateadded>$(fmt_date "$5")</dateadded>
+</movie>
+EOF
+}
+
 # Dates are relative to the server's clock at setup time: a few titles land
 # in the last 7 days (NEW ribbons, ordered deterministically), the rest are
 # older. The NFO dateadded and the file mtime both carry the date so the
@@ -353,6 +468,83 @@ age_seconds() { # 0-based movie index -> seconds before now
     *) echo $(( (40 + $1 * 3) * 86400 )) ;;
   esac
 }
+if [ "$README_DEMO" = "1" ]; then
+  log "generating movie fixtures ($MOVIE_COUNT from movies.txt, README demo metadata)"
+  i=0
+  while IFS='|' read -r _fixture_title _fixture_year _fixture_genre; do
+    [ -z "$_fixture_title" ] && continue
+    case "$_fixture_title" in \#*) continue ;; esac
+    age=$(age_seconds "$i")
+    epoch=$((NOW_EPOCH - age))
+    IFS=$'\t' read -r title year genre rating plot poster backdrop <<< "${DEMO_MOVIE_LINES[$i]}"
+    [ -n "${title:-}" ] || die "README demo manifest has no movie for fixture index $i"
+    d="movies/$title ($year)"
+    dir="$ROOT/media/$d"
+    mkdir -p "$dir"
+    if [ "$i" -eq 0 ]; then
+      for v in 1080p 720p; do
+        f="$dir/$title ($year) - $v.webm"
+        cp "$GEN/master.webm" "$f"
+        write_demo_movie_nfo "$dir/$title ($year) - $v.nfo" "$title" "$year" "$genre" "$epoch" "$rating" "$plot"
+        touch -d "@$epoch" "$f"
+      done
+      write_demo_movie_nfo "$dir/movie.nfo" "$title" "$year" "$genre" "$epoch" "$rating" "$plot"
+      touch -d "@$epoch" "$dir/movie.nfo" "$dir"/*.nfo
+    else
+      f="$dir/$title ($year).webm"
+      cp "$GEN/master.webm" "$f"
+      touch -d "@$epoch" "$f"
+      write_demo_movie_nfo "$dir/movie.nfo" "$title" "$year" "$genre" "$epoch" "$rating" "$plot"
+      touch -d "@$epoch" "$dir/movie.nfo"
+    fi
+    cp "$DEMO_DIR/$poster" "$dir/poster.jpg" || die "could not copy demo poster: $poster"
+    cp "$DEMO_DIR/$backdrop" "$dir/fanart.jpg" || die "could not copy demo backdrop: $backdrop"
+    touch -d "@$epoch" "$dir/poster.jpg" "$dir/fanart.jpg" "$dir"
+    i=$((i + 1))
+  done < "$MOVIES_TXT"
+  [ "$i" -eq "$MOVIE_COUNT" ] || die "README demo movie count mismatch: $i != $MOVIE_COUNT"
+
+  si=0
+  while [ "$si" -lt "$SERIES_COUNT" ]; do
+    case "$si" in
+      0) age=$((1 * 86400 + 10800)) ;; # first series: new
+      1) age=$((55 * 86400)) ;;
+      *) age=$((85 * 86400)) ;;
+    esac
+    epoch=$((NOW_EPOCH - age))
+    IFS=$'\t' read -r title year genre rating plot poster backdrop <<< "${DEMO_SERIES_LINES[$si]}"
+    [ -n "${title:-}" ] || die "README demo manifest has no series for index $si"
+    d="shows/$title ($year)"
+    dir="$ROOT/media/$d"
+    mkdir -p "$dir"
+    for se in $(seq 1 "$SEASONS_PER_SERIES"); do
+      season_dir="$dir/Season 0$se"
+      mkdir -p "$season_dir"
+      for ep in $(seq 1 "$EPISODES_PER_SEASON"); do
+        f="$season_dir/$title S0${se}E0$ep.webm"
+        cp "$GEN/master.webm" "$f"
+        touch -d "@$((epoch + se * 60 + ep))" "$f"
+      done
+      touch -d "@$epoch" "$season_dir"
+    done
+    cat > "$dir/tvshow.nfo" <<EOF
+<tvshow>
+  <title>$title</title>
+  <year>$year</year>
+  <genre>$genre</genre>
+  <plot>$plot</plot>
+  <mpaa>PG</mpaa>
+  <rating>$rating</rating>
+  <dateadded>$(fmt_date "$epoch")</dateadded>
+</tvshow>
+EOF
+    touch -d "@$epoch" "$dir/tvshow.nfo"
+    cp "$DEMO_DIR/$poster" "$dir/poster.jpg" || die "could not copy demo poster: $poster"
+    cp "$DEMO_DIR/$backdrop" "$dir/fanart.jpg" || die "could not copy demo backdrop: $backdrop"
+    touch -d "@$epoch" "$dir/poster.jpg" "$dir/fanart.jpg" "$dir"
+    si=$((si + 1))
+  done
+else
 log "generating movie fixtures ($MOVIE_COUNT from movies.txt)"
 i=0
 while IFS='|' read -r title year genre; do
@@ -431,6 +623,7 @@ EOF
   touch -d "@$epoch" "$dir/poster.jpg" "$dir/fanart.jpg" "$dir"
   si=$((si + 1))
 done
+fi
 
 # The container runs as uid 1000; make the tree readable/writable for it
 # and for the cleanup trap (which may run as another uid). Fix permissions
@@ -491,6 +684,7 @@ log "writing Jellyflix configuration (Top10Source=Local, HeroTrailers=false, Row
 curl -sSf --max-time 15 -H "$A" "$URL/Plugins/$GUID/Configuration" \
   | python3 -c '
 import sys, json
+login_bg = sys.argv[1] if len(sys.argv) > 1 else "Plain"
 c = json.load(sys.stdin)
 c.update({
     "Enabled": True,
@@ -504,7 +698,7 @@ c.update({
     "HoverPreview": True,
     "MyListButton": True,
     "ShowTop10": True,
-    "LoginBackground": "Plain",
+    "LoginBackground": login_bg,
     "RowSeasonal": False,
     "RowBecauseYouWatched": False,
     "RowBecauseYouLiked": False,
@@ -527,7 +721,7 @@ c.update({
     "RowOrder": "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,genres"
 })
 print(json.dumps(c))
-' > "$GEN/config.json" || die "could not read plugin configuration"
+' "$LOGIN_BG" > "$GEN/config.json" || die "could not read plugin configuration"
 curl -sSf --max-time 15 -X POST -H "$H" -H "$A" "$URL/Plugins/$GUID/Configuration" \
   -d @"$GEN/config.json" >/dev/null || die "could not save plugin configuration"
 
@@ -598,26 +792,54 @@ print("setup.sh: scan counts verified: " + ", ".join(f"{k}={c[k]}" for k in want
 curl -sSf --max-time 20 -H "$A" "$URL/Items?Recursive=true&IncludeItemTypes=Movie&Fields=MediaSources,MediaStreams&Limit=100" \
   | python3 -c '
 import json, sys
+name = sys.argv[1] if len(sys.argv) > 1 else "Amber Road"
 data = json.load(sys.stdin)
 items = {i["Name"]: i for i in data.get("Items", [])}
-amber = items.get("Amber Road")
-assert amber, "Amber Road (multi-version fixture movie) is missing from the library"
+amber = items.get(name)
+assert amber, f"{name} (multi-version fixture movie) is missing from the library"
 sources = amber.get("MediaSources") or []
-assert len(sources) >= 2, f"Amber Road has {len(sources)} media source(s), expected 2 grouped versions (check \" - 1080p\" / \" - 720p\" naming)"
+assert len(sources) >= 2, f"{name} has {len(sources)} media source(s), expected 2 grouped versions (check \" - 1080p\" / \" - 720p\" naming)"
 src = sources[0]
 streams = src.get("MediaStreams") or []
 audio = [s for s in streams if s.get("Type") == "Audio"]
 subs = [s for s in streams if s.get("Type") == "Subtitle"]
-assert len(audio) == 3, f"Amber Road has {len(audio)} audio streams, expected 3"
-assert len(subs) == 3, f"Amber Road has {len(subs)} subtitle streams, expected 3"
+assert len(audio) == 3, f"{name} has {len(audio)} audio streams, expected 3"
+assert len(subs) == 3, f"{name} has {len(subs)} subtitle streams, expected 3"
 titles = " | ".join(str(s.get("Title", "")) for s in audio).upper()
 for want in ("VFQ", "VFF", "VO"):
     assert want in titles, f"audio track title {want} missing (titles: {titles})"
 sub_titles = " | ".join(str(s.get("Title", "")) for s in subs).upper()
 for want in ("VFQ", "VFF", "SDH"):
     assert want in sub_titles, f"subtitle track title {want} missing (titles: {sub_titles})"
-print(f"setup.sh: fixture verified: Amber Road versions={len(sources)}, audio={len(audio)} ({titles}), subtitles={len(subs)} ({sub_titles})", file=sys.stderr)
-' || die "test media did not scan with the expected tracks/versions (see above)"
+print(f"setup.sh: fixture verified: {name} versions={len(sources)}, audio={len(audio)} ({titles}), subtitles={len(subs)} ({sub_titles})", file=sys.stderr)
+' "$MULTI_VERSION_TITLE" || die "test media did not scan with the expected tracks/versions (see above)"
+
+if [ "$README_DEMO" = "1" ]; then
+  # Enable the sign-in poster wall for the README login capture (local posters
+  # only). PosterWallService filters by the physical library folder ids found
+  # on the scanned items, so collect one movie and one series parent id.
+  DEMO_MOVIE_FOLDER=$(curl -sSf --max-time 20 -H "$A" \
+    "$URL/Items?Recursive=true&IncludeItemTypes=Movie&Fields=ParentId&Limit=1" \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["Items"][0]["ParentId"])') \
+    || die "could not read README demo movie library folder id"
+  DEMO_SHOW_FOLDER=$(curl -sSf --max-time 20 -H "$A" \
+    "$URL/Items?Recursive=true&IncludeItemTypes=Series&Fields=ParentId&Limit=1" \
+    | python3 -c 'import sys,json; print(json.load(sys.stdin)["Items"][0]["ParentId"])') \
+    || die "could not read README demo series library folder id"
+  [ -n "$DEMO_MOVIE_FOLDER" ] && [ -n "$DEMO_SHOW_FOLDER" ] \
+    || die "README demo poster wall library folder ids are missing"
+  curl -sSf --max-time 15 -H "$A" "$URL/Plugins/$GUID/Configuration" \
+    | python3 -c '
+import json, sys
+c = json.load(sys.stdin)
+c["LoginBackground"] = "PosterWall"
+c["PosterWallLibraryIds"] = sys.argv[1] + "," + sys.argv[2]
+print(json.dumps(c))
+' "$DEMO_MOVIE_FOLDER" "$DEMO_SHOW_FOLDER" > "$GEN/config.json" \
+    || die "could not update README demo poster wall config"
+  curl -sSf --max-time 15 -X POST -H "$H" -H "$A" "$URL/Plugins/$GUID/Configuration" \
+    -d @"$GEN/config.json" >/dev/null || die "could not save README demo poster wall config"
+fi
 
 # Plugin injection and the CSS-only TV endpoint. Capture the bodies instead
 # of piping into `grep -q` (with pipefail, grep exiting early can SIGPIPE curl).
