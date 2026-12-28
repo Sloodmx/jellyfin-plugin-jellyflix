@@ -5,6 +5,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Changed
+- Plugin updates: dev builds are now named with a `-dev` suffix (`v1.4.0.3-dev`), stable releases keep the plain number (`v1.4.0.3`).
 - Playing Next: the **Cancel** button is now called **Watch credits**. It never stopped the next episode, it only closes the screen.
 - Buffering-aware quality now reaches Jellyfin 12.4's real playback manager. It had silently done nothing there. It stays off for accounts without the video transcoding right and puts the previous bitrate setting back when the limit ends.
 - "Not interested" reads every title that is not liked while the panel is open, because Jellyfin has no filter for real dislikes.
