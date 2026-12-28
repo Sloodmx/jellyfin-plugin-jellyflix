@@ -1,3 +1,5 @@
+<img src="assets/icon.svg" alt="" width="96" height="96">
+
 # Jellyflix
 
 **English** | [Français](README.fr.md)

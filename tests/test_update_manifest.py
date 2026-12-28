@@ -122,7 +122,7 @@ class ManifestTests(unittest.TestCase):
         text = (REPO_ROOT / "build.yaml").read_text(encoding="utf-8")
         metadata = um.metadata_from_build_yaml(text)
         self.assertEqual(metadata["category"], "MoviesAndShows")
-        self.assertEqual(metadata["imageUrl"], "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/icon.png")
+        self.assertEqual(metadata["imageUrl"], "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/logo.png")
         self.assertIn("StreamFlix", metadata["description"])
         self.assertIn("StreamFlix", metadata["overview"])
 
