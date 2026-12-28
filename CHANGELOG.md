@@ -26,8 +26,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Phones: the next-episode date is back at the top left of the poster, clear of the episode count and of the title.
 - Search: the Jellyfin Enhanced **Discover on Seerr** row no longer disappears just after it shows. Jellyfin replaced the results the row had been added to, and dropped it with them.
 - Phones: tabs added by other plugins, such as a Custom Tabs **Recommendations** page, are back. The web client moves them to a drawer below 900 px, where Jellyflix did not look. The Seerr page and its request dialog also fit phones.
-- Phones: the watched buttons on episodes, next to the season picker and in Watch history are small dark discs instead of large white ones, with the same touch area.
-- Genre and studio pages: posters fill the whole line on desktop instead of the left half.
+- Phones: the watched buttons on episodes, next to the season picker and in Watch history are small dark discs instead of large white ones, with the same touch area. Active buttons on title pages and similar titles follow the same quiet style.
+- Genre, studio and person pages: posters fill the whole line on desktop instead of the left half.
 - Cards: the white hover and keyboard focus ring is no longer cut off on episodes, cast and other rows.
 - TV: the remote works on an empty home, the menu keeps the focused entry, clock and profile on screen with many libraries, library tabs stay out of the main menu, fast scrolling stops on a visible card, text scales on 4K screens, and long summaries open in full. The CSS-only `tv.css` shows a clear focus in the player.
 - French, German and Spanish: missing translations for air dates and unknown episode titles.

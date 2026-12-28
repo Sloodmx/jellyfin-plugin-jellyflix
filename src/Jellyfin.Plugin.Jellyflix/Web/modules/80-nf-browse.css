@@ -843,52 +843,52 @@ html.jellyflix .amb-nfb-detail #childrenContent .itemsContainer {
   padding-left: 0 !important;
   margin-left: -0.3em;
 }
-/* Genre and studio pages are poster grids: use the full width instead of the
+/* Genre, studio and person pages are poster grids: use the full width instead of the
    text column of the other details pages, with as many posters per line as
    My List and the libraries (same steps as the client's .portraitCard). */
 @media (min-width: 801px) {
-  html.jellyflix:not(.layout-tv) .itemDetailPage:is(.amb-nfb-genre, .amb-nfb-studio) .detailPagePrimaryContent .detailSection {
+  html.jellyflix:not(.layout-tv) .itemDetailPage:is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .detailPagePrimaryContent .detailSection {
     max-width: none;
   }
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 20%;
     padding-right: 0 !important; /* .padded-right is !important */
     margin-right: -0.3em;
   }
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) .itemsContainer.vertical-wrap > .overflowPortraitCard {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .itemsContainer.vertical-wrap > .overflowPortraitCard {
     width: var(--amb-nfb-poster);
   }
 }
 @media (min-width: 1200px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 16.6667%;
   }
 }
 @media (min-width: 1400px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 14.2857%;
   }
 }
 @media (min-width: 1600px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 12.5%;
   }
 }
 @media (min-width: 1920px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 11.1111%;
   }
 }
 @media (min-width: 2100px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 10%;
   }
 }
 @media (min-width: 1000px) {
-  html.jellyflix.amb-size-small:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix.amb-size-small:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 11.1111%;
   }
-  html.jellyflix.amb-size-large:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix.amb-size-large:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
     --amb-nfb-poster: 20%;
   }
 }

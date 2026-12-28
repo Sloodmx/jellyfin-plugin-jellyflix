@@ -183,10 +183,10 @@ html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb-down { order: 4 !imp
 html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb .material-icons { font-size: 20px; }
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.nf-thumb.is-on:not(.btnPlay):not(.btnResume),
 html.jellyflix.layout-tv .itemDetailPage .mainDetailButtons > .detailButton.nf-thumb.is-on:not(.btnPlay):not(.btnResume) {
-  background: #fff !important;
+  background: var(--amb-on-bg, #fff) !important;
   border-color: #fff !important;
 }
-html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.nf-thumb.is-on .material-icons { color: #141414 !important; }
+html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.nf-thumb.is-on .material-icons { color: var(--amb-on-ink, #141414) !important; }
 
 /* recent searches */
 html.jellyflix .nf-recent { margin: 0; padding-top: 20px; text-align: left; }

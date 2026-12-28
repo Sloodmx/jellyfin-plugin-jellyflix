@@ -2329,14 +2329,14 @@ html.jellyflix .nf-back .material-icons {
 html.jellyflix body .amb-mylist-btn.is-on,
 html.jellyflix body .amb-nf-round.is-on,
 html.jellyflix body .amb-hero-round.is-on {
-  background: #fff !important;
-  border-color: #fff !important;
-  color: #141414 !important;
+  background: var(--amb-on-bg, #fff) !important;
+  border-color: var(--amb-on-line, #fff) !important;
+  color: var(--amb-on-ink, #141414) !important;
 }
 html.jellyflix body .amb-mylist-btn.is-on .material-icons,
 html.jellyflix body .amb-nf-round.is-on .material-icons,
 html.jellyflix body .amb-hero-round.is-on .material-icons {
-  color: #141414 !important;
+  color: var(--amb-on-ink, #141414) !important;
 }
 
 /* Hover preview, Continue Watching (6 buttons): round Play, tighter gaps. */
