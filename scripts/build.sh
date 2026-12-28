@@ -3,10 +3,11 @@
 # restore/build/test (which also builds the embedded web bundles) and the
 # deterministic release ZIP in out/jellyflix_VERSION.zip.
 #
-# Usage: scripts/build.sh [--skip-npm] [--skip-checks] [--skip-dotnet-tests] [--skip-package]
+# Usage: scripts/build.sh [--dev] [--skip-npm] [--skip-checks] [--skip-dotnet-tests] [--skip-package]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+DEV=0
 SKIP_NPM=0
 SKIP_CHECKS=0
 SKIP_DOTNET_TESTS=0
@@ -17,6 +18,7 @@ usage() {
 Usage: scripts/build.sh [options]
 
 Options:
+  --dev                 Mark the plugin as a dev build (shown as vX.Y.Z.W-dev)
   --skip-npm            Do not run npm ci (node_modules must already exist)
   --skip-checks         Skip JS lint/check/tests, Python tests and version check
   --skip-dotnet-tests   Build but do not run dotnet test
@@ -27,6 +29,7 @@ EOF
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --dev) DEV=1 ;;
     --skip-npm) SKIP_NPM=1 ;;
     --skip-checks) SKIP_CHECKS=1 ;;
     --skip-dotnet-tests) SKIP_DOTNET_TESTS=1 ;;
@@ -73,7 +76,14 @@ echo "==> dotnet restore (locked)"
 dotnet restore Jellyfin.Plugin.Jellyflix.slnx --locked-mode
 
 echo "==> dotnet build"
-dotnet build Jellyfin.Plugin.Jellyflix.slnx -c Release --no-restore
+# Jellyfin needs a numeric plugin version: the dev mark only goes in the
+# informational version, which the update screen displays.
+BUILD_ARGS=()
+if [[ "$DEV" -eq 1 ]]; then
+  VERSION=$(sed -n 's/^version: "\(.*\)"$/\1/p' build.yaml)
+  BUILD_ARGS+=("-p:InformationalVersion=${VERSION:?no version in build.yaml}-dev")
+fi
+dotnet build Jellyfin.Plugin.Jellyflix.slnx -c Release --no-restore "${BUILD_ARGS[@]}"
 
 if [[ "$SKIP_DOTNET_TESTS" -eq 0 ]]; then
   echo "==> dotnet test"

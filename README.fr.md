@@ -146,7 +146,7 @@ Le catalogue de plugins Jellyfin ne suit que les versions stables. Jellyflix pro
 3. Cliquez sur **Check for updates**, puis **Install update** lorsqu'une build est proposée.
 4. Redémarrez Jellyfin pour charger la nouvelle DLL du plugin.
 
-Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (le numéro de version peut rester identique ; le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
+Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (affichée `v1.4.0.3-dev`, alors qu'une version stable est `v1.4.0.3` ; la page des plugins de Jellyfin ne montre que le numéro. Le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
 
 ## Applications TV (Samsung Tizen)
 

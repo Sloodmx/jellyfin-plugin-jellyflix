@@ -1080,8 +1080,8 @@
                             }
                             setUpdateRestart('Update installed. Restart Jellyfin to finish.');
                         } else if (data.Available) {
-                            var current = data.CurrentVersion || 'unknown';
-                            var remote = data.RemoteVersion || 'unknown';
+                            var current = data.CurrentVersionName || data.CurrentVersion || 'unknown';
+                            var remote = data.RemoteVersionName || data.RemoteVersion || 'unknown';
                             var commit = data.RemoteCommit || data.Commit || data.CommitSha || data.Sha || '';
                             if (commit) {
                                 commit = String(commit).slice(0, 7);
@@ -1092,7 +1092,7 @@
                                 installUpdateBtn.hidden = false;
                             }
                         } else {
-                            setUpdateStatus('You are up to date (version ' + (data.CurrentVersion || 'unknown') + ', channel ' + (data.Channel || channel) + ').');
+                            setUpdateStatus('You are up to date (version ' + (data.CurrentVersionName || data.CurrentVersion || 'unknown') + ', channel ' + (data.Channel || channel) + ').');
                             if (installUpdateBtn) {
                                 installUpdateBtn.hidden = true;
                             }
@@ -1140,13 +1140,13 @@
                     ApiClient.ajax({ url: url, type: 'POST', dataType: 'json' }).then(function (data) {
                         data = data || {};
                         if (data.Installed) {
-                            var version = data.Version || data.RemoteVersion || data.CurrentVersion || 'unknown';
+                            var version = data.VersionName || data.Version || data.RemoteVersion || data.CurrentVersion || 'unknown';
                             var message = 'Update installed (version ' + version + '). Restart Jellyfin to finish.';
                             setUpdateStatus(message);
                             var backup = data.BackupFile ? String(data.BackupFile) : '';
                             setUpdateRestart(message + (backup ? ' Backup saved on the server: ' + backup + '.' : ''));
                         } else if (data.AlreadyUpToDate) {
-                            setUpdateStatus('Already up to date (version ' + (data.CurrentVersion || data.Version || 'unknown') + ').');
+                            setUpdateStatus('Already up to date (version ' + (data.VersionName || data.CurrentVersion || data.Version || 'unknown') + ').');
                             setUpdateRestart('');
                         } else {
                             setUpdateStatus('');

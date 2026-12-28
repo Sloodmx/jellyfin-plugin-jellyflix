@@ -146,7 +146,7 @@ Jellyfin's plugin catalog only follows stable releases. Jellyflix also has an ad
 3. Click **Check for updates**, then **Install update** when a new build is offered.
 4. Restart Jellyfin to load the new plugin DLL.
 
-Nothing is downloaded or installed automatically. The `dev` channel points to the rolling `dev-latest` pre-release built from the `dev` branch (the version number may stay the same; the updater compares the DLL fingerprint). Before replacing files, the plugin saves a ZIP backup of the current plugin folder in `<DataPath>/jellyflix/backups/`. The plugin folder must be writable by Jellyfin; Docker users may need to fix ownership if the button reports a write error.
+Nothing is downloaded or installed automatically. The `dev` channel points to the rolling `dev-latest` pre-release built from the `dev` branch (shown as `v1.4.0.3-dev`, while a stable release is `v1.4.0.3`; Jellyfin's own plugin page only shows the number. The updater compares the DLL fingerprint). Before replacing files, the plugin saves a ZIP backup of the current plugin folder in `<DataPath>/jellyflix/backups/`. The plugin folder must be writable by Jellyfin; Docker users may need to fix ownership if the button reports a write error.
 
 ## TV apps (Samsung Tizen)
 

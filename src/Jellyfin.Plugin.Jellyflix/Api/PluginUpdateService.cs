@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -33,11 +34,17 @@ public class PluginUpdateStatusDto
     /// <summary>Gets or sets the currently running plugin version.</summary>
     public string CurrentVersion { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the running version as shown to people, such as "v1.4.0.3-dev" for a dev build.</summary>
+    public string CurrentVersionName { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the SHA-256 of the currently running plugin DLL, or empty when unreadable.</summary>
     public string CurrentDllSha256 { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the version published on the requested channel.</summary>
     public string RemoteVersion { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the published version as shown to people.</summary>
+    public string RemoteVersionName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the remote release commit, when published in build-info.json.</summary>
     public string? RemoteCommit { get; set; }
@@ -71,6 +78,9 @@ public class PluginInstallResultDto
 
     /// <summary>Gets or sets the installed (or remote, when already up to date) version.</summary>
     public string Version { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets that version as shown to people, such as "v1.4.0.3-dev" for a dev build.</summary>
+    public string VersionName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the installed (or remote) commit, when known.</summary>
     public string? Commit { get; set; }
@@ -327,6 +337,36 @@ public class PluginUpdateService
     }
 
     /// <summary>
+    /// Formats a version for people. Jellyfin only accepts numeric plugin
+    /// versions, so the channel is added here and never to the real number.
+    /// </summary>
+    /// <param name="version">Four-part numeric version.</param>
+    /// <param name="channel">Channel the build comes from.</param>
+    /// <returns>"v1.4.0.3" for a stable build, "v1.4.0.3-dev" for a dev build.</returns>
+    internal static string FormatVersionName(string? version, string? channel)
+    {
+        return string.IsNullOrEmpty(version)
+            ? string.Empty
+            : "v" + version + (string.Equals(channel, "dev", StringComparison.Ordinal) ? "-dev" : string.Empty);
+    }
+
+    /// <summary>
+    /// Reads the channel of the running build from its informational version,
+    /// which scripts/build.sh ends with "-dev" for dev builds.
+    /// </summary>
+    /// <param name="informationalVersion">Informational version of the assembly.</param>
+    /// <returns>"dev" or "latest".</returns>
+    internal static string ChannelOfBuild(string? informationalVersion)
+    {
+        return (informationalVersion ?? string.Empty).EndsWith("-dev", StringComparison.Ordinal) ? "dev" : "latest";
+    }
+
+    private static string RunningBuildChannel()
+    {
+        return ChannelOfBuild(typeof(Plugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
+    }
+
+    /// <summary>
     /// Reads the running plugin version and the SHA-256 of its assembly file.
     /// Missing or unreadable files produce an empty hash.
     /// </summary>
@@ -390,8 +430,10 @@ public class PluginUpdateService
         {
             Channel = normalized,
             CurrentVersion = currentVersion ?? string.Empty,
+            CurrentVersionName = FormatVersionName(currentVersion, RunningBuildChannel()),
             CurrentDllSha256 = currentDllSha256 ?? string.Empty,
             RemoteVersion = remote.Version,
+            RemoteVersionName = FormatVersionName(remote.Version, normalized),
             RemoteCommit = remote.Commit,
             RemoteDllSha256 = remote.DllSha256,
             Available = IsUpdateAvailable(currentVersion, currentDllSha256, remote.Version, remote.DllSha256),
@@ -950,6 +992,7 @@ public class PluginUpdateService
                 RestartRequired = RestartRequired,
                 Channel = channel,
                 Version = remote.Version,
+                VersionName = FormatVersionName(remote.Version, channel),
                 Commit = remote.Commit,
                 BackupFile = null
             };
@@ -1030,6 +1073,7 @@ public class PluginUpdateService
             RestartRequired = true,
             Channel = channel,
             Version = remote.Version,
+            VersionName = FormatVersionName(remote.Version, channel),
             Commit = remote.Commit,
             BackupFile = backupFileName,
             Message = message

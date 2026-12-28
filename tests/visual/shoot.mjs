@@ -1889,7 +1889,9 @@ async function configPageTest(page, tracker, ids) {
             Channel: 'dev',
             CurrentVersion: '1.3.2.6',
             CurrentDllSha256: 'a'.repeat(64),
+            CurrentVersionName: 'v1.3.2.6',
             RemoteVersion: '1.3.3.0',
+            RemoteVersionName: 'v1.3.3.0-dev',
             RemoteCommit: 'abcdef1234567890abcdef1234567890abcdef12',
             RemoteDllSha256: 'b'.repeat(64),
             Available: true,
@@ -1908,6 +1910,7 @@ async function configPageTest(page, tracker, ids) {
             RestartRequired: true,
             Channel: 'dev',
             Version: '1.3.3.0',
+            VersionName: 'v1.3.3.0-dev',
             Commit: 'abcdef1234567890abcdef1234567890abcdef12',
             BackupFile: 'jellyflix-backup-1.3.2.6-20261227-000000.zip'
           })
@@ -1920,7 +1923,7 @@ async function configPageTest(page, tracker, ids) {
         await checkUpdateBtn.click();
         await page.waitForFunction(() => {
           const s = document.querySelector('#JellyflixConfigPage #UpdateStatus');
-          return !!(s && /Update available: 1\.3\.3\.0.*dev/i.test(s.textContent || ''));
+          return !!(s && /Update available: v1\.3\.3\.0-dev .*Installed: v1\.3\.2\.6\./.test(s.textContent || ''));
         }, null, { timeout: 8000 }).catch(async () => {
           const s = await page.locator('#JellyflixConfigPage #UpdateStatus').innerText().catch(() => '');
           throw new Error(`update check status wrong: "${s}"`);
