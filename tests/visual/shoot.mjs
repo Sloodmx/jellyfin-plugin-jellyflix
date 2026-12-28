@@ -320,6 +320,8 @@ async function setChecked(locator, want) {
 // Errors logged by Jellyfin Web / hls.js that do not mean the page broke.
 // Only non-fatal playback noise is listed here; real errors still fail.
 const BENIGN_CONSOLE = [
+  // Jellyfin's Home page, left before its tab code arrived (old My List link).
+  /^\[Home\] failed to get tab controller TypeError: Cannot read properties of undefined \(reading 'querySelector'\)/,
   /^HLS Error: Type: otherError Details: internalException Fatal: false$/,
   // hls.js logs buffer stalls as console errors during a short local clip;
   // they are non-fatal playback noise, not a broken page.
@@ -2612,6 +2614,10 @@ async function desktopRegressionTest(page, tracker, ids) {
     await page.goto(`${JF}/web/#/home?tab=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => location.hash.startsWith('#/list') && document.querySelectorAll('.page:not(.hide) .card[data-id]').length === 2, null, { timeout: 20000 })
       .catch(() => { throw new Error('the old #/home?tab=1 link did not open My List with its 2 titles'); });
+    // Let the client finish its cold start: leaving during its sign-in check
+    // can drop the session for the next steps.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1000);
   });
 
   await runStep(page, tracker, 'desktop-regression-season-change', async () => {
