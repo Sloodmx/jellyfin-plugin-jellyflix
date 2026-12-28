@@ -44,8 +44,8 @@ More detail: [CONTRIBUTING.md](../CONTRIBUTING.md#release-and-branch-policy).
 - [ ] `manifest` branch updated with working per-version **`changelog`** for
       the current release (the release workflow extracts the real section from
       `CHANGELOG.md`; no `"See release"` placeholder is generated or required)
-      and **`imageUrl`** pointing to `assets/icon.png` (or the raw GitHub URL of
-      `assets/icon.png`). The published manifest history is frozen/immutable:
+      and **`imageUrl`** pointing to `assets/logo.png` (or the raw GitHub URL of
+      `assets/logo.png`). The published manifest history is frozen/immutable:
       older legacy entries with old placeholders are handled separately and are
       not rewritten as part of a release; do not force-push or rewrite the
       branch. Verify by loading the manifest URL and installing from a clean

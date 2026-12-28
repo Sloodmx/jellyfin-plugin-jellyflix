@@ -24,7 +24,7 @@
 //      documented lint/typecheck script in that repository).
 //   4. Open a PR titled e.g. `Add Jellyflix plugin repository` with a short
 //      description and a link to the manifest URL; mention that the repository
-//      already serves `manifest/manifest.json` with `imageUrl` (assets/icon.png)
+//      already serves `manifest/manifest.json` with `imageUrl` (assets/logo.png)
 //      and real changelogs.
 //
 // Exact entry to add:
