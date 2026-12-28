@@ -96,6 +96,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - **Watch history** by day, with a check to take a title out or put it back.
 - **Calendar**: a full-screen week view (Monday to Sunday) of upcoming episodes grouped by day, with previous/next week, Today, Following / Trending / All filters and a library selector. **See all** from the Coming Soon home row opens it.
 - **Taste Seed**: "Refine my recommendations" in the profile menu lets you pick at least 3 titles you like; they are saved as Jellyfin thumbs up to seed your recommendations.
+- **Welcome guide**: pages you write yourself (install the phone app, where to request a movie...) shown the first time each user signs in.
 - **Are you still watching?** after 3 episodes without input, adjustable or off.
 - **Per-user isolation:** preferences are saved in `DataPath/jellyflix/users.json` (moved there automatically from the old location) and cached data is isolated per signed-in user, so one user's choices never appear for another.
 
@@ -164,7 +165,7 @@ Use this import only for TV apps that **cannot load the web client from your ser
 
 ## Settings
 
-Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows, Details, Player, Sign-in, Advanced). Changes apply at the next page load (F5), no restart needed.
+Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows, Details, Player, Sign-in, Guide, Advanced). Changes apply at the next page load (F5), no restart needed.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -209,6 +210,10 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Forgot password link | empty | Optional https:// page (for example an LDAP self-service portal). Empty keeps Jellyfin's own reset flow. |
 | Show account tiles (Who's watching) | off | Off: always ask for username and password. On: users not hidden from the login screen appear as tiles. |
 | Hide the profile picture change button | off | Hides the picture buttons on the profile page and makes the server refuse uploads/deletes from non-administrators. |
+| **Guide** | | |
+| Show the guide at first sign-in (`WelcomeEnabled`) | off | Opens the pages below once per user, on Home, whichever device they use first. It stays in the profile menu. |
+| Pages (`WelcomePages`) | none | Up to 12 pages, each with a title, a text, an optional image and up to two buttons. Tick, reorder, delete and preview them. `{server}` in the text becomes the address the user is connected to. Ready-made pages for the phone app and for requests can be added in one click. |
+| Show it again to everyone | - | Tick it before saving to open the guide once more for users who have already closed it. |
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
@@ -300,6 +305,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - `GET /Jellyflix/jellyflix.css` and `GET /Jellyflix/jellyflix.js` serve the embedded assets; URLs carry a content hash, so upgrades bust the browser cache.
 - The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
 - `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
+- `GET /Jellyflix/Welcome` returns the welcome guide and `POST /Jellyflix/Welcome/Seen` remembers that the user has closed it, in `DataPath/jellyflix/welcome.json`. Both need a signed-in user: the pages are never part of the public settings.
 - `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` are administrator-only update helpers for the `latest` / `dev` channels.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
 - Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.

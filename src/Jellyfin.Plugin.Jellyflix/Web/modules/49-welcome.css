@@ -1,0 +1,130 @@
+/* Jellyflix module: welcome guide (49-welcome.js) */
+html.jellyflix .nf-wg-panel .nf-panel-head { display: none; } /* each page has its own title */
+html.jellyflix .nf-wg-panel .nf-panel-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+html.jellyflix .nf-wg-stage {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 6em 6vw 2em;
+}
+html.jellyflix .nf-wg-page {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 5vw;
+  width: 100%;
+  max-width: 76em;
+  animation: nf-panel-in 0.25s ease both;
+}
+html.jellyflix .nf-wg-side { display: flex; justify-content: flex-end; }
+/* the Top 10 numerals */
+html.jellyflix .nf-wg-num {
+  padding: 0.06em 0.06em 0.06em 0;
+  color: transparent;
+  font-size: min(24vw, 58vh);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  -webkit-text-stroke: 4px #595959;
+}
+html.jellyflix .nf-wg-img {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  border-radius: 6px;
+}
+html.jellyflix .nf-wg-title {
+  margin: 0 0 0.5em;
+  font-size: 2.9em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+html.jellyflix .nf-wg-text {
+  max-width: 34em;
+  color: #d2d2d2;
+  font-size: 1.25em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+html.jellyflix .nf-wg-text p { margin: 0 0 0.9em; white-space: pre-line; }
+html.jellyflix .nf-wg-text a { color: #fff; text-decoration: underline; text-underline-offset: 0.2em; }
+html.jellyflix .nf-wg-links { display: flex; flex-wrap: wrap; gap: 0.7em; margin-top: 1.4em; }
+html.jellyflix .nf-wg-links:empty { display: none; }
+html.jellyflix .nf-wg-link,
+html.jellyflix .nf-wg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 3em;
+  margin: 0;
+  padding: 0.4em 1.5em;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+html.jellyflix.amb-mouse .nf-wg-link:hover,
+html.jellyflix.amb-mouse .nf-wg-btn:hover { background: rgba(109, 109, 110, 0.4); }
+html.jellyflix .nf-wg-btn.is-main { background: #fff; color: #141414; }
+html.jellyflix.amb-mouse .nf-wg-btn.is-main:hover { background: rgba(255, 255, 255, 0.75); }
+html.jellyflix .nf-wg-address { flex: 1 1 100%; margin: 0; color: #d2d2d2; font-size: 1.25em; }
+html.jellyflix .nf-wg-address b { margin-right: 0.6em; color: #fff; }
+
+html.jellyflix .nf-wg-foot {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1em;
+  padding: 1.2em max(4vw, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 2em) max(4vw, env(safe-area-inset-left, 0px));
+  background: #141414;
+}
+html.jellyflix .nf-wg-foot .nf-wg-btn { grid-column: 1; justify-self: start; min-width: 8em; }
+html.jellyflix .nf-wg-foot .is-main { grid-column: 3; justify-self: end; }
+html.jellyflix .nf-wg-steps { display: flex; grid-column: 2; gap: 0.4em; }
+html.jellyflix .nf-wg-steps[hidden] { display: none; }
+html.jellyflix .nf-wg-steps i { width: 2.2em; height: 3px; background: #4d4d4d; }
+html.jellyflix .nf-wg-steps i.is-on { background: var(--amb-brand, #e50914); }
+
+html.jellyflix .nf-wg-panel a:focus { outline: 0; }
+html.jellyflix .nf-wg-panel a:focus-visible,
+html.jellyflix.layout-tv .nf-wg-panel .nf-wg-btn:focus { box-shadow: 0 0 0 2px #141414, 0 0 0 5px #fff; }
+/* a finger needs no focus ring on the button it did not reach by keyboard */
+@media (hover: none) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) .nf-wg-panel .nf-wg-btn:focus-visible { box-shadow: none; }
+}
+
+@media (max-width: 800px) {
+  html.jellyflix .nf-wg-panel { font-size: 15px; }
+  html.jellyflix .nf-wg-stage { align-items: flex-start; padding: calc(env(safe-area-inset-top, 0px) + 5em) 6vw 1.5em; }
+  html.jellyflix .nf-wg-page { grid-template-columns: minmax(0, 1fr); gap: 1.6em; }
+  html.jellyflix .nf-wg-side { justify-content: flex-start; }
+  html.jellyflix .nf-wg-num { font-size: 9em; -webkit-text-stroke-width: 3px; }
+  html.jellyflix .nf-wg-img { max-height: 34vh; }
+  html.jellyflix .nf-wg-title { font-size: 2.1em; }
+  html.jellyflix .nf-wg-text { font-size: 1.1em; }
+  html.jellyflix .nf-wg-links { flex-direction: column; }
+  html.jellyflix .nf-wg-steps i { width: 1em; }
+  html.jellyflix .nf-wg-foot .nf-wg-btn { min-width: 0; }
+}
+@media (max-height: 500px) and (min-width: 501px) {
+  html.jellyflix .nf-wg-stage { padding-top: 3.5em; padding-bottom: 0.5em; }
+  html.jellyflix .nf-wg-title { font-size: 1.9em; }
+  html.jellyflix .nf-wg-text { font-size: 1.05em; }
+  html.jellyflix .nf-wg-foot { padding-top: 0.6em; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.8em); }
+}

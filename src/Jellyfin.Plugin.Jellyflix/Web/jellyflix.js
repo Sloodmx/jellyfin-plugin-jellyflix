@@ -68,7 +68,8 @@
     FeaturedTag: 'jellyflix-featured',
     FeaturedTitle: '',
     MyListButton: true,
-    CardSize: 'Medium'
+    CardSize: 'Medium',
+    WelcomeEnabled: false
   };
   var cfg = Object.assign({}, defaults);
   var cfgRev = 0;
@@ -1217,7 +1218,7 @@
   var profileHoverTimer = null;
   var profileMenuHovered = false; // opened by the pointer resting on the avatar
   var menuBackdrop = null;
-  var menuItems = []; // added by modules: { icon, label (string key), run }
+  var menuItems = []; // added by modules: { icon, label (string key), run, when? }
 
   function clearProfileHoverTimer() {
     if (profileHoverTimer) {
@@ -1357,7 +1358,9 @@
     }
     item('person', t('profile'), '#/userprofile?userId=' + encodeURIComponent(u.Id || viewsUser));
     menuItems.forEach(function (x) {
-      item(x.icon, t(x.label), null, x.run);
+      if (!x.when || x.when()) {
+        item(x.icon, t(x.label), null, x.run);
+      }
     });
     item('settings', t('settings'), '#/mypreferencesmenu');
     if (u.Policy && u.Policy.IsAdministrator) {

@@ -96,6 +96,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - **Historique de visionnage** par jour, avec une coche pour retirer ou remettre un titre.
 - **Calendrier** : vue pleine semaine (lundi à dimanche) des épisodes à venir groupés par jour, avec semaine précédente/suivante, Aujourd'hui, filtres Abonnements / Tendances / Tout et sélecteur de bibliothèque. **Tout voir** depuis la rangée À venir cette semaine l'ouvre.
 - **Taste Seed** : « Affiner mes recommandations » dans le menu du profil permet de choisir au moins 3 titres aimés ; ils sont enregistrés comme pouces levés Jellyfin pour amorcer vos recommandations.
+- **Guide de bienvenue** : des pages que vous écrivez vous-même (installer l'application sur son téléphone, où demander un film...), affichées à la première connexion de chaque utilisateur.
 - **« Êtes-vous toujours là ? »** après 3 épisodes sans interaction, réglable ou désactivable.
 - **Isolation par utilisateur** : les préférences sont enregistrées dans `DataPath/jellyflix/users.json` (déplacées automatiquement depuis l'ancien emplacement) et les caches sont isolés par utilisateur connecté ; les choix d'un utilisateur n'apparaissent jamais chez un autre.
 
@@ -164,7 +165,7 @@ N'utilisez cette importation que pour les applications TV qui **ne peuvent pas c
 
 ## Réglages
 
-Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque, Accueil, Rangées, Détails, Lecteur, Connexion, Avancé). Les modifications s'appliquent au prochain chargement de page (F5), sans redémarrage.
+Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque, Accueil, Rangées, Détails, Lecteur, Connexion, Guide, Avancé). Les modifications s'appliquent au prochain chargement de page (F5), sans redémarrage.
 
 | Réglage | Défaut | Description |
 |---|---|---|
@@ -209,6 +210,10 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | Lien « Mot de passe oublié » | vide | Page https:// optionnelle (par exemple un portail LDAP en libre-service). Vide = procédure Jellyfin d'origine. |
 | Afficher les tuiles de comptes (« Qui regarde ? ») | désactivé | Désactivé : demande toujours identifiant et mot de passe. Activé : les utilisateurs non masqués de l'écran de connexion apparaissent en tuiles. |
 | Masquer le bouton de photo de profil | désactivé | Masque les boutons d'image du profil et fait refuser par le serveur les envois/suppressions des non-administrateurs. |
+| **Guide** | | |
+| Afficher le guide à la première connexion (`WelcomeEnabled`) | désactivé | Ouvre les pages ci-dessous une fois par utilisateur, sur l'accueil, quel que soit le premier appareil utilisé. Le guide reste dans le menu du profil. |
+| Pages (`WelcomePages`) | aucune | Jusqu'à 12 pages, chacune avec un titre, un texte, une image facultative et jusqu'à deux boutons. On peut les cocher, les réordonner, les supprimer et voir un aperçu. `{server}` dans le texte devient l'adresse à laquelle l'utilisateur est connecté. Des pages toutes prêtes pour l'application mobile et les demandes s'ajoutent en un clic. |
+| Le montrer de nouveau à tous | - | À cocher avant d'enregistrer pour rouvrir le guide une fois chez ceux qui l'ont déjà fermé. |
 | **Avancé** | | |
 | Activer l'habillage | activé | Désactivez pour retrouver le client web d'origine sans désinstaller. |
 | Recherche dans l'en-tête | activé | Icône de recherche dans la barre du haut ouvrant un champ de recherche. |
@@ -250,6 +255,7 @@ Tableau de bord > Plugins > Jellyflix > Désinstaller, puis redémarrez Jellyfin
 - `GET /Jellyflix/jellyflix.css` et `GET /Jellyflix/jellyflix.js` servent les ressources intégrées ; leurs URL portent un condensé de contenu, donc les mises à jour invalident le cache du navigateur.
 - Le script ne fait qu'ajouter des classes et quelques éléments. Il ne modifie jamais le code du client web, et les changements du DOM sont protégés : une évolution inattendue du client web fait retomber sur l'apparence d'origine au lieu de casser la page.
 - `GET`/`POST /Jellyflix/Me` (connecté) lit et enregistre la version audio de l'utilisateur dans `DataPath/jellyflix/users.json` (migration automatique depuis l'ancien emplacement). Un mince proxy devant le gestionnaire de sources multimédias de Jellyfin ne change que la piste audio par défaut (et le sous-titre correspondant) ; en cas d'échec, le choix de Jellyfin reste.
+- `GET /Jellyflix/Welcome` renvoie le guide de bienvenue et `POST /Jellyflix/Welcome/Seen` retient que l'utilisateur l'a fermé, dans `DataPath/jellyflix/welcome.json`. Les deux exigent d'être connecté : les pages ne font jamais partie des réglages publics.
 - `GET /Jellyflix/Config` renvoie les réglages d'affichage au client web (sans secret). `GET /Jellyflix/BrandLogo` ne relaie que le logo configuré. `GET /Jellyflix/LoginBackdrops` sert la liste du mur d'affiches optionnel. `GET /Jellyflix/Top10` renvoie les identifiants de la bibliothèque tendance TMDb aux utilisateurs connectés. `GET /Jellyflix/Upcoming/{seriesId}` renvoie les épisodes à venir et manquants déjà diffusés (épisodes virtuels Jellyfin, ou TMDb quand `TmdbApiKey` est configurée) aux utilisateurs connectés. `GET /Jellyflix/Calendar` renvoie les événements du calendrier pour une fenêtre de dates (`filter=following|trending|all`, bibliothèque facultative) et `GET /Jellyflix/NextEpisodes` renvoie le prochain épisode à venir pour jusqu'à 30 identifiants de séries. `GET /Jellyflix/Update/Check` et `POST /Jellyflix/Update/Install` sont réservés aux administrateurs pour les canaux de mise à jour `latest` / `dev`.
 - `GET /Jellyflix/tv.css` est la même feuille de style réécrite pour la mise en page TV, sans les parties qui nécessitent le script. Elle est destinée aux applications TV qui embarquent leur propre client web (Samsung Tizen). Les applications TV qui chargent le client web depuis votre serveur (LG webOS) reçoivent directement le script et le CSS injectés.
 - Les compilations sont déterministes et la chaîne d'outils est figée (`global.json`, `package-lock.json`/`npm ci`) pour que le résultat local corresponde à celui de la CI.
