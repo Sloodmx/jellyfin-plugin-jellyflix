@@ -2513,7 +2513,7 @@ async function tvRemoteTest(page, tracker, continueIds) {
 // ------------------------------------------------------------------ regressions
 // Behaviour and geometry checks for past bugs. They measure the page instead of
 // comparing pixels, so they do not depend on fonts.
-async function withManyLibraries(page, fn) {
+async function withManyLibraries(page, tracker, fn) {
   const names = ['Documentaries', 'Concerts', 'Kids and Family', 'Classic Cinema', 'Short Films'];
   const matcher = (url) => /\/UserViews$|\/Users\/[^/]+\/Views$/i.test(url.pathname);
   const handler = async (route) => {
@@ -2527,9 +2527,12 @@ async function withManyLibraries(page, fn) {
     } catch { /* request gone */ }
   };
   await page.route(matcher, handler);
+  // The server rejects requests for the made-up libraries.
+  tracker.suspend();
   try {
     await fn(names);
   } finally {
+    tracker.resume();
     await page.unroute(matcher, handler).catch(() => {});
   }
 }
@@ -2567,7 +2570,7 @@ async function desktopRegressionTest(page, tracker, ids) {
 
   await runStep(page, tracker, 'desktop-regression-header', async () => {
     try {
-      await withManyLibraries(page, async () => {
+      await withManyLibraries(page, tracker, async () => {
         for (const width of [820, 1024, 1100]) {
           await page.setViewportSize({ width, height: 768 });
           await goto(page, '#/home');
@@ -2708,9 +2711,7 @@ async function phoneRegressionTest(page, tracker) {
 
 async function tvRegressionTest(page, tracker, ids) {
   await runStep(page, tracker, 'tv-regression-navigation', async () => {
-    // The server rejects requests for the made-up libraries.
-    tracker.suspend();
-    await withManyLibraries(page, async () => {
+    await withManyLibraries(page, tracker, async () => {
       await loadHome(page, 'tv');
       await settle(page, 600);
       await page.waitForFunction(() => /Short Films/.test(document.querySelector('.nf-tv-nav').textContent), null, { timeout: 15000 });
@@ -2738,7 +2739,7 @@ async function tvRegressionTest(page, tracker, ids) {
       await settle(page, 500);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       check(wide <= 0, `the TV library page is ${wide}px wider than the screen`);
-    }).finally(() => tracker.resume());
+    });
   });
 
   await runStep(page, tracker, 'tv-regression-empty-home', async () => {
