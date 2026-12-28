@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.4.0.6] - 2026-12-28
 
 ### Changed
 - Seerr Recommendations (Jellyfin Enhanced tab or Custom Tabs): the lists and first posters load in the background once the home page is idle, so the tab opens at once instead of waiting for Seerr. Off on TV and with the browser's data saver.
