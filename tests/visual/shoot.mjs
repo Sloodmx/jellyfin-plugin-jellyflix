@@ -2672,6 +2672,22 @@ async function desktopRegressionTest(page, tracker, ids) {
     }
     check(JSON.stringify(await getConfig(page)) === original, 'the stored configuration changed');
   });
+
+  await runStep(page, tracker, 'desktop-regression-genre-width', async () => {
+    const res = await api(page, 'GET', '/Genres?includeItemTypes=Movie&recursive=true&limit=1');
+    check(res.Items.length, 'no genre in the test library');
+    await goto(page, `#/details?id=${res.Items[0].Id}`);
+    await page.waitForSelector('.itemDetailPage.amb-nfb-genre:not(.hide) #childrenContent .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const box = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .itemsContainer').getBoundingClientRect();
+      const card = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .card');
+      return { width: box.width / innerWidth, contain: getComputedStyle(card).contain };
+    });
+    check(g.width > 0.85, `a genre page leaves a void on the right: ${JSON.stringify(g)}`);
+    // Paint containment cuts the hover ring off.
+    check(!/paint|content|strict/.test(g.contain), `the hover ring of a card is cut off: ${JSON.stringify(g)}`);
+  });
 }
 
 async function phoneRegressionTest(page, tracker) {
@@ -2759,6 +2775,27 @@ async function phoneRegressionTest(page, tracker) {
     } finally {
       await page.unroute(matcher, handler).catch(() => {});
     }
+  });
+
+  await runStep(page, tracker, 'phone-regression-plugin-tab', async () => {
+    await loadHome(page, 'phone');
+    // Custom Tabs only fills the drawer below 900px: stand in for its link.
+    const chips = await page.evaluate(async () => {
+      const a = document.createElement('a');
+      a.id = 'customTabDrawerButton_0';
+      a.href = '#/home?tab=2';
+      a.textContent = 'Recommendations';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      for (let i = 0; i < 50 && !document.querySelector('.nf-chip[data-key="customTabButton_0"]'); i++) {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const out = [...document.querySelectorAll('.nf-chip')].map((c) => c.textContent.trim());
+      a.remove();
+      return out;
+    });
+    check(chips.filter((c) => c === 'Recommendations').length === 1, `a Custom Tabs entry is missing from the phone chips: ${chips.join(', ')}`);
   });
 }
 
