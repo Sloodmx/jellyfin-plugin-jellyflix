@@ -23,6 +23,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Profile panels: "Not interested" lists only titles with a thumbs down (it listed the whole library), the calendar opens on today with a compact opaque toolbar on phones, and focus returns to the avatar on close.
 - Sign-in: the poster wall works with the library ID shown by Jellyfin, "Who's watching?" can be reached entirely with many accounts, and the password form, tiles, logo and focus rings are fixed.
 - Phones: tapping outside the profile sheet no longer opens the title below it, more 44 px touch targets, and landscape content clears the notch.
+- Phones: the next-episode date is back at the top left of the poster, clear of the episode count and of the title.
+- Search: the Jellyfin Enhanced **Discover on Seerr** row no longer disappears just after it shows. Jellyfin replaced the results the row had been added to, and dropped it with them.
 - TV: the remote works on an empty home, the menu keeps the focused entry, clock and profile on screen with many libraries, library tabs stay out of the main menu, fast scrolling stops on a visible card, text scales on 4K screens, and long summaries open in full. The CSS-only `tv.css` shows a clear focus in the player.
 - French, German and Spanish: missing translations for air dates and unknown episode titles.
 

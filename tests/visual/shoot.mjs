@@ -2707,6 +2707,59 @@ async function phoneRegressionTest(page, tracker) {
     await page.waitForFunction(() => location.hash.startsWith('#/list'), null, { timeout: 8000 })
       .catch(() => { throw new Error('a bottom tab needs two taps while the profile sheet is open'); });
   });
+
+  // Jellyfin Enhanced adds its Seerr row to the results on screen; Jellyfin
+  // then replaces those results for the new query and dropped the row.
+  await runStep(page, tracker, 'phone-regression-seerr-row', async () => {
+    await page.goto(`${JF}/web/#/search?query=amber`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#searchPage.amb-nfb-search .searchResults .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'verticalSection jellyseerr-section';
+      row.innerHTML = '<h2 class="sectionTitle">Discover on Seerr</h2>';
+      document.querySelector('#searchPage .searchResults').appendChild(row);
+      window.__vtOldResults = document.querySelector('#searchPage .searchResults');
+    });
+    await page.locator('#searchTextInput').fill('iron');
+    await page.waitForFunction(() => !window.__vtOldResults.isConnected && document.querySelector('#searchPage .searchResults .card'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const kept = await page.evaluate(() => {
+      const rows = document.querySelectorAll('#searchPage .jellyseerr-section');
+      const prev = rows[0] && rows[0].previousElementSibling;
+      return { n: rows.length, inResults: !!(rows[0] && rows[0].closest('.searchResults')), afterCards: !!(prev && prev.querySelector('.card')) };
+    });
+    check(kept.n === 1 && kept.inResults && kept.afterCards, `the Seerr row was lost when the results changed: ${JSON.stringify(kept)}`);
+    // Removed on purpose by its owner: it must not come back.
+    await page.evaluate(() => document.querySelector('.jellyseerr-section').remove());
+    await page.waitForTimeout(500);
+    check(await page.locator('.jellyseerr-section').count() === 0, 'a Seerr row removed by its plugin came back');
+  });
+
+  await runStep(page, tracker, 'phone-regression-next-date', async () => {
+    const matcher = '**/Jellyflix/NextEpisodes*';
+    const handler = (route) => {
+      const ids = (new globalThis.URL(route.request().url()).searchParams.get('ids') || '').split(',');
+      const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ids.map((id) => ({ SeriesId: id, Date: day, SeasonNumber: 2, EpisodeNumber: 1, EpisodeName: 'Next', IsMissing: false }))) });
+    };
+    await page.route(matcher, handler);
+    try {
+      await loadHome(page, 'phone');
+      await scrollThrough(page);
+      await page.waitForSelector('.nf-card .nf-count ~ .nf-next-badge, .nf-card .nf-next-badge ~ .nf-count', { state: 'attached', timeout: 15000 });
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.nf-card .nf-next-badge')].map((b) => {
+        const a = b.closest('.nf-card-art').getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const c = b.parentNode.querySelector('.nf-count');
+        const q = c && c.getBoundingClientRect();
+        return { left: Math.round(r.left - a.left), top: Math.round(r.top - a.top), hit: !!(q && q.left < r.right) };
+      }).filter((b) => b.left > 9 || b.top > 9 || b.hit));
+      check(!bad.length, `the next-episode date is not at the top left, clear of the count: ${JSON.stringify(bad.slice(0, 3))}`);
+    } finally {
+      await page.unroute(matcher, handler).catch(() => {});
+    }
+  });
 }
 
 async function tvRegressionTest(page, tracker, ids) {

@@ -181,50 +181,33 @@ html.jellyflix .jf-dskel-line.short {
   }
 }
 
-/* Phones: keep the next-episode date away from the top-right episode count.
-   On card artwork it sits bottom-left, and above the centred NEW ribbon when
-   the card also carries that ribbon. */
+/* Phones: the next-episode date sits top left, like on wide screens, and
+   leaves room for the episode count or the watched check on its right. */
 @media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html.jellyflix .nf-next-badge,
-  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
-    top: auto;
-    bottom: 6px;
-    left: 6px;
-    right: auto;
-    max-width: calc(100% - 12px);
-  }
-  html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge,
-  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable:has(> .nf-ribbon) > .nf-next-badge {
-    bottom: 26px;
-  }
-  /* one line, so the date above it has a known place */
-  html.jellyflix body .card:not(.nf-card) .cardScalable:has(> .nf-next-badge) > .nf-ribbon {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Home cards stack date, ribbon and title themselves (90-netflix.css). */
-  html.jellyflix .nf-card .nf-card-art {
+  html.jellyflix:not(.layout-tv) .nf-card .nf-card-art {
     padding: 6px;
   }
-  html.jellyflix .nf-card-art > .nf-next-badge,
-  html.jellyflix .nf-card-art:has(> .nf-ribbon) > .nf-next-badge {
-    position: relative;
-    flex: none;
-    order: 2;
-    bottom: 0;
-    left: 0;
-    max-width: 100% !important;
-    box-sizing: border-box;
-  }
-  html.jellyflix .nf-card-art:has(> .nf-next-badge) > .nf-card-title {
-    position: relative;
-    flex: none;
-    order: 1;
+  html.jellyflix:not(.layout-tv) .nf-next-host > .nf-next-badge {
+    position: absolute;
+    top: 6px;
     right: auto;
-    bottom: 0;
-    left: 0;
-    max-width: 100%;
+    bottom: auto;
+    left: 6px;
+    box-sizing: border-box;
+    max-width: calc(100% - 12px);
+  }
+  html.jellyflix:not(.layout-tv) .nf-next-host:has(> :is(.nf-count, .amb-played)) > .nf-next-badge,
+  html.jellyflix:not(.layout-tv) .card:not(.nf-card) > .cardBox > .cardScalable:has(> .amb-count-own, .countIndicator, .playedIndicator) > .nf-next-badge {
+    top: 6px;
+    left: 6px;
+    max-width: calc(100% - 46px);
+    padding: 2px 5px;
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+  /* no room for the icon next to a count: the date matters more */
+  html.jellyflix:not(.layout-tv) .nf-next-host:has(> :is(.nf-count, .amb-played, .amb-count-own), .countIndicator, .playedIndicator) > .nf-next-badge > .material-icons {
+    display: none;
   }
 }
 
