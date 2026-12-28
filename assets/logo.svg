@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" role="img" aria-labelledby="title desc">
+  <title id="title">Jellyflix</title>
+  <desc id="desc">Original Jellyflix mark: a red jellyfish with a play button cut out of its bell. 16:9, for the plugin card in the Jellyfin dashboard.</desc>
+  <rect width="1280" height="720" fill="#0b0b0b"/>
+  <g transform="translate(640 360) scale(1.17) translate(-256 -263)">
+    <path fill="#e50914" fill-rule="evenodd" d="M86 270C86 162 158 84 256 84s170 78 170 186c0 14-10 24-24 24H110c-14 0-24-10-24-24zM220 150v96l82-48z"/>
+    <g fill="#e50914">
+      <rect x="110" y="318" width="50" height="74" rx="25"/>
+      <rect x="191" y="318" width="50" height="124" rx="25"/>
+      <rect x="271" y="318" width="50" height="92" rx="25"/>
+      <rect x="352" y="318" width="50" height="52" rx="25"/>
+    </g>
+  </g>
+</svg>

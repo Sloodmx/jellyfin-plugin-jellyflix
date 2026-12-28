@@ -2,6 +2,14 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Changed
+- New logo: a red jellyfish with a play button. The plugin card in the dashboard has its own 16:9 picture, so the logo is no longer cropped.
+
+### Fixed
+- Plugin card: after an update from the Jellyflix settings page, the card could keep the picture of the previous version or lose it.
+
 ## [1.4.0.6] - 2026-12-28
 
 ### Changed
