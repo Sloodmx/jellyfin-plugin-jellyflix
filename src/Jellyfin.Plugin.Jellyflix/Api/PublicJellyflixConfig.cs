@@ -158,6 +158,12 @@ public class PublicJellyflixConfig
     public bool HasTmdb { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether there is a welcome guide to show.
+    /// Its pages are only sent to signed-in users.
+    /// </summary>
+    public bool WelcomeEnabled { get; set; }
+
+    /// <summary>
     /// Builds the public settings from the full configuration.
     /// </summary>
     /// <param name="c">Plugin configuration.</param>
@@ -215,6 +221,7 @@ public class PublicJellyflixConfig
             HideAvatarChange = c.HideAvatarChange,
             HideMyMediaRow = c.HideMyMediaRow,
             Enabled = c.Enabled,
+            WelcomeEnabled = JellyflixWelcomeController.VisiblePages(c).Count > 0,
             HasTmdb = tmdbKey.Length > 0 && Configuration.ConfigValidation.IsValidTmdbKey(tmdbKey)
         };
     }

@@ -49,6 +49,20 @@
             #JellyflixConfigPage .amb-cfg-update legend { font-weight: 600; padding: 0 .4em; }
             #JellyflixConfigPage .amb-cfg-update-actions { display: flex; flex-wrap: wrap; gap: .6em; margin: .8em 0 .2em; }
             #JellyflixConfigPage .amb-cfg-update-status { min-height: 1.2em; margin: .4em 0; }
+            #JellyflixConfigPage .amb-wg-page { margin: 0 0 1em; padding: .8em 1em 1em; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; background: rgba(255,255,255,.05); }
+            #JellyflixConfigPage .amb-wg-head { display: flex; align-items: center; gap: .4em; margin: 0 0 .6em; }
+            #JellyflixConfigPage .amb-wg-head label { display: flex; align-items: center; gap: .6em; flex: 1; font-weight: 600; cursor: pointer; }
+            #JellyflixConfigPage .amb-wg-head input { width: 1.2em; height: 1.2em; margin: 0; }
+            #JellyflixConfigPage .amb-wg-head button { padding: .3em; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+            #JellyflixConfigPage .amb-wg-head button:hover { background: rgba(255,255,255,.12); }
+            #JellyflixConfigPage .amb-wg-head button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+            #JellyflixConfigPage .amb-wg-head button:disabled { opacity: .3; cursor: default; }
+            #JellyflixConfigPage .amb-wg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: .8em 1em; }
+            #JellyflixConfigPage .amb-wg-fields .is-wide { grid-column: 1 / -1; }
+            #JellyflixConfigPage .amb-wg-fields textarea { min-height: 7em; padding: .4em; font: inherit; resize: vertical; }
+            #JellyflixConfigPage .amb-wg-fields input, #JellyflixConfigPage .amb-wg-fields textarea { box-sizing: border-box; width: 100%; }
+            #JellyflixConfigPage .amb-wg-actions { display: flex; flex-wrap: wrap; gap: .6em; margin: 1em 0 1.4em; }
+            #JellyflixConfigPage .amb-wg-actions button { margin: 0; }
             #JellyflixConfigPage .amb-cfg-update [hidden] { display: none !important; }
         </style>
         <div data-role="content">
@@ -71,6 +85,7 @@
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-details" aria-controls="amb-cfg-panel-details" aria-selected="false" tabindex="-1" data-tab="details">Details</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-player" aria-controls="amb-cfg-panel-player" aria-selected="false" tabindex="-1" data-tab="player">Player</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-signin" aria-controls="amb-cfg-panel-signin" aria-selected="false" tabindex="-1" data-tab="signin">Sign-in</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-guide" aria-controls="amb-cfg-panel-guide" aria-selected="false" tabindex="-1" data-tab="guide">Guide</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-advanced" aria-controls="amb-cfg-panel-advanced" aria-selected="false" tabindex="-1" data-tab="advanced">Advanced</button>
                     </div>
 
@@ -257,7 +272,7 @@
                         </div>
                         <div class="inputContainer">
                             <input id="TmdbApiKey" name="TmdbApiKey" type="password" is="emby-input" maxlength="32" label="TMDb API key" autocomplete="off" spellcheck="false" />
-                            <div class="fieldDescription">Optional. A free TMDb API key (32 hex characters) enables the Trending Top 10 source and lets the plugin fetch upcoming episodes of a series directly from TMDb (the series needs a TMDb id). Get one at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>. Empty disables both: Top 10 falls back to the most played titles on this server (Local) and upcoming episodes only show what Jellyfin already knows.</div>
+                            <div class="fieldDescription">Optional. A free TMDb API key (32 hex characters) enables the Trending Top 10 source and lets the plugin fetch upcoming episodes (the series needs a TMDb id) and movie releases for the calendar directly from TMDb. Get one at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">themoviedb.org/settings/api</a>. Empty disables both: Top 10 falls back to the most played titles on this server (Local) and upcoming episodes only show what Jellyfin already knows.</div>
                             <div class="fieldDescription amb-cfg-field-error" id="TmdbApiKeyError" role="alert" hidden></div>
                         </div>
                         <div class="amb-cfg-tmdb">
@@ -426,6 +441,33 @@
                         </div>
                     </div>
 
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-guide" role="tabpanel" aria-labelledby="amb-cfg-tab-guide" tabindex="0" data-tab="guide">
+                        <h3 class="sectionTitle">Welcome guide</h3>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="WelcomeEnabled" name="WelcomeEnabled" type="checkbox" is="emby-checkbox" />
+                                <span>Show the guide at first sign-in</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Opens once per user, on Home, including for existing users. Everyone can open it again from the profile menu.</div>
+                        </div>
+                        <div class="fieldDescription" style="margin-bottom:1em">Untick a page to hide it. In the text, <code>{server}</code> becomes the address the user is connected to, and web addresses become links. Only signed-in users can read the pages.</div>
+                        <div id="WelcomePages"></div>
+                        <p id="WelcomeEmpty" class="fieldDescription">No pages yet. Add one below.</p>
+                        <div class="amb-wg-actions">
+                            <button type="button" is="emby-button" class="raised emby-button" data-wg-add="blank"><span>Add a blank page</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-wg-add="phone"><span>Add: phone app</span></button>
+                            <button type="button" is="emby-button" class="raised emby-button" data-wg-add="requests"><span>Add: requests</span></button>
+                            <button type="button" is="emby-button" class="raised button-submit emby-button" id="WelcomePreviewBtn"><span>Preview</span></button>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="WelcomeRevision" type="checkbox" is="emby-checkbox" />
+                                <span>Show it again to everyone</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">When you save, the guide opens once more for users who have already closed it. Use it after adding something important.</div>
+                        </div>
+                    </div>
+
                     <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-advanced" role="tabpanel" aria-labelledby="amb-cfg-tab-advanced" tabindex="0" data-tab="advanced">
                         <h3 class="sectionTitle">Advanced</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
@@ -471,7 +513,7 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio", "UpdateChannel"]
@@ -643,6 +685,218 @@
                     });
                     return keys.join(',');
                 }
+
+                /* ---- welcome guide pages ---- */
+                var guideList = page.querySelector('#WelcomePages');
+                var guideRevision = 0;
+                var guideSeq = 0;
+                var GUIDE_MAX = 12;
+                // [key, label, max length, kind]
+                var GUIDE_FIELDS = [
+                    ['Title', 'Title', 80, 'wide'],
+                    ['Text', 'Text', 2000, 'area'],
+                    ['ImageUrl', 'Image address (optional, replaces the page number)', 300, 'url'],
+                    ['Link1Label', 'Button 1 label', 40, ''],
+                    ['Link1Url', 'Button 1 address', 300, 'url'],
+                    ['Link2Label', 'Button 2 label', 40, ''],
+                    ['Link2Url', 'Button 2 address', 300, 'url']
+                ];
+                var STORES = {
+                    Link1Label: 'App Store', Link1Url: 'https://apps.apple.com/app/jellyfin-mobile/id1480192618',
+                    Link2Label: 'Google Play', Link2Url: 'https://play.google.com/store/apps/details?id=org.jellyfin.mobile'
+                };
+                // Written for users, so in the language of the dashboard when we have it.
+                var GUIDE_TEXTS = {
+                    en: {
+                        phone: { Title: 'Watch on your phone', Text: 'Install the Jellyfin app, then enter this address:\n{server}\n\nSign in with the same username and password as here.' },
+                        requests: { Title: 'Request a movie or a show', Text: 'Something missing? Search for it on our request page and ask for it. It appears here once it has been added.', Link1Label: 'Make a request' }
+                    },
+                    fr: {
+                        phone: { Title: 'Regarde sur ton t\u00e9l\u00e9phone', Text: 'Installe l\u2019application Jellyfin, puis entre cette adresse :\n{server}\n\nConnecte-toi avec le m\u00eame nom d\u2019utilisateur et le m\u00eame mot de passe qu\u2019ici.' },
+                        requests: { Title: 'Demande un film ou une s\u00e9rie', Text: 'Il manque quelque chose ? Cherche le titre sur notre page de demandes et demande-le. Il appara\u00eet ici une fois ajout\u00e9.', Link1Label: 'Faire une demande' }
+                    }
+                };
+
+                function guideTemplate(kind) {
+                    var lang = String(document.documentElement.lang || navigator.language || '').slice(0, 2).toLowerCase();
+                    var text = (GUIDE_TEXTS[lang] || GUIDE_TEXTS.en)[kind] || {};
+                    return Object.assign({ Enabled: true }, text, kind === 'phone' ? STORES : {});
+                }
+
+                function guideIcon(name, label, act) {
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.title = label;
+                    b.setAttribute('aria-label', label);
+                    b.setAttribute('data-wg-act', act);
+                    var i = document.createElement('span');
+                    i.className = 'material-icons ' + name;
+                    i.setAttribute('aria-hidden', 'true');
+                    b.appendChild(i);
+                    return b;
+                }
+
+                function addGuidePage(data) {
+                    var id = 'WelcomePage' + (++guideSeq);
+                    var card = document.createElement('div');
+                    card.className = 'amb-wg-page';
+                    card.setAttribute('role', 'group');
+                    var head = document.createElement('div');
+                    head.className = 'amb-wg-head';
+                    var label = document.createElement('label');
+                    var on = document.createElement('input');
+                    on.type = 'checkbox';
+                    on.checked = data.Enabled !== false;
+                    on.setAttribute('data-wg', 'Enabled');
+                    label.appendChild(on);
+                    label.appendChild(document.createElement('span'));
+                    head.appendChild(label);
+                    head.appendChild(guideIcon('keyboard_arrow_up', 'Move up', 'up'));
+                    head.appendChild(guideIcon('keyboard_arrow_down', 'Move down', 'down'));
+                    head.appendChild(guideIcon('delete', 'Delete page', 'delete'));
+                    card.appendChild(head);
+                    var fields = document.createElement('div');
+                    fields.className = 'amb-wg-fields';
+                    GUIDE_FIELDS.forEach(function (f) {
+                        var box = document.createElement('div');
+                        var wide = f[3] === 'wide' || f[3] === 'area' || f[0] === 'ImageUrl';
+                        box.className = wide ? 'is-wide' : '';
+                        var l = document.createElement('label');
+                        l.className = 'inputLabel';
+                        l.htmlFor = id + f[0];
+                        l.textContent = f[1];
+                        var input = document.createElement(f[3] === 'area' ? 'textarea' : 'input');
+                        input.id = id + f[0];
+                        input.className = f[3] === 'area' ? 'emby-textarea' : 'emby-input';
+                        input.maxLength = f[2];
+                        input.setAttribute('data-wg', f[0]);
+                        input.value = data[f[0]] == null ? '' : data[f[0]];
+                        box.appendChild(l);
+                        box.appendChild(input);
+                        if (f[3] === 'url') {
+                            input.placeholder = 'https://';
+                            var error = document.createElement('div');
+                            error.className = 'fieldDescription amb-cfg-field-error';
+                            error.id = input.id + 'Error';
+                            error.setAttribute('role', 'alert');
+                            error.hidden = true;
+                            box.appendChild(error);
+                        }
+                        fields.appendChild(box);
+                    });
+                    card.appendChild(fields);
+                    guideList.appendChild(card);
+                    return card;
+                }
+
+                function updateGuide() {
+                    var cards = guideList.children;
+                    Array.prototype.forEach.call(cards, function (card, i) {
+                        card.querySelector('.amb-wg-head span').textContent = 'Page ' + (i + 1);
+                        card.setAttribute('aria-label', 'Page ' + (i + 1));
+                        card.querySelector('[data-wg-act="up"]').disabled = i === 0;
+                        card.querySelector('[data-wg-act="down"]').disabled = i === cards.length - 1;
+                    });
+                    page.querySelector('#WelcomeEmpty').hidden = cards.length > 0;
+                    page.querySelector('#WelcomePreviewBtn').disabled = !cards.length;
+                    page.querySelectorAll('[data-wg-add]').forEach(function (b) { b.disabled = cards.length >= GUIDE_MAX; });
+                }
+
+                function setGuidePages(pages) {
+                    guideList.textContent = '';
+                    (Array.isArray(pages) ? pages : []).forEach(addGuidePage);
+                    updateGuide();
+                }
+
+                function collectGuidePages() {
+                    return Array.prototype.map.call(guideList.children, function (card) {
+                        var data = {};
+                        card.querySelectorAll('[data-wg]').forEach(function (input) {
+                            data[input.getAttribute('data-wg')] = input.type === 'checkbox' ? input.checked : input.value.trim();
+                        });
+                        return data;
+                    });
+                }
+
+                function guideFieldError(input, message) {
+                    var error = page.querySelector('#' + input.id + 'Error');
+                    error.textContent = message;
+                    error.hidden = !message;
+                    if (message) {
+                        input.setAttribute('aria-invalid', 'true');
+                        input.setAttribute('aria-describedby', error.id);
+                    } else {
+                        input.removeAttribute('aria-invalid');
+                        input.removeAttribute('aria-describedby');
+                    }
+                }
+
+                // Marks bad addresses, and buttons that would lead nowhere.
+                function checkGuide() {
+                    var ok = true;
+                    guideList.querySelectorAll('[data-wg$="Url"]').forEach(function (input) {
+                        var key = input.getAttribute('data-wg');
+                        var value = input.value.trim();
+                        var label = key === 'ImageUrl' ? null : input.closest('.amb-wg-page').querySelector('[data-wg="' + key.replace('Url', 'Label') + '"]');
+                        var message = '';
+                        if (!isBrandLogoUrl(value)) {
+                            message = 'Enter an http(s):// address or a server-relative /path, or leave empty.';
+                        } else if (!value && label && label.value.trim()) {
+                            message = 'Enter the address this button opens, or clear its label.';
+                        }
+                        guideFieldError(input, message);
+                        ok = ok && !message;
+                    });
+                    return ok;
+                }
+
+                guideList.addEventListener('click', function (e) {
+                    var b = e.target.closest('[data-wg-act]');
+                    if (!b) {
+                        return;
+                    }
+                    var act = b.getAttribute('data-wg-act');
+                    var card = b.closest('.amb-wg-page');
+                    var next = card.nextElementSibling || card.previousElementSibling;
+                    if (act === 'delete') {
+                        if (!window.confirm('Delete this page of the guide?')) {
+                            return;
+                        }
+                        card.remove();
+                    } else if (act === 'up') {
+                        guideList.insertBefore(card, card.previousElementSibling);
+                    } else {
+                        guideList.insertBefore(card.nextElementSibling, card);
+                    }
+                    updateGuide();
+                    updateDirty();
+                    var target = act === 'delete'
+                        ? (next ? next.querySelector('[data-wg="Enabled"]') : page.querySelector('[data-wg-add]'))
+                        : (b.disabled ? card.querySelector('[data-wg-act="' + (act === 'up' ? 'down' : 'up') + '"]') : b);
+                    target.focus();
+                });
+                page.querySelectorAll('[data-wg-add]').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        var card = addGuidePage(guideTemplate(b.getAttribute('data-wg-add')));
+                        updateGuide();
+                        updateDirty();
+                        card.scrollIntoView({ block: 'center' });
+                        card.querySelector('[data-wg="Title"]').focus({ preventScroll: true });
+                    });
+                });
+                page.querySelector('#WelcomePreviewBtn').addEventListener('click', function () {
+                    var pages = collectGuidePages().filter(function (p) { return p.Enabled; });
+                    if (!pages.length) {
+                        showFormError('Every page of the guide is hidden: tick at least one to preview it.', true);
+                        return;
+                    }
+                    clearFormError();
+                    if (window.Jellyflix && window.Jellyflix.previewWelcome) {
+                        window.Jellyflix.previewWelcome(pages);
+                    } else {
+                        showFormError('The preview needs the skin: turn on "Enable the skin" in the Advanced tab, save and reload the page.', true);
+                    }
+                });
 
                 function ensureTabIds() {
                     page.querySelectorAll('.amb-cfg-tab').forEach(function (b) {
@@ -832,6 +1086,9 @@
                         }
                     });
                     updateRowButtons();
+                    setGuidePages(config.WelcomePages);
+                    guideRevision = config.WelcomeRevision | 0;
+                    byId(form, 'WelcomeRevision').checked = false;
                     setRecipeChecks(config.RowRecipes);
                     var recipeField = byId(form, 'RowRecipes');
                     if (recipeField) {
@@ -870,6 +1127,8 @@
                         return li.getAttribute('data-key');
                     }).join(',');
                     values.RowRecipes = collectRowRecipes();
+                    values.WelcomePages = collectGuidePages();
+                    values.WelcomeRevision = guideRevision + (byId(form, 'WelcomeRevision').checked ? 1 : 0);
                     return values;
                 }
 
@@ -1221,6 +1480,9 @@
                             invalid = true;
                         }
                     });
+                    if (!checkGuide()) {
+                        invalid = true;
+                    }
                     if (invalid) {
                         showFormError('Please fix the highlighted fields before saving.', false);
                         var firstError = page.querySelector('.amb-cfg-field-error:not([hidden])');
@@ -1264,6 +1526,10 @@
                         return ApiClient.updatePluginConfiguration(JellyflixConfig.pluginUniqueId, config);
                     }).then(function (result) {
                         savedState = submitted;
+                        if (values.WelcomeRevision !== guideRevision) {
+                            guideRevision = values.WelcomeRevision;
+                            byId(form, 'WelcomeRevision').checked = false;
+                        }
                         if (window.Dashboard && Dashboard.processPluginConfigurationUpdateResult) {
                             try {
                                 Dashboard.processPluginConfigurationUpdateResult(result);

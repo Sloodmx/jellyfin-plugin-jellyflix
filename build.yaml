@@ -1,7 +1,7 @@
 ---
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
-version: "1.4.0.7"
+version: "1.4.0.8"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
@@ -17,6 +17,7 @@ owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"
 changelog: >
+  1.4.0.8: The calendar shows everything coming out: every series in the library, movies, what Radarr and Sonarr are waiting for and your own Seerr requests (through Jellyfin Enhanced). New optional welcome guide, a pop-up you write yourself for first-time users. Requires Jellyfin 12.4+.
   1.4.0.7: New jellyfish logo, with a picture that fits the plugin card and is refreshed after an update. Requires Jellyfin 12.4+.
   1.4.0.6: The Seerr Recommendations tab loads in the background while the home page is idle, so it opens faster. Requires Jellyfin 12.4+.
   1.4.0.5: Simpler player. Audio and subtitles are in the settings menu; quality lists one entry per resolution and shows the one actually playing; large rewind, play and forward buttons on phones; chapter buttons, repeat mode and the volume box are gone. Requires Jellyfin 12.4+.

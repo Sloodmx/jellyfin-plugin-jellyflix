@@ -2,6 +2,20 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.4.0.8] - 2026-12-28
+
+### Added
+- Welcome guide: pages you write in the settings (Guide tab), shown in a pop-up the first time each user reaches Home, once per user and not per device. Each page has a title, a text, an optional image and up to two buttons. Pages can be ticked, reordered and previewed, and ready-made ones cover the phone app and requests. Users can open the guide again from the profile menu. Off by default.
+- Calendar: movies (cinema and digital releases) and popular scripted series announced by TMDb for the week (little-known titles, game shows and children's programmes are left out), even when they are not on the server yet. Those are outlined, and open their request page when Jellyfin Enhanced/Seerr is installed, else their TMDb page. A My requests filter shows what the user asked for in Seerr (needs Jellyfin Enhanced), and movie libraries are in the library selector. Needs a TMDb API key; accounts with parental controls only see titles from the library.
+- Calendar: what Radarr and Sonarr are waiting for, with their dates and a check mark once downloaded, when they are set up in Jellyfin Enhanced. TMDb's popular releases are then left out.
+
+### Changed
+- Calendar: opens on All. The Following and Trending filters are gone. Several episodes of a season on the same day share one card.
+
+### Fixed
+- Calendar: All only looked up a dozen favourite or in-progress series on TMDb. It now covers every series in the library that has not ended, and fills in by itself while TMDb is being read.
+- Calendar and Coming Soon: a series you are up to date with counts as followed, not only one with an unfinished episode.
+
 ## [1.4.0.7] - 2026-12-28
 
 ### Changed

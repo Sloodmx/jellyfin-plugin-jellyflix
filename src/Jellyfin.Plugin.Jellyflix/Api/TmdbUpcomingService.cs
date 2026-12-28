@@ -23,7 +23,7 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 internal static class TmdbUpcomingService
 {
     private const int MaxGapSeasons = 3;
-    private const int MaxCacheEntries = 512;
+    private const int MaxCacheEntries = 4096;
     private static readonly TimeSpan SuccessTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan FailureTtl = TimeSpan.FromMinutes(15);
     private static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(20);
@@ -104,6 +104,22 @@ internal static class TmdbUpcomingService
     }
 
     /// <summary>
+    /// Reads the cache without starting a request.
+    /// </summary>
+    /// <param name="apiKey">TMDb API key.</param>
+    /// <param name="tmdbId">TMDb series id.</param>
+    /// <param name="language">Preferred metadata language.</param>
+    /// <param name="today">Local day.</param>
+    /// <param name="items">Cached episodes.</param>
+    /// <returns>True when a fresh answer is cached.</returns>
+    internal static bool TryGetCached(string apiKey, string tmdbId, string language, DateTime today, out IReadOnlyList<UpcomingEpisodeDto> items)
+    {
+        var found = Cache.TryGetValue(BuildCacheKey(tmdbId.Trim(), language.Trim(), today, apiKey, null), out var hit) && hit.ExpiresAtUtc > DateTime.UtcNow;
+        items = found ? hit!.Items : [];
+        return found;
+    }
+
+    /// <summary>
     /// Builds a cache key that isolates results computed for a particular day and
     /// API key configuration as well as local library state, so a missing-episode
     /// scan is not reused for a different set of locally present episodes (and
@@ -177,7 +193,7 @@ internal static class TmdbUpcomingService
             using var timeout = new CancellationTokenSource(FetchTimeout);
             var outcome = await FetchAsync(client, apiKey, tmdbId, language, day, presentEpisodes, timeout.Token).ConfigureAwait(false);
             var now = DateTime.UtcNow;
-            var ttl = outcome.Partial || outcome.Items.Count == 0 ? FailureTtl : SuccessTtl;
+            var ttl = outcome.Partial ? FailureTtl : SuccessTtl;
             StoreCacheEntry(cacheKey, new CacheEntry(outcome.Items, now + ttl, now));
             return new FlightResult(outcome.Items, null);
         }
