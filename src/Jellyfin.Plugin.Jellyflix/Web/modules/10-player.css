@@ -804,7 +804,23 @@ html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
   color: #808080;
 }
 
-/* Volume/brightness flash */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousChapter, button.btnNextChapter) {
+  display: none;
+}
+/* Audio and subtitles are rows of the settings sheet (10-player.js). */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons:has(.btnVideoOsdSettings:not(.hide)) :is(button.btnAudio, button.btnSubtitles) {
+  display: none;
+}
+html.jellyflix.amb-player-skin.amb-in-player .actionSheet.opened .actionSheetMenuItem:is([data-id="repeatmode"], [hidden]) {
+  display: none;
+}
+
+/* Volume/brightness flash: no volume box with a mouse */
+@media (hover: hover) and (pointer: fine) {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .iconOsd.volumeOsd {
+    display: none;
+  }
+}
 html.jellyflix.amb-player-skin .iconOsd {
   background: rgba(20, 20, 20, 0.85) !important;
   border-radius: 4px !important;

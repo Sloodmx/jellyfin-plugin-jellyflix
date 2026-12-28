@@ -5,10 +5,10 @@
   if (!A) { return; }
 
   A.addStrings({
-    en: { close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused', plNextKicker: 'Up next', plNextAir: 'Airs {0}', plNextIn: 'Playing in {0}s', plNextCancel: 'Watch credits', plSettings: 'Settings', plQualityLowered: 'Quality lowered to prevent buffering', plQualityRestore: 'Restore quality', plQualityLimited: 'Quality limited after buffering' },
-    fr: { close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause', plNextKicker: '\u00c0 suivre', plNextAir: 'Diffusion {0}', plNextIn: 'Lecture dans {0}s', plNextCancel: 'Voir le g\u00e9n\u00e9rique', plSettings: 'Param\u00e8tres', plQualityLowered: 'Qualit\u00e9 r\u00e9duite pour \u00e9viter le buffering', plQualityRestore: 'R\u00e9tablir', plQualityLimited: 'Qualit\u00e9 limit\u00e9e suite au buffering' },
-    de: { close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert', plNextKicker: 'Als N\u00e4chstes', plNextAir: 'Ausstrahlung {0}', plNextIn: 'Wiedergabe in {0}s', plNextCancel: 'Abspann ansehen', plSettings: 'Einstellungen', plQualityLowered: 'Qualit\u00e4t reduziert, um Puffern zu vermeiden', plQualityRestore: 'Qualit\u00e4t wiederherstellen', plQualityLimited: 'Qualit\u00e4t nach Puffern begrenzt' },
-    es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa', plNextKicker: 'A continuaci\u00f3n', plNextAir: 'Emisi\u00f3n {0}', plNextIn: 'Reproducci\u00f3n en {0}s', plNextCancel: 'Ver los cr\u00e9ditos', plSettings: 'Configuraci\u00f3n', plQualityLowered: 'Calidad reducida para evitar el buffering', plQualityRestore: 'Restaurar calidad', plQualityLimited: 'Calidad limitada tras el buffering' }
+    en: { plOff: 'Off', plAudio: 'Audio', plSubs: 'Subtitles', close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused', plNextKicker: 'Up next', plNextAir: 'Airs {0}', plNextIn: 'Playing in {0}s', plNextCancel: 'Watch credits', plSettings: 'Settings', plQualityLowered: 'Quality lowered to prevent buffering', plQualityRestore: 'Restore quality', plQualityLimited: 'Quality limited after buffering' },
+    fr: { plOff: 'D\u00e9sactiv\u00e9s', plAudio: 'Audio', plSubs: 'Sous-titres', close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause', plNextKicker: '\u00c0 suivre', plNextAir: 'Diffusion {0}', plNextIn: 'Lecture dans {0}s', plNextCancel: 'Voir le g\u00e9n\u00e9rique', plSettings: 'Param\u00e8tres', plQualityLowered: 'Qualit\u00e9 r\u00e9duite pour \u00e9viter le buffering', plQualityRestore: 'R\u00e9tablir', plQualityLimited: 'Qualit\u00e9 limit\u00e9e suite au buffering' },
+    de: { plOff: 'Aus', plAudio: 'Audio', plSubs: 'Untertitel', close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert', plNextKicker: 'Als N\u00e4chstes', plNextAir: 'Ausstrahlung {0}', plNextIn: 'Wiedergabe in {0}s', plNextCancel: 'Abspann ansehen', plSettings: 'Einstellungen', plQualityLowered: 'Qualit\u00e4t reduziert, um Puffern zu vermeiden', plQualityRestore: 'Qualit\u00e4t wiederherstellen', plQualityLimited: 'Qualit\u00e4t nach Puffern begrenzt' },
+    es: { plOff: 'Desactivados', plAudio: 'Audio', plSubs: 'Subt\u00edtulos', close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa', plNextKicker: 'A continuaci\u00f3n', plNextAir: 'Emisi\u00f3n {0}', plNextIn: 'Reproducci\u00f3n en {0}s', plNextCancel: 'Ver los cr\u00e9ditos', plSettings: 'Configuraci\u00f3n', plQualityLowered: 'Calidad reducida para evitar el buffering', plQualityRestore: 'Restaurar calidad', plQualityLimited: 'Calidad limitada tras el buffering' }
   });
 
   /* Jellyfin's own translation when available, else our module string. */
@@ -677,14 +677,63 @@
   }
 
   /* Several versions: only the one whose id is in the stream address. */
-  function playingLabels(type) {
+  function playingSource() {
     var list = (state.item && state.item.MediaSources) || [];
     var src = list[0];
     if (list.length > 1) {
       var url = (state.video && (state.video.currentSrc || state.video.src)) || '';
       src = list.filter(function (s) { return url.indexOf(s.Id) !== -1; })[0];
     }
+    return src || null;
+  }
+
+  function playingLabels(type) {
+    var src = playingSource();
     return src ? A.trackLabels(src, type) : {};
+  }
+
+  /* Audio and subtitles live in the settings sheet: their buttons are hidden
+     (10-player.css) and these rows press them. */
+  function currentTrack(kind) {
+    var pm = findPlaybackManager();
+    var get = pm && (kind === 'audio' ? pm.getAudioStreamIndex : pm.getSubtitleStreamIndex);
+    if (typeof get !== 'function') { return ''; }
+    try {
+      var index = get.call(pm, pm.getCurrentPlayer());
+      if (kind === 'subs' && (index === null || index === undefined || index < 0)) { return tr('Off', 'plOff'); }
+      return playingLabels(kind === 'audio' ? 'Audio' : 'Subtitle')[index] || '';
+    } catch (e) { return ''; }
+  }
+
+  function addTrackRows(sheet) {
+    var first = sheet.querySelector('.actionSheetMenuItem');
+    var settings = document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+    if (!first || !settings) { return; }
+    var focused = document.activeElement === first;
+    var added = [];
+    [['audio', '.btnAudio', tr('Audio', 'plAudio')], ['subs', '.btnSubtitles', tr('Subtitles', 'plSubs')]].forEach(function (d) {
+      var btn = document.querySelector('#videoOsdPage ' + d[1]);
+      if (!btn || btn.classList.contains('hide')) { return; }
+      var row = A.el('button', first.className);
+      row.type = 'button';
+      row.setAttribute('data-id', 'amb-' + d[0]);
+      var body = A.el('div', 'listItemBody actionsheetListItemBody');
+      body.appendChild(A.el('div', 'listItemBodyText actionSheetItemText', d[2]));
+      row.appendChild(body);
+      var now = currentTrack(d[0]);
+      if (now) { row.appendChild(A.el('div', 'listItemAside actionSheetItemAsideText', now)); }
+      // The web client closes the sheet on any row; ours opens the next one.
+      row.addEventListener('click', function () {
+        sheet.addEventListener('close', function () {
+          // A hidden button has no position: the sheet opens where this one was.
+          btn.getBoundingClientRect = function () { return settings.getBoundingClientRect(); };
+          setTimeout(function () { btn.click(); }, 0);
+        }, { once: true });
+      });
+      first.parentNode.insertBefore(row, first);
+      added.push(row);
+    });
+    if (focused && added.length) { added[0].focus(); }
   }
 
   function decorateSheet(kind, title) {
@@ -708,14 +757,13 @@
       });
       sheet.appendChild(x);
     }
+    if (kind === 'settings') {
+      labelQualityRow(sheet);
+      addTrackRows(sheet);
+    }
     var content = sheet.querySelector('.actionSheetContent');
     if (title && content && !content.querySelector('.actionSheetTitle')) {
       content.insertBefore(A.el('h1', 'actionSheetTitle', title), content.firstChild);
-      /* The client placed the sheet before it grew (offsetHeight: the opening
-         animation still scales it). */
-      var top = parseFloat(sheet.style.top);
-      var max = window.innerHeight - sheet.offsetHeight - 10;
-      if (top > max) { sheet.style.top = Math.max(10, max) + 'px'; }
     }
     if (kind === 'audio' || kind === 'subs') {
       var names = playingLabels(kind === 'audio' ? 'Audio' : 'Subtitle');
@@ -726,6 +774,11 @@
         if (label) { t.textContent = label; }
       });
     }
+    /* The client placed the sheet before it grew (offsetHeight and
+       offsetWidth: the opening animation still scales it). */
+    [['top', window.innerHeight - sheet.offsetHeight], ['left', window.innerWidth - sheet.offsetWidth]].forEach(function (d) {
+      if (parseFloat(sheet.style[d[0]]) > d[1] - 10) { sheet.style[d[0]] = Math.max(10, d[1] - 10) + 'px'; }
+    });
     return true;
   }
 
@@ -743,6 +796,7 @@
     if (!enabled() || !on(cfg().PlayerSkin) || !inPlayer() || !e.target || !e.target.closest) { return; }
     var row = e.target.closest('.actionSheet.amb-sheet-settings .actionSheetMenuItem');
     if (row) {
+      if (/^amb-/.test(row.getAttribute('data-id') || '')) { return; }
       var name = row.querySelector('.actionSheetItemText');
       watchSheet('option', name ? name.textContent.trim() : '');
       return;
@@ -1309,17 +1363,19 @@
   /* ---------------- wiring ---------------- */
 
   /* Quality menu: Jellyfin lists bare bitrates ("8 Mbps") in BOTH the video
-     and the audio quality sheet. Prefix each video option with the
-     resolution it targets, capped at the source height, e.g.
-     "1080p - 8 Mbps". Audio options have no maxHeight and use rates that
-     are not in the video ladder, so they are left untouched. */
-  var LADDER = [[20000000, 2160], [10000000, 1440], [6000000, 1080], [1500000, 720], [720000, 480], [0, 360]];
-  /* Bitrate ladders of the Jellyfin 12.4 client (qualityOptions). */
+     and the audio quality sheet. The video one becomes one row per
+     resolution, which picks the highest bitrate of that resolution. Audio
+     options use rates that are not in the video list: left untouched. */
+  /* Bitrates of the Jellyfin 12.4 client (qualityOptions). */
   var VIDEO_OPTIONS = [
-    [120000000, 2160], [80000000, 2160], [60000000, 2160], [40000000, 2160],
-    [20000000, 2160], [15000000, 1440], [10000000, 1440], [8000000, 1080],
-    [6000000, 1080], [4000000, 720], [3000000, 720], [1500000, 720],
-    [720000, 480], [420000, 360]
+    120000000, 80000000, 60000000, 40000000, 20000000, 15000000, 10000000,
+    8000000, 6000000, 4000000, 3000000, 1500000, 720000, 420000
+  ];
+  /* Widths the Jellyfin 12.4 server encodes to, by H.264 bitrate at 30 fps
+     (ResolutionNormalizer). */
+  var SERVER_WIDTHS = [
+    [365000, 416], [730000, 640], [1100000, 768], [3000000, 960],
+    [6000000, 1280], [13500000, 1920], [28000000, 2560], [50000000, 3840]
   ];
   var AUDIO_OPTIONS = [2000000, 1500000, 1000000, 320000, 256000, 192000, 128000, 96000, 64000];
 
@@ -1337,7 +1393,7 @@
   function isVideoQualityMenu(rates) {
     var videoMap = {};
     var audioMap = {};
-    VIDEO_OPTIONS.forEach(function (pair) { videoMap[pair[0]] = pair[1]; });
+    VIDEO_OPTIONS.forEach(function (r) { videoMap[r] = 1; });
     AUDIO_OPTIONS.forEach(function (r) { audioMap[r] = 1; });
     var videoOnly = false;
     for (var i = 0; i < rates.length; i++) {
@@ -1347,26 +1403,9 @@
     return videoOnly;
   }
 
-  function videoHeightFor(bps) {
-    for (var k = 0; k < VIDEO_OPTIONS.length; k++) {
-      if (nearRate(VIDEO_OPTIONS[k][0], bps)) { return VIDEO_OPTIONS[k][1]; }
-    }
-    for (var i = 0; i < LADDER.length; i++) {
-      if (bps >= LADDER[i][0]) { return LADDER[i][1]; }
-    }
-    return 360;
-  }
-
-  /* Source class from the width, so letterboxed films (1920x800) still
-     count as 1080p. Returns a height on the ladder, 0 when unknown. */
-  function sourceHeight() {
-    var it = state.item;
-    if (!it) { return 0; }
-    var w = it.Width || 0;
-    var h = it.Height || 0;
-    (it.MediaStreams || (it.MediaSources && it.MediaSources[0] && it.MediaSources[0].MediaStreams) || []).forEach(function (m) {
-      if (m.Type === 'Video' && m.Width) { w = Math.max(w, m.Width); h = Math.max(h, m.Height || 0); }
-    });
+  /* Class from the width too, so letterboxed films (1920x800) still count as
+     1080p. 0 when unknown. */
+  function heightClass(w, h) {
     if (!w && !h) { return 0; }
     if (w >= 3200 || h >= 2000) { return 2160; }
     if (w >= 2200 || h >= 1300) { return 1440; }
@@ -1374,6 +1413,32 @@
     if (w >= 1100 || h >= 700) { return 720; }
     if (w >= 700 || h >= 470) { return 480; }
     return 360;
+  }
+
+  function sourceVideo() {
+    var src = playingSource() || state.item || {};
+    var v = (src.MediaStreams || []).filter(function (m) { return m.Type === 'Video'; })[0] || {};
+    var it = state.item || {};
+    return {
+      height: heightClass(v.Width || it.Width || 0, v.Height || it.Height || 0),
+      rate: src.Bitrate || v.BitRate || 0,
+      fps: v.RealFrameRate || v.AverageFrameRate || 30
+    };
+  }
+
+  /* What the server makes of a bitrate limit: the file as it is when it fits,
+     else a smaller picture, with the server's own scale for low rates. */
+  function videoHeightFor(bps, src) {
+    if (src.rate && bps >= src.rate) { return src.height; }
+    var rate = bps - Math.min(bps * 0.3, 192000); // the sound's share
+    if (rate <= 500000) { rate *= 4; }
+    else if (rate <= 1000000) { rate *= 3; }
+    else if (rate <= 2000000) { rate *= 2.5; }
+    else if (rate <= 3000000) { rate *= 2; }
+    rate *= src.fps <= 30 ? 30 / src.fps : 1 / Math.sqrt(src.fps / 30);
+    var fit = SERVER_WIDTHS.filter(function (p) { return rate <= p[0]; })[0];
+    var height = heightClass(fit ? fit[1] : 3840, 0);
+    return src.height ? Math.min(height, src.height) : height;
   }
 
   function resLabel(h) {
@@ -1391,15 +1456,49 @@
       if (!m) { return; }
       hits.push({ node: t, m: m, bps: parseFloat(m[1]) * (m[2] === 'Mbps' ? 1000000 : 1000) });
     });
-    if (hits.length < 2) { return; }
-    if (!isVideoQualityMenu(hits.map(function (h) { return h.bps; }))) { return; }
+    if (!hits.length || !isVideoQualityMenu(hits.map(function (h) { return h.bps; }))) { return; }
     sheet.setAttribute('data-amb-q', '1');
-    var src = sourceHeight();
-    hits.forEach(function (h) {
-      var height = videoHeightFor(h.bps);
-      if (src) { height = Math.min(height, src); }
-      h.node.textContent = resLabel(height) + ' \u00b7 ' + h.m[1] + ' ' + h.m[2];
+    var src = sourceVideo();
+    var v = state.video;
+    var shown = v ? heightClass(v.videoWidth, v.videoHeight) : 0;
+    var cap = Infinity;
+    var now = -1;
+    var rows = hits.map(function (h) { return h.node.closest('.actionSheetMenuItem'); });
+    var checkOf = function (i) { return rows[i].querySelector('.actionsheetMenuItemIcon'); };
+    var heights = hits.map(function (h, i) {
+      // A lower bitrate never announces a larger picture than the one above.
+      cap = Math.min(cap, videoHeightFor(h.bps, src));
+      var icon = checkOf(i);
+      if (icon && icon.style.visibility !== 'hidden') { now = i; }
+      return cap;
     });
+    // The option in use: no estimate, the size of the picture on screen.
+    if (now >= 0 && shown) {
+      heights = heights.map(function (h, i) {
+        return i === now ? shown : i < now ? Math.max(h, shown) : Math.min(h, shown);
+      });
+    }
+    hits.forEach(function (h, i) {
+      var top = heights.indexOf(heights[i]); // highest bitrate first
+      if (top === i) {
+        h.node.textContent = resLabel(heights[i]);
+        return;
+      }
+      // A lower bitrate chosen earlier: its tick and focus go to the row left.
+      if (i === now && checkOf(top)) { checkOf(top).style.visibility = ''; }
+      if (rows[i] === document.activeElement) { rows[top].focus(); }
+      rows[i].hidden = true;
+    });
+  }
+
+  /* Settings sheet: "Quality" says the resolution too, not a bitrate. */
+  function labelQualityRow(sheet) {
+    var aside = sheet.querySelector('[data-id="quality"] .actionSheetItemAsideText');
+    var v = state.video;
+    var shown = v ? heightClass(v.videoWidth, v.videoHeight) : 0;
+    if (aside && shown) {
+      aside.textContent = aside.textContent.replace(/\d+(\.\d+)?\s*[Mk]bps/, resLabel(shown));
+    }
   }
 
   function resetPlayer() {

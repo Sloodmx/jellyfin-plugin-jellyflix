@@ -1,8 +1,7 @@
 /* Jellyflix module: me
    What belongs to one user: playback choices (audio version, "still
    watching?"), thumbs up / down, and the full-screen panel shared by the
-   pages Jellyflix adds itself (playback choices, history,
-   chapters). */
+   pages Jellyflix adds itself (playback choices, history). */
 (function () {
   'use strict';
   var A = window.Jellyflix;
