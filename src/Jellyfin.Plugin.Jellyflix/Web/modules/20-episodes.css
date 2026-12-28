@@ -1179,7 +1179,8 @@ html.jellyflix .amb-eps-seen .material-icons {
     height: 44px;
     padding: 8px;
     border: 0;
-    background-clip: content-box;
+    /* the state rules above set the background shorthand, which resets this */
+    background-clip: content-box !important;
   }
   html.jellyflix:not(.layout-tv) .amb-eps-seen::after {
     content: '';
