@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.4.0.4] - 2026-12-27
 
 ### Changed
 - Plugin updates: dev builds are now named with a `-dev` suffix (`v1.4.0.3-dev`), stable releases keep the plain number (`v1.4.0.3`).
