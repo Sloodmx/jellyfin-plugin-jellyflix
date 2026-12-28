@@ -286,6 +286,17 @@ html.jellyflix.amb-r-search .itemProgressBarForeground {
   background: var(--amb-brand) !important;
   border-radius: 2px;
 }
+/* The same bar everywhere else: person, studio, season pages (stock cards)
+   and the library grids (MUI). */
+html.jellyflix .itemProgressBarForeground,
+html.jellyflix .itemProgressBarForeground-recording,
+html.jellyflix .itemLinearProgress .MuiLinearProgress-bar {
+  background-color: var(--amb-brand) !important;
+}
+html.jellyflix .itemLinearProgress {
+  height: 3px !important;
+  background-color: rgba(255, 255, 255, 0.2) !important;
+}
 /* Card text: title at bottom, left-aligned */
 html.jellyflix.amb-r-library .cardFooter,
 html.jellyflix.amb-r-search .cardFooter {
@@ -474,6 +485,13 @@ html.jellyflix .amb-nfb-listempty-hint {
   margin: 0;
   font-size: 15px;
   color: #808080;
+}
+
+html.jellyflix.layout-tv .amb-nfb-listempty-title {
+  font-size: 1.8vw;
+}
+html.jellyflix.layout-tv .amb-nfb-listempty-hint {
+  font-size: 1.25vw;
 }
 
 /* =========================================================================
@@ -1400,6 +1418,12 @@ html.jellyflix .amb-mylist-page .itemsContainer + .flex .listPaging {
   color: rgba(255, 255, 255, 0.75);
   font-size: 14px;
 }
+html.jellyflix .amb-nfb-none .paging,
+html.jellyflix .amb-mylist-page.amb-ml-single .padded-bottom-page > .flex > .paging,
+html.jellyflix .amb-mylist-page.amb-ml-none .itemsViewSettingsContainer > button,
+html.jellyflix .amb-mylist-page.amb-ml-none .amb-mylist-count {
+  display: none !important;
+}
 html.jellyflix .amb-mylist-page .paging button,
 html.jellyflix .amb-mylist-page .paging a,
 html.jellyflix .amb-mylist-page .listPaging button,
@@ -1561,6 +1585,12 @@ html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
   max-width: calc(100% - 14px);
   font-size: 11px;
 }
+/* Narrow posters: the date and the episode count do not fit on one line. */
+@media (min-width: 801px) and (max-width: 1099px) {
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable:has(.countIndicator) > .nf-next-badge {
+    top: 35px;
+  }
+}
 @media (max-width: 800px) {
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
     top: 5px;
@@ -1571,5 +1601,34 @@ html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
   }
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge .material-icons {
     font-size: 11px !important;
+  }
+}
+
+/* Landscape phones with a notch: same inset as the header (gutter + safe
+   area). The web client only takes the larger of the two. */
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-r-search .page .emby-scroller,
+  html.jellyflix:is(.amb-r-library, .amb-r-search) .page .padded-left {
+    padding-left: calc(3.3% + env(safe-area-inset-left, 0px)) !important;
+  }
+  html.jellyflix.amb-r-search .page .emby-scroller,
+  html.jellyflix:is(.amb-r-library, .amb-r-search) .page .padded-right {
+    padding-right: calc(3.3% + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix.amb-r-library .page .itemsContainer.vertical-wrap.padded-right {
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix.amb-r-search .page .searchResults .sectionTitle,
+  html.jellyflix.amb-r-search .page .amb-nfb-explore {
+    padding-left: calc(4% + env(safe-area-inset-left, 0px)) !important;
+  }
+  html.jellyflix .amb-nfb-libbar,
+  html.jellyflix .amb-nfb-detail .amb-nfb-head {
+    padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nfb-detail :is(.detailRibbon, .detailPagePrimaryContent, .detailPageSecondaryContainer) {
+    padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
   }
 }

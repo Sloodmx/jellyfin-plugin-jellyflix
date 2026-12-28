@@ -193,8 +193,38 @@ html.jellyflix .jf-dskel-line.short {
     right: auto;
     max-width: calc(100% - 12px);
   }
-  html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge {
-    bottom: calc(6px + 1.85em);
+  html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge,
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable:has(> .nf-ribbon) > .nf-next-badge {
+    bottom: 26px;
+  }
+  /* one line, so the date above it has a known place */
+  html.jellyflix body .card:not(.nf-card) .cardScalable:has(> .nf-next-badge) > .nf-ribbon {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Home cards stack date, ribbon and title themselves (90-netflix.css). */
+  html.jellyflix .nf-card .nf-card-art {
+    padding: 6px;
+  }
+  html.jellyflix .nf-card-art > .nf-next-badge,
+  html.jellyflix .nf-card-art:has(> .nf-ribbon) > .nf-next-badge {
+    position: relative;
+    flex: none;
+    order: 2;
+    bottom: 0;
+    left: 0;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  html.jellyflix .nf-card-art:has(> .nf-next-badge) > .nf-card-title {
+    position: relative;
+    flex: none;
+    order: 1;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
   }
 }
 
@@ -213,6 +243,16 @@ html.jellyflix .jf-dskel-line.short {
   html.jellyflix .nf-cal-chip,
   html.jellyflix .nf-ask-close,
   html.jellyflix .nf-ask-btn,
+  html.jellyflix .nf-row-fail-btn,
+  html.jellyflix .nf-hi-check,
+  html.jellyflix .is-chips .nf-choice,
+  html.jellyflix .MuiToolbar-root > .nf-back:not([hidden]),
+  html.jellyflix .amb-nfb-libbar .MuiButtonGroup-root .MuiButton-root,
+  html.jellyflix .listIconButton-autohide.paper-icon-button-light,
+  html.jellyflix .itemDetailPage .mainDetailButtons .detailButton,
+  html.jellyflix .itemDetailPage .trackSelections select,
+  html.jellyflix #loginPage .button-submit,
+  html.jellyflix #loginPage :is(.btnQuick, .btnForgotPassword, .btnSelectServer),
   html.jellyflix .nf-panel-close {
     box-sizing: border-box;
     min-width: 44px;
@@ -236,5 +276,27 @@ html.jellyflix .jf-dskel-line.short {
   html.jellyflix .jf-search-clear {
     width: 44px;
     height: 44px;
+  }
+  /* The library name opens the view menu: taller target, same place. */
+  html.jellyflix .amb-nfb-libbar > .MuiButton-root:first-child {
+    box-sizing: border-box;
+    min-height: 44px;
+    margin-top: -9px;
+    margin-bottom: -9px;
+  }
+  /* The eye fills the end of the 50px password field. */
+  html.jellyflix .amb-pw-toggle {
+    right: 3px;
+    bottom: 3px;
+    width: 44px;
+    height: 44px;
+  }
+  html.jellyflix .amb-pw-field .emby-input {
+    padding-right: 50px !important;
+  }
+  html.jellyflix .is-chips .nf-choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }

@@ -2,6 +2,31 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Changed
+- Playing Next: the **Cancel** button is now called **Watch credits**. It never stopped the next episode, it only closes the screen.
+- Buffering-aware quality now reaches Jellyfin 12.4's real playback manager. It had silently done nothing there. It stays off for accounts without the video transcoding right and puts the previous bitrate setting back when the limit ends.
+- "Not interested" reads every title that is not liked while the panel is open, because Jellyfin has no filter for real dislikes.
+- Touch screens 1000 px wide or less no longer show the player volume slider.
+
+### Fixed
+- Settings: Save stays blocked until the settings are loaded, with an error and **Retry** at the top. Saving after a failed load used to replace every setting with blanks and turn the skin off. Out-of-range numbers are refused with a message, field errors are red, unsaved changes are flagged, a double click saves once, row arrows keep the keyboard focus and options without effect are greyed out.
+- Home: the progress of a started title no longer covers the billboard in a red block that also blocked Resume. Rows that fail to load are retried, an empty home says so instead of staying black, **See all** in Coming Soon reacts to the mouse, the billboard stays clear of the first row and keeps its pause, and badges no longer overlap.
+- Header: one line between 801 and 1100 px with many libraries, and the first click on the avatar no longer closes the menu that hovering just opened.
+- Hover preview: keyboard users can tab from card to card without being trapped; long titles and French buttons fit.
+- Series and details: changing season no longer throws the page to its end, air dates are right west of UTC, the highlighted episode is the one Play launches, a slow Upcoming request no longer holds back the list, and pickers stay on screen and answer the arrow keys.
+- My List and libraries: empty states, a correct title count, one progress colour, and old `#/home?tab=1` links work on a cold start.
+- Player: all buttons fit on portrait tablets, Playing Next closes when seeking back and no longer loses the remote focus, subtitles are hidden behind the pause screen, the pause screen returns after a menu, the title shows on phones, and menus are readable.
+- Profile panels: "Not interested" lists only titles with a thumbs down (it listed the whole library), the calendar opens on today with a compact opaque toolbar on phones, and focus returns to the avatar on close.
+- Sign-in: the poster wall works with the library ID shown by Jellyfin, "Who's watching?" can be reached entirely with many accounts, and the password form, tiles, logo and focus rings are fixed.
+- Phones: tapping outside the profile sheet no longer opens the title below it, more 44 px touch targets, and landscape content clears the notch.
+- TV: the remote works on an empty home, the menu keeps the focused entry, clock and profile on screen with many libraries, library tabs stay out of the main menu, fast scrolling stops on a visible card, text scales on 4K screens, and long summaries open in full. The CSS-only `tv.css` shows a clear focus in the player.
+- French, German and Spanish: missing translations for air dates and unknown episode titles.
+
+### Tests
+- The visual suite checks these regressions by measuring the page, and tests the buffering limit with the real playback manager instead of a fake one.
+
 ## [1.4.0.3] - 2026-12-27
 
 ### Changed

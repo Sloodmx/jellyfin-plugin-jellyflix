@@ -20,10 +20,10 @@
   }
 
   A.addStrings({
-    en: { tvNav: 'Main menu' },
-    fr: { tvNav: 'Menu principal' },
-    de: { tvNav: 'Hauptmen\u00fc' },
-    es: { tvNav: 'Men\u00fa principal' }
+    en: { tvNav: 'Main menu', tvReadMore: 'Read more' },
+    fr: { tvNav: 'Menu principal', tvReadMore: 'Lire la suite' },
+    de: { tvNav: 'Hauptmen\u00fc', tvReadMore: 'Weiterlesen' },
+    es: { tvNav: 'Men\u00fa principal', tvReadMore: 'Leer m\u00e1s' }
   });
 
   var root = document.documentElement;
@@ -192,7 +192,11 @@
     var search = link('nf-tv-link nf-tv-search', '#/search', 'search');
     search.appendChild(A.icon('search'));
     search.setAttribute('aria-label', A.t('search'));
-    nav.appendChild(search);
+    // Only this part moves when there are many libraries: the clock and the
+    // profile never leave the screen.
+    var links = A.el('div', 'nf-tv-links');
+    links.appendChild(search);
+    nav.appendChild(links);
     A.chrome.entries().forEach(function (e) {
       if (!e.href && typeof e.click === 'function') {
         // Legacy Custom Tabs entries are buttons, not links: invoke the
@@ -208,7 +212,7 @@
           enterUntil = Date.now() + 6000;
           e.click();
         });
-        nav.appendChild(b);
+        links.appendChild(b);
         return;
       }
       var href = e.href;
@@ -221,12 +225,15 @@
           enterTop();
         });
       }
-      nav.appendChild(a);
+      links.appendChild(a);
     });
     nav.addEventListener('click', function (e) {
       if (e.target.closest('.nf-tv-link')) {
         enterUntil = Date.now() + 6000;
       }
+    });
+    nav.addEventListener('focusin', function (e) {
+      revealNav(e.target);
     });
     nav.appendChild(A.el('span', 'nf-tv-gap'));
     nav.appendChild(A.el('span', 'nf-tv-clock'));
@@ -253,6 +260,25 @@
 
   function navItems() {
     return nav ? Array.prototype.slice.call(nav.querySelectorAll('.nf-tv-item')) : [];
+  }
+
+  /* Bring a menu entry into the visible part of the menu, with a bit of its
+     neighbour. Works from the last target, not from scrollLeft, which is
+     still moving while a direction is held. */
+  function revealNav(item) {
+    var box = nav && nav.querySelector('.nf-tv-links');
+    if (!box || !item || !box.contains(item)) {
+      return;
+    }
+    var peek = vw(4);
+    var max = Math.max(0, box.scrollWidth - box.clientWidth);
+    var s = Math.min(box._ambS || 0, item.offsetLeft - peek);
+    s = Math.max(s, item.offsetLeft + item.offsetWidth + peek - box.clientWidth);
+    s = Math.round(Math.max(0, Math.min(max, s)));
+    box._ambS = s;
+    box.scrollLeft = s;
+    box.classList.toggle('is-cut-start', s > 1);
+    box.classList.toggle('is-cut-end', s < max - 1);
   }
 
   function focusNav() {
@@ -373,18 +399,14 @@
       card = first;
     }
     // Rects (not offsetLeft) so cards wrapped for their sibling controls
-    // still measure correctly; the previous translation cancels out.
-    var curS = typeof track._ambS === 'number' ? track._ambS : 0;
-    var fr = first.getBoundingClientRect();
-    var cr = card.getBoundingClientRect();
-    var lr = lastCard.getBoundingClientRect();
-    var naturalLastRight = lr.right + curS;
-    var naturalFirstLeft = fr.left + curS;
-    var maxS = Math.max(0, naturalLastRight + naturalFirstLeft - window.innerWidth);
-    var wantS = Math.max(0, cr.left - fr.left);
-    var s = Math.min(wantS, maxS);
-    move(track, -s, 0);
-    track._ambS = s;
+    // still measure correctly. Taken from the track itself, which may be in
+    // the middle of its transition while a direction is held.
+    var from = track.getBoundingClientRect().left;
+    var firstLeft = first.getBoundingClientRect().left - from;
+    var cardLeft = card.getBoundingClientRect().left - from;
+    var lastRight = lastCard.getBoundingClientRect().right - from;
+    var maxS = Math.max(0, lastRight + firstLeft - window.innerWidth);
+    move(track, -Math.min(Math.max(0, cardLeft - firstLeft), maxS), 0);
   }
 
   function focusCard(row, i) {
@@ -561,6 +583,10 @@
     if (!home.mode) {
       setMode('top');
     }
+    // The menu held the focus while home was loading: hand it over.
+    if (parked && nav && nav.contains(document.activeElement) && enterTop()) {
+      parked = false;
+    }
     if (restore) {
       tryRestore();
     }
@@ -635,6 +661,8 @@
   }
 
   function leaveHome() {
+    parked = false;
+    emptySince = 0;
     root.classList.remove('nf-tvhome', 'nf-tv-rows');
     home.mode = '';
     clearTimeout(home.timer);
@@ -696,7 +724,9 @@
       if (k === 'back' || k === 'play' || (a && a !== document.body && shown(a) && !home.host.parentNode.contains(a))) {
         return false;
       }
-      enterTop();
+      if (!enterTop()) {
+        focusNav();
+      }
       return true;
     }
     var rowCards = cards(row);
@@ -748,6 +778,7 @@
     }
     restore = null;
     enterUntil = 0;
+    parked = false;
     if (menu) {
       if (k === 'back' || k === 'left' || k === 'right') {
         A.chrome.closeMenu();
@@ -764,6 +795,9 @@
     }
     if (!done && k === 'up' && A.route() === '/details') {
       done = detailsUp();
+    }
+    if (!done && !menu && k === 'right') {
+      done = lineEnd();
     }
     if (done) {
       e.preventDefault();
@@ -785,9 +819,44 @@
     });
   }
 
+  /* The summary is cut after a few lines so that the buttons stay on the
+     first screen: a button opens the rest. */
+  function readMore(box) {
+    var ov = box.querySelector('.amb-nf-overview');
+    if (!ov || !A.panel) {
+      return;
+    }
+    var b = ov.parentNode.querySelector('.nf-tv-more');
+    var cut = ov.scrollHeight > ov.clientHeight + 2;
+    if (cut === !!b) {
+      return;
+    }
+    if (b) {
+      b.remove();
+      return;
+    }
+    b = A.el('button', 'nf-tv-more', A.t('tvReadMore'));
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      var name = box.querySelector('.itemName');
+      A.panel({
+        cls: 'nf-tv-more-panel',
+        title: name ? name.textContent.trim() : '',
+        build: function (body) {
+          body.appendChild(A.el('p', 'nf-tv-more-text', ov.textContent));
+        }
+      });
+    });
+    ov.parentNode.insertBefore(b, ov.nextSibling);
+  }
+
   function runDetails() {
     var box = document.querySelector('.itemDetailPage:not(.hide) .detailPagePrimaryContainer');
-    if (!box || box._ambTv) {
+    if (!box) {
+      return;
+    }
+    readMore(box);
+    if (box._ambTv) {
       return;
     }
     box._ambTv = true;
@@ -818,6 +887,9 @@
     box._ambTvCleanup = function () {
       box.removeEventListener('focusin', onFocus);
       restoreCustomScrollMode(box);
+      Array.prototype.forEach.call(box.querySelectorAll('.nf-tv-more'), function (b) {
+        b.remove();
+      });
       box._ambTv = false;
       delete box._ambTvCleanup;
     };
@@ -870,6 +942,25 @@
     return false;
   }
 
+  /* The last card of a line holds the focus: with nothing further right the
+     web client went looking for a target in the top menu. */
+  function lineEnd() {
+    var a = document.activeElement;
+    var cell = a && a.closest && a.closest('.card, .amb-nf-card, .amb-nfb-pop, .amb-nf-coll-row');
+    var grid = cell && cell.parentNode.closest('.itemsContainer, .amb-nf-grid, .amb-nfb-popular-grid, .amb-nf-coll-list');
+    if (!grid) {
+      return false;
+    }
+    var r = a.getBoundingClientRect();
+    return !Array.prototype.some.call(grid.querySelectorAll('.card, a[href], button'), function (n) {
+      if (cell.contains(n)) {
+        return false;
+      }
+      var b = n.getBoundingClientRect();
+      return b.width > 0 && b.left >= r.right - 2 && b.top < r.bottom - 2 && b.bottom > r.top + 2;
+    });
+  }
+
   /* Follow a menu choice into the page it opened. */
   function enterChosen() {
     if (!enterUntil || dialogOpen()) {
@@ -896,6 +987,8 @@
   /* A page that loads late, or a node removed under the focus, leaves the
      remote with nothing to move from. */
   var lostSince = 0;
+  var emptySince = 0; // home has had nothing to focus since then
+  var parked = false; // the focus waits on the menu for home to get a title
 
   function watchdogTick() {
     enterChosen();
@@ -916,8 +1009,13 @@
     if (root.classList.contains('nf-tvhome')) {
       if (home.mode === 'rows' && home.row && home.row.isConnected) {
         focusCard(home.row, home.row._tvIdx || 0);
+      } else if (enterTop()) {
+        emptySince = 0;
       } else {
-        enterTop();
+        emptySince = emptySince || Date.now();
+        if (Date.now() - emptySince > 1500) {
+          parked = focusNav();
+        }
       }
     } else if (!focusContent() && !document.querySelector('.docspinner.mdlSpinnerActive')) {
       focusNav();
@@ -989,6 +1087,9 @@
       }
       startWatchdog();
       buildNav();
+      if (!nav.contains(document.activeElement)) {
+        revealNav(nav.querySelector('.nf-tv-link.is-active') || nav.querySelector('.nf-tv-item'));
+      }
       if (isHome()) {
         cleanupDetails();
         runHome();

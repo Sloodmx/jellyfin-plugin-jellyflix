@@ -304,6 +304,9 @@ html.jellyflix .sectionTitle-cards {
   letter-spacing: -0.2px;
   margin: 0;
 }
+html.jellyflix.amb-r-prefs .perLibrarySettings .sectionTitle {
+  margin-bottom: 18px;
+}
 html.jellyflix .sectionTitleTextButton {
   display: inline-flex;
   align-items: center;
@@ -1180,6 +1183,7 @@ html.jellyflix .amb-login-wall {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 14px;
+  align-content: start;
   transform: rotate(-8deg) scale(1.1);
   filter: blur(3px) brightness(0.4) saturate(1.1);
   opacity: 0;
@@ -1215,7 +1219,9 @@ html.jellyflix #loginPage.hide {
 }
 html.jellyflix .amb-login-card {
   width: min(400px, calc(100vw - 32px));
-  margin: 0 auto !important;
+  /* Auto margins centre it like align-items, but a card taller than the
+     screen starts at the top instead of overflowing above it. */
+  margin: auto !important;
   padding: 40px 36px 24px !important;
   box-sizing: border-box;
   background: rgba(40, 44, 48, 0.88);
@@ -1250,7 +1256,7 @@ html.jellyflix .amb-login-name {
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.3px;
-  max-width: 14em;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1353,9 +1359,6 @@ html.jellyflix .amb-login-card .btnCancel:not(.hide) {
   margin-top: 8px;
 }
 /* "Who's watching?" user tiles */
-html.jellyflix .amb-login-card:has(.visualLoginForm:not(.hide)) {
-  width: min(680px, calc(100vw - 32px));
-}
 html.jellyflix .amb-login-card .visualLoginForm h1 {
   text-align: center;
   font-size: 26px;
@@ -1681,4 +1684,15 @@ html.jellyflix.amb-hide-avatar-edit #userProfilePage #uploadImage {
 }
 html.jellyflix.amb-hide-avatar-edit #userProfilePage .imagePlaceHolder {
   pointer-events: none;
+}
+
+/* Phone profile sheet: transparent layer over the page, under the header and
+   the bottom tabs (z-index 1100) so a tab still answers the first tap. The
+   sheet's own shadow does the dimming. */
+.nf-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1099;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }

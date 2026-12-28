@@ -166,6 +166,8 @@
         body.appendChild(A.choices([['Movie,Episode', A.t('hiAll')], ['Movie', A.t('hiMovies')], ['Episode', A.t('hiShows')]], types, function (v) { types = v; restart(); }, 'is-chips'));
         var list = A.el('div', 'nf-hi-list');
         body.appendChild(list);
+        var foot = A.loadLine(function () { st.done = false; more(); });
+        body.appendChild(foot.node);
         var st;
 
         /* Days and groups keep growing across pages. */
@@ -202,6 +204,7 @@
         function more() {
           if (st.busy || st.done) { return; }
           st.busy = true;
+          foot.loading();
           var mine = gen;
           var c = A.api();
           c.getItems(c.getCurrentUserId(), {
@@ -213,14 +216,18 @@
             st.busy = false;
             st.at += items.length;
             st.done = items.length < PAGE;
+            var links = list.querySelectorAll('.nf-hi-link').length;
             add(items);
+            foot.done(function () {
+              return list.querySelectorAll('.nf-hi-link')[links] || node.querySelector('.nf-choice.is-on');
+            });
             if (!st.at) { list.appendChild(A.el('p', 'nf-hi-empty', A.t('hiEmpty'))); }
             near();
           }).catch(function () {
-            if (mine !== gen) { return; }
+            if (mine !== gen || !node.isConnected) { return; }
             st.busy = false;
-            st.done = true;
-            list.appendChild(A.el('p', 'nf-hi-empty', A.t('hiFail')));
+            st.done = true; // until Retry
+            foot.failed(A.t('hiFail'));
           });
         }
 
