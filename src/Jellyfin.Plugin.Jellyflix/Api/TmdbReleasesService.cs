@@ -17,21 +17,31 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 /// <summary>
 /// What comes out in a given week according to TMDb, whether or not it is in the
 /// library: movies (cinema and home releases) and the most popular series with
-/// an episode that week. Used by the calendar.
+/// an episode that week; and the titles a user has requested. Used by the calendar.
 /// </summary>
 internal static class TmdbReleasesService
 {
     private const int Pages = 2;
     private const int MaxMovies = 60;
     private const int MaxShows = 40;
+
+    // TMDb lists every amateur film. Measured on its public export of 2026-12-28:
+    // that week's known films scored 16 to 129 and the obscure ones under 5; for
+    // series, 40 is about the first thousand.
+    private const double MinMoviePopularity = 8;
+    private const double MinShowPopularity = 40;
     private const int MaxCacheEntries = 64;
     private const int MaxPosters = 5000;
     private const int MaxConcurrentRequests = 4;
     private static readonly TimeSpan SuccessTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan FailureTtl = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan TitleTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(60);
     private static readonly Regex PosterPath = new("^/[A-Za-z0-9_-]{1,80}\\.(jpg|png)$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly ConcurrentDictionary<string, Lazy<Task<Entry>>> Cache = new(StringComparer.Ordinal);
+    private const int MaxTitles = 4096;
+    private static readonly ConcurrentDictionary<string, Lazy<Task<TitleEntry>>> Titles = new(StringComparer.Ordinal);
+    private static readonly SemaphoreSlim TitleGate = new(MaxConcurrentRequests, MaxConcurrentRequests);
     private static readonly ConcurrentDictionary<string, bool> Posters = new(StringComparer.Ordinal);
 
     /// <summary>A movie release. A movie can have one of each kind in the same week.</summary>
@@ -54,7 +64,24 @@ internal static class TmdbReleasesService
     /// <param name="Shows">Series, most popular first.</param>
     internal sealed record Releases(IReadOnlyList<MovieRelease> Movies, IReadOnlyList<Show> Shows);
 
+    /// <summary>A movie or series looked up by id.</summary>
+    /// <param name="TmdbId">TMDb id.</param>
+    /// <param name="Name">Name.</param>
+    /// <param name="Overview">Synopsis.</param>
+    /// <param name="Poster">Poster file name, or null.</param>
+    /// <param name="Local">Releases of a movie in the region: TMDb type and date.</param>
+    /// <param name="Us">The same for the United States.</param>
+    internal sealed record Title(
+        string TmdbId,
+        string Name,
+        string Overview,
+        string? Poster,
+        IReadOnlyList<(int Type, string Date)> Local,
+        IReadOnlyList<(int Type, string Date)> Us);
+
     private sealed record Entry(Releases Releases, DateTime ExpiresUtc);
+
+    private sealed record TitleEntry(Title? Title, DateTime ExpiresUtc);
 
     private sealed record Candidate(string Id, string Title, string Overview, string? Poster, double Popularity);
 
@@ -87,16 +114,15 @@ internal static class TmdbReleasesService
         string? language,
         CancellationToken cancellationToken)
     {
-        region = (region ?? string.Empty).Trim().ToUpperInvariant();
-        region = region.Length == 2 ? region : "US";
-        language = string.IsNullOrWhiteSpace(language) ? "en-US" : language.Trim();
+        region = RegionOr(region);
+        language = LanguageOr(language);
         var key = string.Join(
             '|',
             Iso(start),
             days.ToString(CultureInfo.InvariantCulture),
             region,
             language,
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(apiKey)).AsSpan(0, 8)));
+            KeyHash(apiKey));
 
         if (Cache.TryGetValue(key, out var known) && known.Value.IsCompleted && known.Value.Result.ExpiresUtc <= DateTime.UtcNow)
         {
@@ -110,6 +136,85 @@ internal static class TmdbReleasesService
     }
 
     /// <summary>
+    /// Looks up a movie (with its release dates) or a series by id. Shared and
+    /// cached like the releases of a week.
+    /// </summary>
+    /// <param name="httpClientFactory">HTTP client factory.</param>
+    /// <param name="apiKey">TMDb API key.</param>
+    /// <param name="tmdbId">TMDb id, digits only.</param>
+    /// <param name="movie">True for a movie, false for a series.</param>
+    /// <param name="region">Two-letter country code.</param>
+    /// <param name="language">Metadata language.</param>
+    /// <returns>The title, or null when TMDb is unavailable or does not know it.</returns>
+    internal static async Task<Title?> GetTitleAsync(
+        IHttpClientFactory httpClientFactory,
+        string apiKey,
+        string tmdbId,
+        bool movie,
+        string? region,
+        string? language)
+    {
+        region = RegionOr(region);
+        language = LanguageOr(language);
+        var key = string.Join('|', movie ? "movie" : "tv", tmdbId, region, language, KeyHash(apiKey));
+        if (Titles.TryGetValue(key, out var known) && known.Value.IsCompleted && known.Value.Result.ExpiresUtc <= DateTime.UtcNow)
+        {
+            Titles.TryRemove(new KeyValuePair<string, Lazy<Task<TitleEntry>>>(key, known));
+        }
+
+        if (Titles.Count >= MaxTitles)
+        {
+            Titles.Clear();
+        }
+
+        var lazy = Titles.GetOrAdd(key, _ => new Lazy<Task<TitleEntry>>(() => Task.Run(FetchAsync, CancellationToken.None)));
+        return (await lazy.Value.ConfigureAwait(false)).Title;
+
+        async Task<TitleEntry> FetchAsync()
+        {
+            await TitleGate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                using var client = httpClientFactory.CreateClient();
+                using var timeout = new CancellationTokenSource(TitleTimeout);
+                using var json = await ReadJsonAsync(
+                    client,
+                    apiKey,
+                    (movie ? "movie/" : "tv/") + tmdbId,
+                    "&language=" + Uri.EscapeDataString(language) + (movie ? "&append_to_response=release_dates" : string.Empty),
+                    timeout.Token).ConfigureAwait(false);
+                var name = json is null ? string.Empty : Text(json.RootElement, movie ? "title" : "name");
+                if (json is null || name.Length == 0)
+                {
+                    return new TitleEntry(null, DateTime.UtcNow + FailureTtl);
+                }
+
+                var root = json.RootElement;
+                var dates = root.TryGetProperty("release_dates", out var found) ? found : default;
+                return new TitleEntry(
+                    new Title(tmdbId, name, Text(root, "overview"), Poster(root), ReadReleases(dates, region), ReadReleases(dates, "US")),
+                    DateTime.UtcNow + SuccessTtl);
+            }
+            finally
+            {
+                TitleGate.Release();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the releases of a looked up movie that fall in the window.
+    /// </summary>
+    /// <param name="movie">The movie.</param>
+    /// <param name="region">Two-letter country code.</param>
+    /// <param name="start">First day.</param>
+    /// <param name="days">Number of days.</param>
+    /// <returns>At most two releases.</returns>
+    internal static IEnumerable<MovieRelease> ReleasesOf(Title movie, string? region, DateTime start, int days)
+        => PickReleases(movie.Local, movie.Us, RegionOr(region), start, days)
+            .Select(r => new MovieRelease(movie.TmdbId, movie.Name, movie.Overview, movie.Poster, r.Date, r.Home));
+
+    /// <summary>
     /// Picks the releases of a movie that fall in the window. The digital date
     /// wins over discs, since that is when a movie can reach a server.
     /// </summary>
@@ -119,9 +224,15 @@ internal static class TmdbReleasesService
     /// <param name="days">Number of days.</param>
     /// <returns>Date and kind (true for home) of at most two releases.</returns>
     internal static IReadOnlyList<(string Date, bool Home)> PickReleases(JsonElement root, string region, DateTime start, int days)
+        => PickReleases(ReadReleases(root, region), ReadReleases(root, "US"), region, start, days);
+
+    private static List<(string Date, bool Home)> PickReleases(
+        IReadOnlyList<(int Type, string Date)> local,
+        IReadOnlyList<(int Type, string Date)> us,
+        string region,
+        DateTime start,
+        int days)
     {
-        var local = ReadReleases(root, region);
-        var us = region == "US" ? local : ReadReleases(root, "US");
         var found = new List<(string Date, bool Home)>();
 
         // Canada shares the American cinema market and TMDb often lacks its own dates.
@@ -194,15 +305,12 @@ internal static class TmdbReleasesService
             {
                 await gate.WaitAsync(timeout.Token).ConfigureAwait(false);
                 entered = true;
-                var url = "https://api.themoviedb.org/3/" + path + "?api_key=" + Uri.EscapeDataString(apiKey) + query;
-                using var answer = await client.GetAsync(new Uri(url), timeout.Token).ConfigureAwait(false);
-                if (answer.IsSuccessStatusCode)
+                if (await ReadJsonAsync(client, apiKey, path, query, timeout.Token).ConfigureAwait(false) is { } json)
                 {
-                    var stream = await answer.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-                    return await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token).ConfigureAwait(false);
+                    return json;
                 }
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException or OperationCanceledException)
+            catch (OperationCanceledException)
             {
                 // Counted below: whatever did arrive is shown, and it is tried again soon.
             }
@@ -218,7 +326,7 @@ internal static class TmdbReleasesService
             return null;
         }
 
-        async Task<List<Candidate>> DiscoverAsync(string kind, string titleField, string query)
+        async Task<List<Candidate>> DiscoverAsync(string kind, string titleField, double minPopularity, string query)
         {
             var pages = await Task.WhenAll(Enumerable.Range(1, Pages).Select(page => ReadAsync(
                 "discover/" + kind,
@@ -234,7 +342,12 @@ internal static class TmdbReleasesService
                         if (item.TryGetProperty("id", out var id) && id.TryGetInt64(out var number) && Text(item, titleField).Length > 0)
                         {
                             var popularity = item.TryGetProperty("popularity", out var p) && p.TryGetDouble(out var value) ? value : 0;
-                            list.Add(new Candidate(number.ToString(CultureInfo.InvariantCulture), Text(item, titleField), Text(item, "overview"), Poster(item), popularity));
+                            if (popularity < minPopularity || Poster(item) is not { } poster)
+                            {
+                                continue;
+                            }
+
+                            list.Add(new Candidate(number.ToString(CultureInfo.InvariantCulture), Text(item, titleField), Text(item, "overview"), poster, popularity));
                         }
                     }
                 }
@@ -251,14 +364,17 @@ internal static class TmdbReleasesService
         var movieLists = await Task.WhenAll(new[] { region, "US" }.Distinct().Select(country => DiscoverAsync(
             "movie",
             "title",
+            MinMoviePopularity,
             "&region=" + country + "&with_release_type=2%7C3%7C4%7C5&release_date.gte=" + first + "&release_date.lte=" + last
                 + "&primary_release_date.gte=" + recent))).ConfigureAwait(false);
 
-        // Series people in the region can stream, without news, talk shows and soaps.
+        // Scripted series and miniseries people in the region can stream: no news,
+        // talk shows, soaps, reality, game shows or programmes for small children.
         var shows = await DiscoverAsync(
             "tv",
             "name",
-            "&air_date.gte=" + first + "&air_date.lte=" + last + "&without_genres=10763%2C10766%2C10767&watch_region=" + region
+            MinShowPopularity,
+            "&air_date.gte=" + first + "&air_date.lte=" + last + "&with_type=2%7C4&without_genres=10762%2C10763%2C10764%2C10766%2C10767&watch_region=" + region
                 + "&with_watch_monetization_types=flatrate").ConfigureAwait(false);
 
         var candidates = movieLists.SelectMany(l => l).DistinctBy(c => c.Id).OrderByDescending(c => c.Popularity).Take(MaxMovies);
@@ -278,6 +394,35 @@ internal static class TmdbReleasesService
                 shows.DistinctBy(s => s.Id).Take(MaxShows).Select(s => new Show(s.Id, s.Title, s.Poster)).ToArray()),
             DateTime.UtcNow + (failed > 0 ? FailureTtl : SuccessTtl));
     }
+
+    private static async Task<JsonDocument?> ReadJsonAsync(HttpClient client, string apiKey, string path, string query, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var url = "https://api.themoviedb.org/3/" + path + "?api_key=" + Uri.EscapeDataString(apiKey) + query;
+            using var answer = await client.GetAsync(new Uri(url), cancellationToken).ConfigureAwait(false);
+            if (answer.IsSuccessStatusCode)
+            {
+                var stream = await answer.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                return await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+            // Same as an error answer.
+        }
+
+        return null;
+    }
+
+    private static string RegionOr(string? region)
+        => region?.Trim() is { Length: 2 } code ? code.ToUpperInvariant() : "US";
+
+    private static string LanguageOr(string? language)
+        => string.IsNullOrWhiteSpace(language) ? "en-US" : language.Trim();
+
+    private static string KeyHash(string apiKey)
+        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(apiKey)).AsSpan(0, 8));
 
     private static string? Poster(JsonElement item)
     {

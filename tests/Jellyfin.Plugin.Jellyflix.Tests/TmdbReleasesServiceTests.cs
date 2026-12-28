@@ -74,15 +74,14 @@ public class TmdbReleasesServiceTests
     {
         var tmdb = new Tmdb(url => url.AbsolutePath switch
         {
-            "/3/discover/movie" => "{\"results\":[{\"id\":7,\"title\":\"Film\",\"poster_path\":\"/film.jpg\",\"popularity\":9},{\"id\":8,\"title\":\"Bad\",\"poster_path\":\"/../x.jpg\"}]}",
-            "/3/discover/tv" => "{\"results\":[{\"id\":9,\"name\":\"Show\",\"poster_path\":\"/show.jpg\"}]}",
+            "/3/discover/movie" => "{\"results\":[{\"id\":7,\"title\":\"Film\",\"poster_path\":\"/film.jpg\",\"popularity\":9},{\"id\":8,\"title\":\"Bad poster\",\"poster_path\":\"/../x.jpg\",\"popularity\":90},{\"id\":10,\"title\":\"Obscure\",\"poster_path\":\"/obscure.jpg\",\"popularity\":2.1}]}",
+            "/3/discover/tv" => "{\"results\":[{\"id\":9,\"name\":\"Show\",\"poster_path\":\"/show.jpg\",\"popularity\":60},{\"id\":11,\"name\":\"Obscure show\",\"poster_path\":\"/o.jpg\",\"popularity\":9}]}",
             _ => Dates(("CA", 3, "2026-12-30"))
         });
 
         var releases = await TmdbReleasesService.GetAsync(tmdb, Key, Monday, 7, "ca", "fr", CancellationToken.None);
-        Assert.Equal(["7", "8"], releases.Movies.Select(m => m.TmdbId));
+        Assert.Equal("7", Assert.Single(releases.Movies).TmdbId);
         Assert.Equal("2026-12-30", releases.Movies[0].Date);
-        Assert.Null(releases.Movies[1].Poster);
         Assert.Equal("Show", Assert.Single(releases.Shows).Title);
         Assert.True(TmdbReleasesService.IsKnownPoster("film.jpg"));
         Assert.False(TmdbReleasesService.IsKnownPoster("other.jpg"));
@@ -100,5 +99,24 @@ public class TmdbReleasesServiceTests
         var releases = await TmdbReleasesService.GetAsync(new Tmdb(_ => null), Key, Monday, 6, "CA", "fr", CancellationToken.None);
         Assert.Empty(releases.Movies);
         Assert.Empty(releases.Shows);
+    }
+
+    [Fact]
+    public async Task GetTitleAsync_ReadsARequestedMovieOnceHoweverObscure()
+    {
+        var tmdb = new Tmdb(url => url.AbsolutePath == "/3/movie/501"
+            ? "{\"title\":\"Requested\",\"popularity\":0.1,\"poster_path\":\"/requested.jpg\",\"release_dates\":" + Dates(("US", 4, "2026-12-31")) + "}"
+            : null);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var title = await TmdbReleasesService.GetTitleAsync(tmdb, Key, "501", true, "CA", "fr");
+            var release = Assert.Single(TmdbReleasesService.ReleasesOf(title!, "CA", Monday, 7));
+            Assert.Equal(("Requested", "2026-12-31", true), (release.Title, release.Date, release.Home));
+            Assert.Empty(TmdbReleasesService.ReleasesOf(title!, "CA", Monday.AddDays(7), 7));
+        }
+
+        Assert.Single(tmdb.Requests);
+        Assert.Null(await TmdbReleasesService.GetTitleAsync(tmdb, Key, "502", false, "CA", "fr"));
     }
 }

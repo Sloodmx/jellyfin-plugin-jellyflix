@@ -1689,7 +1689,7 @@ async function panelsTest(page, tracker, ids) {
         libHidden: !!(document.querySelector('.nf-cal-library') || {}).hidden,
         allVisible: document.querySelectorAll('.nf-cal-ev').length
       }));
-      check(calInfo.chips.map((c) => c.text).join('|') === 'All|Series|Movies|Following|Trending', `calendar filter chips wrong: ${calInfo.chips.map((c) => c.text).join('|')}`);
+      check(calInfo.chips.map((c) => c.text).join('|') === 'All|My requests', `calendar filter chips wrong: ${calInfo.chips.map((c) => c.text).join('|')}`);
       check(calInfo.chips[0].pressed === 'true' && calInfo.chips[1].pressed === 'false', 'All should be the default calendar filter');
       const mondayDay = calInfo.days.find((d) => /Monday/i.test(d.label || ''));
       const tuesdayDay = calInfo.days.find((d) => /Tuesday/i.test(d.label || ''));
@@ -1701,11 +1701,9 @@ async function panelsTest(page, tracker, ids) {
         'calendar event cards should link to series details');
       check(!calInfo.libHidden && calInfo.libOptions.length >= 2, `calendar library selector missing options: ${JSON.stringify(calInfo.libOptions)}`);
       check(calUrls.some((u) => /filter=all/.test(u) && /days=7/.test(u)), `calendar did not request filter=all: ${calUrls.join(', ')}`);
-      await cal.locator('.nf-cal-chip').filter({ hasText: /^Trending$/ }).click();
-      await poll(async () => calUrls.some((u) => /filter=trending/.test(u)), { timeout: 5000, interval: 100, message: 'Trending filter did not request filter=trending' });
       const libValue = calInfo.libOptions.find((o) => o.value).value;
       await cal.locator('.nf-cal-library').selectOption(libValue);
-      await poll(async () => calUrls.some((u) => /filter=trending/.test(u) && u.includes('library=' + libValue)), { timeout: 5000, interval: 100, message: 'library selector did not add library= to the request' });
+      await poll(async () => calUrls.some((u) => /filter=all/.test(u) && u.includes('library=' + libValue)), { timeout: 5000, interval: 100, message: 'library selector did not add library= to the request' });
       const beforeNext = (await cal.locator('.nf-cal-range').innerText()).trim();
       await cal.locator('.nf-cal-next').click();
       await poll(async () => (await cal.locator('.nf-cal-range').innerText()).trim() !== beforeNext, { timeout: 5000, interval: 100, message: 'Next week did not change the calendar week range' });
