@@ -342,6 +342,11 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secon
   line-height: 1.45;
 }
 
+/* ---- Player: no heart in the video controls ---- */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .btnUserRating {
+  display: none;
+}
+
 /* ---- Player: the focused button is white, as in the full version ---- */
 html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button:focus,
 html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button.show-focus:focus {
