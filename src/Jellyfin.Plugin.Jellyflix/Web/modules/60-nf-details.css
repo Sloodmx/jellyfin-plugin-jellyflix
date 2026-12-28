@@ -200,6 +200,13 @@ html.jellyflix .itemDetailPage.amb-nf .playstatebutton-icon-played {
   color: #fff !important;
 }
 
+/* Keyboard focus: a white ring with a dark gap, on every action button. */
+html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .mainDetailButtons .detailButton.detailButton:focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #141414 !important;
+}
+
 /* ---- Two-column editorial grid ---- */
 html.jellyflix .itemDetailPage.amb-nf .amb-nf-info {
   display: grid;
@@ -331,7 +338,7 @@ html.jellyflix .amb-nf-track-val {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 260px;
   text-align: right;
 }
 html.jellyflix .amb-nf-track-menu {
@@ -544,6 +551,12 @@ html.jellyflix .amb-nf-card-name {
   color: #fff;
   font-weight: 700;
   font-size: 15px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 html.jellyflix .amb-nf-card-rt {
   position: absolute;
@@ -658,6 +671,12 @@ html.jellyflix .amb-nf-card-ov {
     width: 100%;
     min-height: 44px;
   }
+  /* The button is as wide as the page here: room for the whole label. */
+  html.jellyflix .amb-nf-track-val {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
 }
 
 /* ---- TV ---- */
@@ -702,7 +721,7 @@ html.jellyflix .amb-nf-track-opt.is-on {
 /* Similar titles use the full content width: 4 columns on large screens. */
 html.jellyflix .amb-nf-more {
   max-width: none;
-  padding-right: 4%;
+  padding-right: calc(4% + env(safe-area-inset-right, 0px));
 }
 html.jellyflix .amb-nf-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1027,5 +1046,26 @@ html.jellyflix body .personCard .cardOverlayContainer .cardOverlayButton {
   }
   html.jellyflix:not(.layout-tv) .amb-nf-side-col {
     font-size: clamp(13px, 0.8vw, 17px);
+  }
+}
+
+/* Landscape phones with a notch: the page keeps the same inset as the header
+   (gutter + safe area); without a notch nothing changes. */
+html.jellyflix:not(.layout-tv) .itemDetailPage .detailRibbon,
+html.jellyflix:not(.layout-tv) .itemDetailPage .detailPagePrimaryContent {
+  padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+  padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+}
+html.jellyflix:not(.layout-tv) .itemDetailPage .detailPageSecondaryContainer {
+  padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+}
+@media (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) .itemDetailPage .detailRibbon,
+  html.jellyflix:not(.layout-tv) .itemDetailPage .detailPagePrimaryContent {
+    padding-left: calc(16px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(16px + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage .detailPageSecondaryContainer {
+    padding-left: calc(3.3% + env(safe-area-inset-left, 0px)) !important;
   }
 }
