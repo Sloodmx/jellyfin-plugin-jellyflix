@@ -1,5 +1,5 @@
 /* Jellyflix module: welcome guide
-   Pages written by the administrator (settings, Guide tab), shown full screen
+   Pages written by the administrator (settings, Guide tab), shown in a pop-up
    the first time a user reaches Home, on whichever device that is. The server
    remembers who has closed it. It stays available in the profile menu. */
 (function () {
@@ -84,6 +84,7 @@
     document.addEventListener('focusin', keepFocus, true);
     var handle = A.panel({
       cls: 'nf-wg-panel',
+      popup: true,
       title: A.t('wgMenu'),
       onClose: function () {
         document.removeEventListener('focusin', keepFocus, true);
@@ -109,21 +110,27 @@
         body.appendChild(stage);
         body.appendChild(foot);
 
-        function paint() {
-          var page = pages[at];
+        /* All pages share one cell: the box has the height of the tallest and
+           the buttons stay in place from page to page. */
+        var nodes = pages.map(function (page, i) {
           var node = A.el('div', 'nf-wg-page');
           var side = A.el('div', 'nf-wg-side');
-          var num = A.el('span', 'nf-wg-num', String(at + 1));
+          var num = A.el('span', 'nf-wg-num', String(i + 1));
           num.setAttribute('aria-hidden', 'true');
           var src = safeUrl(page.ImageUrl);
           if (src) {
             var img = A.el('img', 'nf-wg-img');
             img.alt = '';
-            img.addEventListener('error', function () { side.replaceChild(num, img); });
+            img.addEventListener('error', function () {
+              side.replaceChild(num, img);
+              node.classList.toggle('is-plain', pages.length < 2);
+            });
             img.src = src;
             side.appendChild(img);
           } else {
             side.appendChild(num);
+            // Nothing to count with a single page.
+            node.classList.toggle('is-plain', pages.length < 2);
           }
           var main = A.el('div', 'nf-wg-main');
           if (page.Title) { main.appendChild(A.el('h1', 'nf-wg-title', page.Title)); }
@@ -133,9 +140,13 @@
           main.appendChild(buttons(page));
           node.appendChild(side);
           node.appendChild(main);
-          stage.textContent = '';
           stage.appendChild(node);
-          body.scrollTop = 0;
+          return node;
+        });
+
+        function paint() {
+          nodes.forEach(function (n, i) { n.classList.toggle('is-scroller', i === at); });
+          nodes[at].scrollTop = 0;
 
           // Kept in place so Next does not move under the pointer.
           back.style.visibility = at ? '' : 'hidden';

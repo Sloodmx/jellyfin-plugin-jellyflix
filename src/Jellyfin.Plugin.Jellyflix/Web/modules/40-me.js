@@ -83,7 +83,7 @@
       var s = Math.max(0, ahead) * (dir[0] ? 1 : 3) + side;
       if (s < score) { score = s; best = n; }
     });
-    if (best) { focus(best); } else if (dir[1] && panel.scroll) { panel.scroll.scrollTop += dir[1] * 120; }
+    if (best) { focus(best); } else if (dir[1]) { (panel.node.querySelector('.is-scroller') || panel.scroll).scrollTop += dir[1] * 120; }
   }
 
   /* TV: a native select keeps every arrow of the remote. Its choices open as
@@ -202,7 +202,8 @@
     A.schedule();
   }
 
-  /* opts: cls, title, build(body, node), onClose */
+  /* opts: cls, title, build(body, node), onClose, popup (a box over the page;
+     a click beside it does nothing, so it is not lost by accident) */
   function openPanel(opts) {
     closePanel(true);
     var opener = document.activeElement;
@@ -220,11 +221,19 @@
     x.appendChild(A.icon('close'));
     x.addEventListener('click', function () { closePanel(); });
     var body = A.el('div', 'nf-panel-body');
-    node.appendChild(head);
-    node.appendChild(body);
-    node.appendChild(x);
+    var box = opts.popup ? node.appendChild(A.el('div', 'nf-panel-box')) : node;
+    node.classList.toggle('is-popup', !!opts.popup);
+    box.appendChild(head);
+    box.appendChild(body);
+    box.appendChild(x);
+    node.addEventListener('mousedown', function (e) {
+      if (opts.popup && e.target === node) { e.preventDefault(); } // keep the focus in the box
+    });
     node.addEventListener('click', function (e) {
-      if (e.target === node) { closePanel(); return; }
+      if (e.target === node) {
+        if (!opts.popup) { closePanel(); }
+        return;
+      }
       var a = e.target.closest('a[href]');
       if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
         var rawHref = a.getAttribute('href') || '';
