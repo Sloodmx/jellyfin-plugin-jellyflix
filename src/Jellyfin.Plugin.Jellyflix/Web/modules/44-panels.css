@@ -339,3 +339,14 @@ html.jellyflix .nf-me-restore:disabled {
     -webkit-line-clamp: 2;
   }
 }
+
+/* The Recommendations page while it is prepared (46-recommendations.js) */
+html.jellyflix .amb-reco-ready {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  contain: strict;
+}

@@ -83,7 +83,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - The poster wall is **off by default**, opt-in, and is only shown on the public sign-in page to visitors who are not signed in. It shows random posters from the movie and TV libraries you select (ratings above 13 are skipped); no posters are shown until at least one library is chosen with `PosterWallLibraryIds`.
 
 ### Works with other plugins
-- **Jellyfin Enhanced (Seerr)**: the Recommendations page fits the skin (no extra title, readable filter pills, no sticky band), and studio, network and genre pages open correctly from a Custom Tabs tab.
+- **Jellyfin Enhanced (Seerr)**: the Recommendations page fits the skin (no extra title, readable filter pills, no sticky band), and studio, network and genre pages open correctly from a Custom Tabs tab. Its lists load in the background while the home page is idle.
 - **Custom Tabs**: its tabs are listed in the Jellyflix navigation.
 - **Coexistence**: DOM changes are guarded so plugins that also patch the web client (File Transformation, GetAvatar, etc.) keep working. If you find a conflict, please report it with your plugin list.
 

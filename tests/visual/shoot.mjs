@@ -2696,6 +2696,38 @@ async function desktopRegressionTest(page, tracker, ids) {
     // Paint containment cuts the hover ring off.
     check(!/paint|content|strict/.test(g.contain), `the hover ring of a card is cut off: ${JSON.stringify(g)}`);
   });
+
+  await runStep(page, tracker, 'desktop-regression-recommendations', async () => {
+    // The Seerr Recommendations tab is loaded ahead of time: Jellyfin Enhanced
+    // (faked here) gets a placeholder out of sight once Home is idle.
+    try {
+      await goto(page, '#/list?type=Movie&IsFavorite=true');
+      await page.evaluate(() => {
+        window.JellyfinEnhanced = { pluginConfig: { RecommendationsPageEnabled: true, RecommendationsUseCustomTabs: true } };
+      });
+      await page.evaluate(() => { location.hash = '#/home'; });
+      await page.waitForSelector('.amb-reco-ready .jellyfinenhanced.recommendations', { state: 'attached', timeout: 20000 })
+        .catch(() => { throw new Error('the Recommendations tab is not prepared while Home is idle'); });
+      const h = await page.evaluate(() => {
+        const box = document.querySelector('.amb-reco-ready');
+        const marker = box.firstElementChild;
+        const shown = marker.offsetParent !== null || marker.getClientRects().length > 0;
+        marker.innerHTML = '<div class="card"><button type="button">Title</button></div>';
+        marker.querySelector('button').focus();
+        const hit = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        return {
+          shown, first: document.body.firstElementChild === box, opacity: getComputedStyle(box).opacity,
+          focus: box.contains(document.activeElement), hit: box.contains(hit), overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      check(h.shown && h.first, `Jellyfin Enhanced would not fill the prepared page: ${JSON.stringify(h)}`);
+      check(h.opacity === '0' && !h.focus && !h.hit && h.overflow <= 0, `the prepared page can be seen or reached: ${JSON.stringify(h)}`);
+      await page.waitForSelector('.amb-reco-ready', { state: 'detached', timeout: 10000 })
+        .catch(() => { throw new Error('the prepared page stays in the document'); });
+    } finally {
+      await page.evaluate(() => { delete window.JellyfinEnhanced; }).catch(() => {});
+    }
+  });
 }
 
 async function phoneRegressionTest(page, tracker) {
