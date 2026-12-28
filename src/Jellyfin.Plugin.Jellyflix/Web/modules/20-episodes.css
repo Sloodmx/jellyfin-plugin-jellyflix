@@ -362,6 +362,11 @@ html.jellyflix.amb-spoiler-text .amb-eps-row:not(.is-played):focus-visible .amb-
   filter: none;
   -webkit-filter: none;
 }
+/* No artwork to hide on these: the veil only dulled their labels. */
+html.jellyflix.amb-spoiler .amb-eps-row.is-upcoming .amb-eps-thumb::after,
+html.jellyflix.amb-spoiler .amb-eps-row.is-missing .amb-eps-thumb::after {
+  content: none;
+}
 @media (prefers-reduced-motion: reduce) {
   html.jellyflix .amb-ep,
   html.jellyflix .amb-ep *,
@@ -377,6 +382,7 @@ html.jellyflix .itemDetailPage.amb-eps-on .amb-eps-native {
 html.jellyflix .amb-eps {
   max-width: 1100px;
   margin-top: 8px;
+  margin-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px));
   margin-bottom: 40px;
 }
 html.jellyflix .amb-eps-head {
@@ -507,6 +513,7 @@ html.jellyflix .amb-eps-menu {
   z-index: 20;
   right: 0;
   top: calc(100% + 4px);
+  box-sizing: border-box;
   min-width: 100%;
   max-height: 60vh;
   overflow-y: auto;
@@ -514,6 +521,10 @@ html.jellyflix .amb-eps-menu {
   border: 1px solid #4d4d4d;
   border-radius: 4px;
   padding: 4px 0;
+}
+html.jellyflix .amb-eps-menu.is-up {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 html.jellyflix .amb-eps-menu[hidden] { display: none; }
 html.jellyflix .amb-eps-opt {
@@ -549,6 +560,28 @@ html.jellyflix .amb-eps-opt-n {
 html.jellyflix .amb-eps-list {
   border-top: 1px solid #404040;
   min-height: 140px;
+}
+/* Placeholder rows while a season loads */
+html.jellyflix .amb-eps-skel {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  padding: 24px 24px 24px 80px;
+  border-bottom: 1px solid #404040;
+}
+html.jellyflix .amb-eps-skel-thumb {
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+}
+html.jellyflix .amb-eps-skel-body > div {
+  width: 45%;
+  height: 14px;
+  border-radius: 4px;
+}
+html.jellyflix .amb-eps-skel-body > div + div {
+  width: 80%;
+  margin-top: 12px;
 }
 html.jellyflix .amb-eps-row {
   display: grid;
@@ -920,7 +953,7 @@ html.jellyflix .amb-eps-stack-expand .material-icons {
 }
 @media (max-width: 800px) {
   html.jellyflix .amb-eps {
-    margin-right: 16px;
+    margin-right: calc(16px + env(safe-area-inset-right, 0px));
   }
   html.jellyflix .amb-eps-title::before {
     content: attr(data-n);
@@ -948,6 +981,11 @@ html.jellyflix .amb-eps-stack-expand .material-icons {
     row-gap: 10px;
     padding: 14px 0;
     border-radius: 0;
+  }
+  html.jellyflix .amb-eps-skel {
+    grid-template-columns: 128px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px 0;
   }
   html.jellyflix .amb-eps-row.is-next,
   html.jellyflix .amb-eps-row:hover {
@@ -996,7 +1034,6 @@ html.jellyflix .amb-eps-stack-expand .material-icons {
     gap: 4px;
     padding: 3px 6px;
     font-size: 10px;
-    white-space: normal;
   }
   html.jellyflix .amb-eps-air-pill .material-icons {
     font-size: 13px;
@@ -1027,6 +1064,10 @@ html.jellyflix .amb-eps-stack-expand .material-icons {
   html.jellyflix .amb-eps-missing-stack .amb-eps-title {
     white-space: normal;
   }
+}
+/* The TV layout has its own right padding (96-tv.css). */
+html.jellyflix.layout-tv .amb-eps {
+  margin-right: 0;
 }
 html.jellyflix.layout-tv .amb-eps-row:focus {
   background: #3a3a3a;
@@ -1128,6 +1169,26 @@ html.jellyflix .amb-eps-seen {
 }
 html.jellyflix .amb-eps-seen .material-icons {
   font-size: 19px;
+}
+/* Touch: a 28px disc inside the 44px target, clear of the play button. */
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) .amb-eps-seen {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    padding: 8px;
+    border: 0;
+    background-clip: content-box;
+  }
+  html.jellyflix:not(.layout-tv) .amb-eps-seen::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 }
 html.jellyflix .amb-nf-watched {
   display: inline-flex;
