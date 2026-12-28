@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "1.4.0.7",
+        "changelog": "### Changed\n- New logo: a red jellyfish with a play button. The plugin card in the dashboard has its own 16:9 picture, so the logo is no longer cropped.\n\n### Fixed\n- Plugin card: after an update from the Jellyflix settings page, the card could keep the picture of the previous version or lose it.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.4.0.7/jellyflix_1.4.0.7.zip",
+        "checksum": "8574d6b1d3dfca5bb5909ee600140257",
+        "timestamp": "2026-12-28T06:55:46Z"
+      },
+      {
         "version": "1.4.0.6",
         "changelog": "### Changed\n- Seerr Recommendations (Jellyfin Enhanced tab or Custom Tabs): the lists and first posters load in the background once the home page is idle, so the tab opens at once instead of waiting for Seerr. Off on TV and with the browser's data saver.",
         "targetAbi": "12.4.0.0",
@@ -320,6 +328,6 @@
         "timestamp": "2026-12-12T05:49:39Z"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/icon.png"
+    "imageUrl": "https://raw.githubusercontent.com/Sloodmx/jellyfin-plugin-jellyflix/main/assets/logo.png"
   }
 ]
