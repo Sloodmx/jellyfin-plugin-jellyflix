@@ -106,6 +106,9 @@ public class JellyflixCalendarController : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, calendar dates and today are computed in the client timezone; otherwise the server timezone is used.</param>
     /// <param name="requests">Titles the user has requested, as <c>movie:123,tv:456</c> with TMDb ids; used with <c>filter=all</c>.</param>
+    /// <param name="popular">False to leave out the releases only TMDb announces, when Radarr and Sonarr say what is coming.</param>
+    /// <param name="titles">Titles Radarr or Sonarr announce that are not in the library, in the format of <c>requests</c>: described in <c>Titles</c>, without events.</param>
+    /// <param name="items">Library ids of the ones that are, separated by commas.</param>
     /// <returns>Calendar events by date, the library first. Partial while TMDb is still being read: ask again for the rest.</returns>
     [HttpGet("Calendar")]
     [Produces(MediaTypeNames.Application.Json)]
@@ -119,7 +122,10 @@ public class JellyflixCalendarController : ControllerBase
         [FromQuery] string? library,
         CancellationToken cancellationToken,
         [FromQuery] int? tzOffset = null,
-        [FromQuery] string? requests = null)
+        [FromQuery] string? requests = null,
+        [FromQuery] bool popular = true,
+        [FromQuery] string? titles = null,
+        [FromQuery] string? items = null)
     {
         Response.Headers.CacheControl = "private, no-cache";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
@@ -170,13 +176,17 @@ public class JellyflixCalendarController : ControllerBase
 
         // An upcoming movie is in no library yet: a movie library stands for all of them.
         var moviesOnly = libraryId.HasValue;
-        var outside = allSeries && apiKey.Length > 0 && !IsRestricted(user)
+        var outsideAllowed = allSeries && !IsRestricted(user)
             && (!libraryId.HasValue || _libraryManager.GetItemById(libraryId.Value) is ICollectionFolder { CollectionType: null or CollectionType.movies });
+        var outside = outsideAllowed && apiKey.Length > 0;
+        var announced = outsideAllowed ? ParseRequests(titles).Where(t => t.Movie || !moviesOnly).ToList() : [];
+        var described = new Dictionary<(bool Movie, string TmdbId), TmdbReleasesService.Title>();
         if (outside)
         {
             var lookups = requested
+                .Union(announced)
                 .Where(r => r.Movie || !moviesOnly)
-                .Select(r => (r.Movie, Title: TmdbReleasesService.GetTitleAsync(
+                .Select(r => (Id: r, Title: TmdbReleasesService.GetTitleAsync(
                     _httpClientFactory,
                     apiKey,
                     r.TmdbId,
@@ -186,14 +196,18 @@ public class JellyflixCalendarController : ControllerBase
                 .ToList();
             try
             {
-                releases = await TmdbReleasesService.GetAsync(
-                    _httpClientFactory,
-                    apiKey,
-                    windowStart,
-                    dayCount,
-                    region,
-                    _serverConfig.Configuration.PreferredMetadataLanguage,
-                    budget.Token).ConfigureAwait(false);
+                if (popular)
+                {
+                    releases = await TmdbReleasesService.GetAsync(
+                        _httpClientFactory,
+                        apiKey,
+                        windowStart,
+                        dayCount,
+                        region,
+                        _serverConfig.Configuration.PreferredMetadataLanguage,
+                        budget.Token).ConfigureAwait(false);
+                }
+
                 await Task.WhenAll(lookups.Select(l => l.Title)).WaitAsync(budget.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -201,11 +215,15 @@ public class JellyflixCalendarController : ControllerBase
                 partial = true;
             }
 
-            foreach (var (movie, lookup) in lookups)
+            foreach (var (id, lookup) in lookups)
             {
                 if (lookup.IsCompletedSuccessfully && await lookup.ConfigureAwait(false) is { } title)
                 {
-                    (movie ? requestedMovies : requestedShows).Add(title);
+                    described[id] = title;
+                    if (requested.Contains(id))
+                    {
+                        (id.Movie ? requestedMovies : requestedShows).Add(title);
+                    }
                 }
             }
         }
@@ -370,7 +388,20 @@ public class JellyflixCalendarController : ControllerBase
             .ThenBy(e => e.EpisodeNumber ?? int.MaxValue)
             .ThenBy(e => e.SeriesId, StringComparer.Ordinal)
             .ToList();
-        return Ok(new CalendarDto { Items = ordered, Partial = partial });
+        var infos = DescribeItems(user, items, libraryId, tagCache);
+        infos.AddRange(announced.Select(id => new CalendarTitleDto
+        {
+            Key = (id.Movie ? "movie:" : "tv:") + id.TmdbId,
+            Name = described.GetValueOrDefault(id)?.Name,
+            Poster = described.GetValueOrDefault(id)?.Poster
+        }));
+        return Ok(new CalendarDto
+        {
+            Items = ordered,
+            Partial = partial,
+            Titles = infos,
+            Outside = outsideAllowed && !moviesOnly
+        });
     }
 
     /// <summary>
@@ -1003,6 +1034,34 @@ public class JellyflixCalendarController : ControllerBase
             .Take(MaxRequests)
             .ToHashSet();
 
+    /// <summary>
+    /// Describes the library titles of a calendar query that the user may see,
+    /// within the chosen library.
+    /// </summary>
+    private List<CalendarTitleDto> DescribeItems(User user, string? items, Guid? libraryId, Dictionary<Guid, string?> tagCache)
+    {
+        var list = new List<CalendarTitleDto>();
+        foreach (var entry in (items ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Distinct().Take(MaxRequests))
+        {
+            if (Guid.TryParse(entry, out var id)
+                && _libraryManager.GetItemById<BaseItem>(id, user) is { } item
+                && item is Series or MediaBrowser.Controller.Entities.Movies.Movie
+                && item.IsVisibleStandalone(user)
+                && (!libraryId.HasValue || IsInLibrary(item, libraryId.Value)))
+            {
+                list.Add(new CalendarTitleDto
+                {
+                    Key = "item:" + id.ToString("N", CultureInfo.InvariantCulture),
+                    Name = item.Name,
+                    ImageTag = GetPrimaryImageTag(item, tagCache),
+                    TmdbId = GetTmdbId(item)
+                });
+            }
+        }
+
+        return list;
+    }
+
     private static string LanguageOr(string? language)
         => string.IsNullOrWhiteSpace(language) ? "en-US" : language;
 
@@ -1181,6 +1240,33 @@ public class CalendarDto
 
     /// <summary>Gets or sets a value indicating whether more is still being read from TMDb.</summary>
     public bool Partial { get; set; }
+
+    /// <summary>Gets or sets the titles asked for with <c>titles</c> and <c>items</c> that the user may see.</summary>
+    public IReadOnlyList<CalendarTitleDto> Titles { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether series outside the library may be shown to this user.</summary>
+    public bool Outside { get; set; }
+}
+
+/// <summary>
+/// A title Radarr or Sonarr announce.
+/// </summary>
+public class CalendarTitleDto
+{
+    /// <summary>Gets or sets the title: <c>item:</c> and a library id, or <c>movie:</c> or <c>tv:</c> and a TMDb id.</summary>
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the name in the language of the server, when known.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Gets or sets the TMDb id of a library title.</summary>
+    public string? TmdbId { get; set; }
+
+    /// <summary>Gets or sets the primary image tag of a library title.</summary>
+    public string? ImageTag { get; set; }
+
+    /// <summary>Gets or sets the poster file for <c>CalendarPoster</c>, when the title is not in the library.</summary>
+    public string? Poster { get; set; }
 }
 
 /// <summary>

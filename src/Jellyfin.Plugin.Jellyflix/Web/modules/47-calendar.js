@@ -1,7 +1,8 @@
 /* Jellyflix module: calendar
-   Everything that comes out in a week: episodes of the library's series, movies
-   and popular series that are not in it yet, and what the user has requested in
-   Seerr (through Jellyfin Enhanced), grouped Monday to Sunday in the full-screen
+   Everything that comes out in a week: episodes of the library's series, what
+   Radarr and Sonarr are waiting for and what the user has requested in Seerr
+   (both through Jellyfin Enhanced). Without Radarr or Sonarr, the movies and
+   popular series TMDb announces take their place. Grouped Monday to Sunday in the full-screen
    panel shared by the other Jellyflix panels (40-me.js). Dates are local calendar dates, so no
    UTC shift can move an episode to the previous day. */
 (function () {
@@ -12,7 +13,7 @@
   if (typeof A.addStrings === 'function') {
     A.addStrings({
       en: {
-        calCinema: 'Cinema', calHome: 'Digital', calMovie: 'Movie', calEpisodes: '{0} episodes', calOutside: 'Not on this server yet', calMore: 'Still looking for more\u2026', calEmpty: 'Nothing scheduled this week.', calRequests: 'My requests', calNoRequests: 'None of your requests comes out this week.', calRequestsError: 'Your requests could not be loaded.', calNeedsKey: 'Movies and most episodes need a TMDb API key in the Jellyflix settings.',
+        calCinema: 'Cinema', calHome: 'Digital', calMovie: 'Movie', calEpisodes: '{0} episodes', calOutside: 'Not on this server yet', calMore: 'Still looking for more\u2026', calEmpty: 'Nothing scheduled this week.', calHere: 'Downloaded', calArrError: 'Radarr or Sonarr did not answer: some titles may be missing.', calRequests: 'My requests', calNoRequests: 'None of your requests comes out this week.', calRequestsError: 'Your requests could not be loaded.', calNeedsKey: 'Movies and most episodes need a TMDb API key in the Jellyflix settings.',
         calTitle: 'Calendar', calMenu: 'Calendar', calPrev: 'Previous week', calNext: 'Next week',
         calToday: 'Today', calAll: 'All',
         calLibrary: 'Library', calAllLibraries: 'All libraries',
@@ -20,7 +21,7 @@
         calRetry: 'Retry', calLoading: 'Loading\u2026', calTba: 'TBA'
       },
       fr: {
-        calCinema: 'Cin\u00e9ma', calHome: 'Num\u00e9rique', calMovie: 'Film', calEpisodes: '{0} \u00e9pisodes', calOutside: 'Pas encore sur ce serveur', calMore: 'Recherche d\u2019autres titres\u2026', calEmpty: 'Rien de pr\u00e9vu cette semaine.', calRequests: 'Mes demandes', calNoRequests: 'Aucune de vos demandes ne sort cette semaine.', calRequestsError: 'Impossible de charger vos demandes.', calNeedsKey: 'Les films et la plupart des \u00e9pisodes n\u00e9cessitent une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.',
+        calCinema: 'Cin\u00e9ma', calHome: 'Num\u00e9rique', calMovie: 'Film', calEpisodes: '{0} \u00e9pisodes', calOutside: 'Pas encore sur ce serveur', calMore: 'Recherche d\u2019autres titres\u2026', calEmpty: 'Rien de pr\u00e9vu cette semaine.', calHere: 'T\u00e9l\u00e9charg\u00e9', calArrError: 'Radarr ou Sonarr n\u2019a pas r\u00e9pondu\u00a0: il peut manquer des titres.', calRequests: 'Mes demandes', calNoRequests: 'Aucune de vos demandes ne sort cette semaine.', calRequestsError: 'Impossible de charger vos demandes.', calNeedsKey: 'Les films et la plupart des \u00e9pisodes n\u00e9cessitent une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.',
         calTitle: 'Calendrier', calMenu: 'Calendrier', calPrev: 'Semaine pr\u00e9c\u00e9dente', calNext: 'Semaine suivante',
         calToday: 'Aujourd\u2019hui', calAll: 'Tout',
         calLibrary: 'Biblioth\u00e8que', calAllLibraries: 'Toutes les biblioth\u00e8ques',
@@ -28,7 +29,7 @@
         calRetry: 'R\u00e9essayer', calLoading: 'Chargement\u2026', calTba: '\u00c0 annoncer'
       },
       de: {
-        calCinema: 'Kino', calHome: 'Digital', calMovie: 'Film', calEpisodes: '{0} Folgen', calOutside: 'Noch nicht auf diesem Server', calMore: 'Weitere Titel werden gesucht\u2026', calEmpty: 'Diese Woche ist nichts geplant.', calRequests: 'Meine Anfragen', calNoRequests: 'Keine deiner Anfragen erscheint diese Woche.', calRequestsError: 'Deine Anfragen konnten nicht geladen werden.', calNeedsKey: 'Filme und die meisten Folgen ben\u00f6tigen einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.',
+        calCinema: 'Kino', calHome: 'Digital', calMovie: 'Film', calEpisodes: '{0} Folgen', calOutside: 'Noch nicht auf diesem Server', calMore: 'Weitere Titel werden gesucht\u2026', calEmpty: 'Diese Woche ist nichts geplant.', calHere: 'Heruntergeladen', calArrError: 'Radarr oder Sonarr hat nicht geantwortet: Es k\u00f6nnen Titel fehlen.', calRequests: 'Meine Anfragen', calNoRequests: 'Keine deiner Anfragen erscheint diese Woche.', calRequestsError: 'Deine Anfragen konnten nicht geladen werden.', calNeedsKey: 'Filme und die meisten Folgen ben\u00f6tigen einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.',
         calTitle: 'Kalender', calMenu: 'Kalender', calPrev: 'Vorherige Woche', calNext: 'N\u00e4chste Woche',
         calToday: 'Heute', calAll: 'Alle',
         calLibrary: 'Mediathek', calAllLibraries: 'Alle Mediatheken',
@@ -36,7 +37,7 @@
         calRetry: 'Erneut versuchen', calLoading: 'Wird geladen\u2026', calTba: 'Noch offen'
       },
       es: {
-        calCinema: 'Cine', calHome: 'Digital', calMovie: 'Pel\u00edcula', calEpisodes: '{0} episodios', calOutside: 'A\u00fan no est\u00e1 en este servidor', calMore: 'Buscando m\u00e1s t\u00edtulos\u2026', calEmpty: 'No hay nada programado esta semana.', calRequests: 'Mis solicitudes', calNoRequests: 'Ninguna de tus solicitudes se estrena esta semana.', calRequestsError: 'No se pudieron cargar tus solicitudes.', calNeedsKey: 'Las pel\u00edculas y la mayor\u00eda de los episodios necesitan una clave API de TMDb en los ajustes de Jellyflix.',
+        calCinema: 'Cine', calHome: 'Digital', calMovie: 'Pel\u00edcula', calEpisodes: '{0} episodios', calOutside: 'A\u00fan no est\u00e1 en este servidor', calMore: 'Buscando m\u00e1s t\u00edtulos\u2026', calEmpty: 'No hay nada programado esta semana.', calHere: 'Descargado', calArrError: 'Radarr o Sonarr no respondi\u00f3: pueden faltar t\u00edtulos.', calRequests: 'Mis solicitudes', calNoRequests: 'Ninguna de tus solicitudes se estrena esta semana.', calRequestsError: 'No se pudieron cargar tus solicitudes.', calNeedsKey: 'Las pel\u00edculas y la mayor\u00eda de los episodios necesitan una clave API de TMDb en los ajustes de Jellyflix.',
         calTitle: 'Calendario', calMenu: 'Calendario', calPrev: 'Semana anterior', calNext: 'Semana siguiente',
         calToday: 'Hoy', calAll: 'Todo',
         calLibrary: 'Biblioteca', calAllLibraries: 'Todas las bibliotecas',
@@ -109,11 +110,39 @@
     }
   }
 
+  /* Known once Radarr or Sonarr has answered with something on this page load. */
+  var arrInUse = false;
+
+  function idKey(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+
+  /* An event of Jellyfin Enhanced's Radarr and Sonarr calendar, as one of ours. */
+  function fromArr(e) {
+    if (!e || !e.releaseDate || (!e.monitored && !e.hasFile)) { return null; }
+    var movie = e.type === 'Movie';
+    var at = new Date(e.releaseDate);
+    if (isNaN(at)) { return null; }
+    // The disc of a movie that is already here is not news.
+    if (e.releaseType === 'PhysicalRelease' && e.hasFile) { return null; }
+    return {
+      Type: movie ? 'movie' : 'episode',
+      Release: movie ? (e.releaseType === 'CinemaRelease' ? 'cinema' : 'home') : null,
+      // Radarr gives days (midnight UTC), Sonarr the moment of broadcast.
+      Date: movie ? String(e.releaseDate).slice(0, 10) : localISO(at),
+      SeriesId: idKey(e.itemId),
+      SeriesName: e.title || '',
+      SeasonNumber: movie ? null : e.seasonNumber,
+      EpisodeNumber: movie ? null : e.episodeNumber,
+      EpisodeName: movie ? '' : (e.episodeTitle || ''),
+      TmdbId: e.tmdbId ? String(e.tmdbId) : '',
+      HasFile: !!e.hasFile
+    };
+  }
+
   function openCalendar() {
     if (typeof A.panelOpen === 'function' && A.panelOpen() && typeof A.closePanel === 'function') {
       try { A.closePanel(true); } catch (e) { /* ignore */ }
     }
-    var state = { start: mondayOf(new Date()), filter: 'all', library: '', gen: 0, closed: false, timer: null, events: null, requests: '', asking: false, askFailed: false, partial: false };
+    var state = { start: mondayOf(new Date()), filter: 'all', library: '', gen: 0, closed: false, timer: null, events: null, requests: '', asking: false, askFailed: false, partial: false, titles: {}, outside: false, arr: {} };
     A.panel({
       cls: 'nf-cal-panel',
       title: A.t('calTitle'),
@@ -168,6 +197,100 @@
     /* The user's own Seerr requests, which Jellyfin Enhanced reads for us. */
     var enhanced = window.JellyfinEnhanced;
     var seerr = !!(enhanced && enhanced.pluginConfig && enhanced.pluginConfig.JellyseerrEnabled);
+
+    function week() { return localISO(state.start); }
+
+    /* Radarr and Sonarr, one question per week shown. */
+    function loadArr() {
+      var key = week();
+      var c = A.api();
+      if (!enhanced || !c || state.arr[key]) { return; }
+      var entry = state.arr[key] = { pending: true, on: arrInUse, failed: false, events: [] };
+      var from = state.start;
+
+      function ask(days) {
+        return Promise.resolve(c.getJSON(c.getUrl('JellyfinEnhanced/arr/calendar', {
+          start: from.toISOString(),
+          end: new Date(addDays(from, days).getTime() - 1).toISOString()
+        })));
+      }
+
+      Promise.resolve().then(function () { return ask(7); }).then(function (data) {
+        var list = (data && data.events) || [];
+        // "Disabled" is a choice of the administrator, not a failure.
+        entry.failed = ((data && data.errors) || []).some(function (e) { return !/disabled/i.test((e && e.reason) || ''); });
+        var last = localISO(addDays(from, 6));
+        entry.events = list.map(fromArr).filter(function (ev) { return ev && ev.Date >= key && ev.Date <= last; });
+        if (list.length || entry.failed || arrInUse) { return true; }
+        // An empty week, or neither is set up? A longer look tells.
+        return ask(180).then(function (more) { return !!(more && more.events && more.events.length); });
+      }).then(function (on) {
+        arrInUse = arrInUse || on;
+        entry.on = on;
+      }, function () {
+        entry.on = false; // Jellyfin Enhanced without this calendar
+      }).then(function () {
+        entry.pending = false;
+        if (!state.closed && node.isConnected && week() === key) { load(1); }
+      });
+    }
+
+    function eventKeys(ev) {
+      var tail = ev.Type === 'movie' ? '|' + ev.Release : '|' + ev.SeasonNumber + '|' + ev.EpisodeNumber;
+      var out = [];
+      if (ev.SeriesId) { out.push('item:' + idKey(ev.SeriesId) + tail); }
+      if (ev.TmdbId) { out.push(ev.Type + ':' + ev.TmdbId + tail); }
+      return out.length ? out : ['name:' + ev.SeriesName + tail];
+    }
+
+    function titleKey(ev) {
+      if (ev.SeriesId) { return 'item:' + ev.SeriesId; }
+      return ev.TmdbId ? (ev.Type === 'movie' ? 'movie:' : 'tv:') + ev.TmdbId : '';
+    }
+
+    /* The server's events with the dates and downloads of Radarr and Sonarr, and
+       the titles only they know. The server says which ones this user may see. */
+    function allEvents() {
+      var arr = state.arr[week()];
+      var list = state.events.filter(function (ev) { return ev && typeof ev === 'object'; }).map(function (ev) { return Object.assign({}, ev); });
+      if (!arr || !arr.on) { return list; }
+      var asked = state.requests.split(',');
+      var known = {};
+      function remember(ev) { eventKeys(ev).forEach(function (k) { known[k] = ev; }); }
+      list.forEach(remember);
+      arr.events.forEach(function (ev) {
+        var same = eventKeys(ev).map(function (k) { return known[k]; }).filter(Boolean)[0];
+        if (same) {
+          // Digital and disc in the same week: the first one.
+          same.Date = same.arr && same.Date < ev.Date ? same.Date : ev.Date;
+          same.HasFile = same.HasFile || ev.HasFile;
+          same.arr = true;
+          return;
+        }
+        var key = titleKey(ev);
+        var info = state.titles[key];
+        if (key ? !info : !state.outside) { return; }
+        info = info || {};
+        var tmdb = ev.TmdbId || info.TmdbId || '';
+        ev = Object.assign({}, ev, {
+          arr: true,
+          SeriesName: info.Name || ev.SeriesName,
+          SeriesPrimaryImageTag: info.ImageTag,
+          Poster: info.Poster,
+          TmdbId: tmdb,
+          Requested: !!tmdb && asked.indexOf((ev.Type === 'movie' ? 'movie:' : 'tv:') + tmdb) !== -1
+        });
+        list.push(ev);
+        remember(ev);
+      });
+      return list.sort(function (a, b) {
+        return String(a.Date).localeCompare(String(b.Date))
+          || (a.SeriesId ? 0 : 1) - (b.SeriesId ? 0 : 1)
+          || String(a.SeriesName).localeCompare(String(b.SeriesName))
+          || (a.SeasonNumber || 0) - (b.SeasonNumber || 0)
+          || (a.EpisodeNumber || 0) - (b.EpisodeNumber || 0);
+      });
+    }
 
     /* The answer for "All" holds the requests too: changing filter only redraws. */
     function chip(filter, label) {
@@ -382,12 +505,12 @@
         card.href = '#/details?id=' + sid + '&serverId=' + serverId();
       }
       card.classList.toggle('is-outside', !sid);
-      card.setAttribute('data-key', [ev.Type, sid || ev.TmdbId, ev.Date, code].join('|'));
+      card.setAttribute('data-key', [ev.Type, sid || ev.TmdbId || seriesName, ev.Date, code].join('|'));
       var bits = [];
       if (seriesName) { bits.push(seriesName); }
       if (code) { bits.push(code); }
       bits.push(epName);
-      if (!sid) { bits.push(A.t('calOutside')); }
+      if (ev.HasFile) { bits.push(A.t('calHere')); } else if (!sid) { bits.push(A.t('calOutside')); }
       var label = bits.join(' \u2014 ');
       card.setAttribute('aria-label', label);
       card.title = label;
@@ -420,6 +543,11 @@
       sub.appendChild(A.el('span', 'nf-cal-epname', epName));
       txt.appendChild(sub);
       card.appendChild(txt);
+      if (ev.HasFile) {
+        var here = A.icon('check_circle');
+        here.classList.add('nf-cal-here');
+        card.appendChild(here);
+      }
       return card;
     }
 
@@ -428,7 +556,7 @@
       var out = [];
       var by = {};
       events.forEach(function (ev) {
-        var key = [ev.SeriesId || ev.TmdbId, ev.SeasonNumber].join('|');
+        var key = [ev.SeriesId || ev.TmdbId || ev.SeriesName, ev.SeasonNumber, !!ev.HasFile].join('|');
         var first = ev.Type !== 'movie' && ev.EpisodeNumber && ev.SeasonNumber ? by[key] : null;
         if (first && ev.EpisodeNumber === (first.last || first.EpisodeNumber) + 1) {
           first.last = ev.EpisodeNumber;
@@ -466,10 +594,10 @@
 
     /* keep: same week drawn again, stay where the user is */
     function showEvents(keep) {
-      var events = state.events.filter(function (ev) {
-        return ev && typeof ev === 'object' && (state.filter !== 'requests' || ev.Requested);
-      });
-      more.hidden = !state.partial && !(state.asking && state.filter === 'requests');
+      var events = allEvents().filter(function (ev) { return state.filter !== 'requests' || ev.Requested; });
+      var arr = state.arr[week()] || {};
+      more.hidden = !state.partial && !arr.pending && !arr.failed && !(state.asking && state.filter === 'requests');
+      more.textContent = A.t(arr.failed && !arr.pending && !state.partial ? 'calArrError' : 'calMore');
       var scroll = body.scrollTop;
       var active = grid.contains(document.activeElement) ? document.activeElement.getAttribute('data-key') : null;
       loading.hidden = true;
@@ -506,10 +634,10 @@
       if (!total) {
         var mine = state.filter === 'requests';
         empty.textContent = A.t(mine && state.askFailed ? 'calRequestsError'
-          : !tmdbAvailable ? 'calNeedsKey'
+          : !tmdbAvailable && !arr.on ? 'calNeedsKey'
             : mine ? 'calNoRequests' : 'calEmpty');
         grid.hidden = true;
-        empty.hidden = !more.hidden;
+        empty.hidden = !more.hidden && !arr.failed;
       } else {
         grid.hidden = false;
         empty.hidden = true;
@@ -560,6 +688,15 @@
       var params = { start: start, days: 7, filter: 'all', tzOffset: new Date().getTimezoneOffset() };
       if (state.library) { params.library = state.library; }
       if (state.requests) { params.requests = state.requests; }
+      var arr = state.arr[start];
+      if (arr && (arr.on || arr.pending)) {
+        params.popular = false;
+        var wanted = arr.events.map(titleKey).filter(function (k, i, all) { return k && all.indexOf(k) === i; });
+        params.items = wanted.filter(function (k) { return k.indexOf('item:') === 0; }).map(function (k) { return k.slice(5); }).join(',');
+        params.titles = wanted.filter(function (k) { return k.indexOf('item:') !== 0; }).join(',');
+        if (!params.items) { delete params.items; }
+        if (!params.titles) { delete params.titles; }
+      }
       var req;
       try {
         req = c.getJSON(c.getUrl('Jellyflix/Calendar', params));
@@ -572,7 +709,13 @@
         var list = Array.isArray(data)
           ? data
           : (data && Array.isArray(data.Items) ? data.Items : (data && Array.isArray(data.Events) ? data.Events : []));
-        var changed = !again || JSON.stringify(list) !== JSON.stringify(state.events);
+        var titles = {};
+        ((data && data.Titles) || []).forEach(function (x) { titles[x.Key] = x; });
+        var changed = !again || JSON.stringify([list, titles]) !== JSON.stringify([state.events, state.titles]);
+        // Radarr and Sonarr may have answered in between, with nothing new to show but the end of the wait.
+        changed = changed || !!(arr && !arr.pending);
+        state.titles = titles;
+        state.outside = !!(data && data.Outside);
         var partial = !!(data && data.Partial) && (again || 0) < MAX_AGAIN;
         changed = changed || state.partial !== partial;
         state.partial = partial;
@@ -616,6 +759,7 @@
       if (state.closed || !node.isConnected) { return; }
       state.start = addDays(state.start, delta);
       renderDays();
+      loadArr();
       load();
     }
 
@@ -627,12 +771,14 @@
       if (localISO(m) === localISO(state.start)) { showToday(); return; }
       state.start = m;
       renderDays();
+      loadArr();
       load();
     });
 
     paintFilters();
     loadLibraries();
     renderDays();
+    loadArr();
     load();
     loadRequests();
   }
