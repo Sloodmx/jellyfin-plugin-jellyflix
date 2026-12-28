@@ -798,6 +798,18 @@ html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemText {
 html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetMenuItem {
   color: #fff;
 }
+/* A long track name is shortened, never the name of the setting. */
+html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionsheetListItemBody {
+  flex: 1 0 auto;
+}
+html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetItemAsideText {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
   font-size: 15px;
   padding-left: 1.5em;

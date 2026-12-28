@@ -774,11 +774,16 @@
         if (label) { t.textContent = label; }
       });
     }
-    /* The client placed the sheet before it grew (offsetHeight and
-       offsetWidth: the opening animation still scales it). */
-    [['top', window.innerHeight - sheet.offsetHeight], ['left', window.innerWidth - sheet.offsetWidth]].forEach(function (d) {
-      if (parseFloat(sheet.style[d[0]]) > d[1] - 10) { sheet.style[d[0]] = Math.max(10, d[1] - 10) + 'px'; }
-    });
+    /* The client placed the sheet before it grew. Measured from the left edge,
+       where its width is not limited by the room left on its right
+       (offsetWidth: the opening animation still scales it). */
+    var top = parseFloat(sheet.style.top);
+    var left = parseFloat(sheet.style.left);
+    if (left >= 0) {
+      sheet.style.left = '10px';
+      sheet.style.left = Math.max(10, Math.min(left, window.innerWidth - sheet.offsetWidth - 10)) + 'px';
+    }
+    if (top >= 0) { sheet.style.top = Math.max(10, Math.min(top, window.innerHeight - sheet.offsetHeight - 10)) + 'px'; }
     return true;
   }
 
