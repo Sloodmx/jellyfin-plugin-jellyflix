@@ -1438,7 +1438,7 @@ html.jellyflix .amb-hero-actions .amb-btn {
   box-shadow: none;
 }
 html.jellyflix .amb-hero-actions .amb-hero-round {
-  flex: 0 0 44px;
+  flex: none;
   justify-content: center;
   width: 44px;
   height: 44px;
@@ -1589,7 +1589,7 @@ html.jellyflix .amb-top10-rank {
     --nf-gap: 8px;
   }
   html.jellyflix .amb-hero-actions .amb-hero-round {
-    flex: 0 0 44px;
+    flex: none;
     width: 44px;
   }
   html.jellyflix .amb-hero-badges,
