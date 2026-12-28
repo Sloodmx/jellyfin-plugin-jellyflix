@@ -291,6 +291,8 @@ html.jellyflix .nf-cal-epname {
   white-space: nowrap;
 }
 
+html.jellyflix .nf-cal-ev .nf-cal-here { flex: none; font-size: 1.15em; color: #fff; }
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-ev:focus .nf-cal-here { color: #141414; }
 html.jellyflix button.nf-cal-ev { width: 100%; margin: 0; text-align: left; }
 html.jellyflix button.nf-cal-ev:hover { background: rgba(255, 255, 255, 0.13); }
 html.jellyflix div.nf-cal-ev { cursor: default; }
