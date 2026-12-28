@@ -2186,6 +2186,30 @@ async function playerTest(page, tracker, ids) {
   });
 
   await runStep(page, tracker, 'desktop-player-buffering', async () => {
+    // Uses the web client's real playback manager. The clip is announced as a
+    // 20 Mbps source that always direct-plays, so a lower limit makes sense
+    // and the server never has to transcode.
+    const limits = [];
+    const infoMatcher = (url) => /\/PlaybackInfo$/i.test(url.pathname);
+    const infoHandler = async (route) => {
+      try {
+        let body = {};
+        try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* no body */ }
+        limits.push(Number(body.MaxStreamingBitrate ?? new URL(route.request().url()).searchParams.get('MaxStreamingBitrate')) || 0);
+        const response = await route.fetch();
+        const json = await response.json();
+        for (const m of json.MediaSources || []) {
+          m.Bitrate = 20000000;
+          m.SupportsDirectPlay = true;
+          m.SupportsDirectStream = true;
+          delete m.TranscodingUrl;
+          delete m.TranscodingSubProtocol;
+          delete m.TranscodingContainer;
+        }
+        await route.fulfill({ response, json });
+      } catch { /* request gone */ }
+    };
+    await page.route(infoMatcher, infoHandler);
     try {
       await goto(page, `#/details?id=${movie.id}&serverId=${ids.serverId}`);
       await waitApp(page, 'desktop');
@@ -2207,18 +2231,6 @@ async function playerTest(page, tracker, ids) {
       await page.waitForTimeout(600);
       await page.evaluate(() => {
         try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
-        window.__pmCalls = [];
-        window.__origPm = Object.getOwnPropertyDescriptor(window, 'playbackManager');
-        const fake = {
-          getMaxStreamingBitrate: () => 10000000,
-          enableAutomaticBitrateDetection: () => true,
-          setMaxStreamingBitrate: (opts) => {
-            window.__pmCalls.push({ enableAutomaticBitrateDetection: !!opts.enableAutomaticBitrateDetection, maxBitrate: opts.maxBitrate });
-            return Promise.resolve();
-          },
-          stop: () => {}
-        };
-        Object.defineProperty(window, 'playbackManager', { value: fake, configurable: true, writable: true });
         const v = document.querySelector('video');
         if (v) {
           try { v.playbackRate = 0.25; } catch { /* ignore */ }
@@ -2241,45 +2253,23 @@ async function playerTest(page, tracker, ids) {
         const v = document.querySelector('video');
         if (v) v.dispatchEvent(new Event('playing'));
       });
-      await page.waitForFunction(() => {
-        const calls = window.__pmCalls || [];
-        return calls.some((c) => c.enableAutomaticBitrateDetection === false && c.maxBitrate === 3000000);
-      }, null, { timeout: 8000 }).catch(async () => {
-        const state = await page.evaluate(() => ({
-          calls: window.__pmCalls,
-          paused: document.querySelector('video') && document.querySelector('video').paused,
-          ended: document.querySelector('video') && document.querySelector('video').ended,
-          hash: location.hash,
-          skin: document.documentElement.classList.contains('amb-player-skin')
-        }));
-        throw new Error(`buffering test: quality was not lowered after two stalls: ${JSON.stringify(state)}`);
+      const readLimit = () => page.evaluate(() => {
+        try { return JSON.parse(localStorage.getItem('jellyflix-buffer-limit-v1') || 'null'); } catch { return null; }
       });
-      const afterLower = await page.evaluate(() => ({
-        calls: window.__pmCalls,
-        stored: (() => { try { return JSON.parse(localStorage.getItem('jellyflix-buffer-limit-v1') || 'null'); } catch { return null; } })(),
-        toast: [...document.querySelectorAll('#nf-toasts .nf-toast-msg')].map((n) => n.textContent.trim()),
-        action: [...document.querySelectorAll('#nf-toasts .nf-toast-action')].map((n) => n.textContent.trim())
-      }));
-      check(afterLower.stored && afterLower.stored.bitrate === 3000000 && afterLower.stored.until > Date.now(),
-        `buffering test: learned limit was not stored correctly: ${JSON.stringify(afterLower.stored)}`);
-      check(afterLower.toast.some((t) => /Quality lowered/i.test(t)), `buffering test: toast missing/wrong: ${JSON.stringify(afterLower.toast)}`);
-      check(afterLower.action.some((a) => /Restore quality/i.test(a)), `buffering test: Restore quality action missing: ${JSON.stringify(afterLower.action)}`);
+      await poll(async () => !!(await readLimit()), { timeout: 8000, interval: 100, message: 'buffering test: no limit was stored after two stalls' });
+      const stored = await readLimit();
+      check(stored.bitrate > 0 && stored.bitrate < 20000000 && stored.until > await page.evaluate(() => Date.now()),
+        `buffering test: learned limit was not stored correctly: ${JSON.stringify(stored)}`);
+      await poll(() => limits.includes(stored.bitrate), { timeout: 8000, interval: 100, message: `buffering test: the player never asked the server for ${stored.bitrate} bps (asked: ${limits.join(', ')})` });
+      const toast = page.locator('#nf-toasts .nf-toast-msg').filter({ hasText: /Quality lowered/i });
+      await expectVisible(toast, 'Quality lowered message', 5000);
+      const asked = limits.length;
       await page.locator('#nf-toasts .nf-toast-action').filter({ hasText: /Restore quality/i }).first().click();
-      await page.waitForFunction(() => (window.__pmCalls || []).some((c) => c.enableAutomaticBitrateDetection === true),
-        null, { timeout: 5000 }).catch(() => { throw new Error('buffering test: Restore quality did not re-enable automatic bitrate'); });
-      const afterRestore = await page.evaluate(() => ({
-        calls: window.__pmCalls,
-        stored: (() => { try { return localStorage.getItem('jellyflix-buffer-limit-v1'); } catch { return 'err'; } })()
-      }));
-      const restoreCall = afterRestore.calls.filter((c) => c.enableAutomaticBitrateDetection === true).pop();
-      check(restoreCall && restoreCall.maxBitrate === 10000000, `buffering test: restore call wrong: ${JSON.stringify(restoreCall)}`);
-      check(afterRestore.stored === null, `buffering test: Restore quality did not clear the stored limit (${afterRestore.stored})`);
+      await poll(async () => (await readLimit()) === null, { timeout: 5000, interval: 100, message: 'buffering test: Restore quality did not clear the stored limit' });
+      await poll(() => limits.slice(asked).some((n) => n !== stored.bitrate), { timeout: 8000, interval: 100, message: `buffering test: Restore quality did not lift the limit in the player (asked: ${limits.join(', ')})` });
     } finally {
+      await page.unroute(infoMatcher, infoHandler).catch(() => {});
       await page.evaluate(() => {
-        try {
-          if (window.__origPm) Object.defineProperty(window, 'playbackManager', window.__origPm);
-          else delete window.playbackManager;
-        } catch { /* ignore */ }
         try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
         const v = document.querySelector('video');
         if (v) { try { v.pause(); v.currentTime = 0; } catch { /* ignore */ } }
@@ -2380,7 +2370,7 @@ async function playerTest(page, tracker, ids) {
       check(overlayInfo.series.includes(series.name), `playing-next series wrong: "${overlayInfo.series}"`);
       check(/S1:E2/i.test(overlayInfo.ep), `playing-next episode label wrong: "${overlayInfo.ep}"`);
       check(/Playing in 9s/i.test(overlayInfo.count), `playing-next countdown wrong: "${overlayInfo.count}"`);
-      check(/Play/i.test(overlayInfo.play) && /Cancel/i.test(overlayInfo.cancel),
+      check(/Play/i.test(overlayInfo.play) && /Watch credits/i.test(overlayInfo.cancel),
         `playing-next actions missing: "${overlayInfo.play}" / "${overlayInfo.cancel}"`);
       check(overlayInfo.rootOpen, 'playing-next test: html.amb-next-open was not set');
       check(overlayInfo.dlgOpacity === '0' || overlayInfo.dlgVisibility === 'hidden',
@@ -2391,7 +2381,7 @@ async function playerTest(page, tracker, ids) {
       await page.waitForFunction(() => {
         const clicks = window.__upNextClicks || [];
         return clicks.includes('hide') && !document.querySelector('.amb-next-screen') && !document.documentElement.classList.contains('amb-next-open');
-      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Cancel did not close the overlay via the native button'); });
+      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Watch credits did not close the overlay via the native button'); });
 
       await page.evaluate(() => {
         const dlg = document.querySelector('#videoOsdPage .upNextDialog');
@@ -2527,11 +2517,14 @@ async function withManyLibraries(page, fn) {
   const names = ['Documentaries', 'Concerts', 'Kids and Family', 'Classic Cinema', 'Short Films'];
   const matcher = (url) => /\/UserViews$|\/Users\/[^/]+\/Views$/i.test(url.pathname);
   const handler = async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    const first = (json.Items || [])[0];
-    if (first) names.forEach((Name, i) => json.Items.push({ ...first, Name, Id: String(i + 1).repeat(32) }));
-    await route.fulfill({ response, json });
+    // A navigation can end the request while it is being answered.
+    try {
+      const response = await route.fetch();
+      const json = await response.json();
+      const first = (json.Items || [])[0];
+      if (first) names.forEach((Name, i) => json.Items.push({ ...first, Name, Id: String(i + 1).repeat(32) }));
+      await route.fulfill({ response, json });
+    } catch { /* request gone */ }
   };
   await page.route(matcher, handler);
   try {
@@ -2628,7 +2621,7 @@ async function desktopRegressionTest(page, tracker, ids) {
     const top = () => box.evaluate((el) => Math.round(el.getBoundingClientRect().top));
     const before = await top();
     const matcher = (url) => /\/Shows\/[^/]+\/Episodes$/i.test(url.pathname);
-    const slow = async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue(); };
+    const slow = async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue().catch(() => {}); };
     await page.route(matcher, slow);
     try {
       await box.locator('.amb-eps-select').click();
