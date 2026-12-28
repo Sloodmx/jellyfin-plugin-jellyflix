@@ -2378,7 +2378,7 @@ html.jellyflix body .je-reco-heading {
 }
 html.jellyflix body .je-recommendations-title.je-reco-header {
   position: static !important;
-  margin-top: 74px !important;
+  margin-top: var(--nf-je-top, 74px) !important;
   justify-content: flex-end !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -2485,6 +2485,36 @@ html.jellyflix body .jellyseerr-details-section .itemsContainer {
   html.jellyflix.nf-has-tabbar.nf-chrome .detailPageSecondaryContainer:has(.jellyseerr-details-section) {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box;
+  }
+}
+
+/* Phones: the page already starts under the bar and its chips, requests are
+   made with a thumb, and a low screen keeps the seasons in view. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.nf-chrome {
+    --nf-je-top: 0px;
+  }
+  html.jellyflix body .jellyseerr-card .jellyseerr-request-button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.nf-has-tabbar.nf-chrome :is(#je-recommendations-container, #je-recommendations-container-tab, #je-recommendations-category-container) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-season-content {
+    max-height: 94vh;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-season-header {
+    min-height: 0;
+    padding: 12px 24px;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-modal-body {
+    padding: 12px 24px;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-modal-footer {
+    padding: 10px 24px;
   }
 }
 
