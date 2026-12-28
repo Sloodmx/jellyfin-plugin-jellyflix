@@ -293,4 +293,19 @@ public class PluginConfiguration : BasePluginConfiguration
     /// is downloaded or updated automatically.
     /// </summary>
     public string UpdateChannel { get; set; } = "latest";
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the welcome guide opens the first time a user signs in.
+    /// </summary>
+    public bool WelcomeEnabled { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pages of the welcome guide, in order. Only sent to signed-in users.
+    /// </summary>
+    public WelcomePage[] WelcomePages { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the edition of the guide. Raising it shows the guide to everyone again.
+    /// </summary>
+    public int WelcomeRevision { get; set; }
 }

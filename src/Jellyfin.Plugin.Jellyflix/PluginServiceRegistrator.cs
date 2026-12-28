@@ -17,6 +17,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
     {
         serviceCollection.AddTransient<IStartupFilter, InjectionStartupFilter>();
         serviceCollection.AddSingleton<UserPreferenceStore>();
+        serviceCollection.AddSingleton<WelcomeStore>();
         serviceCollection.AddSingleton<AvatarGuardFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();

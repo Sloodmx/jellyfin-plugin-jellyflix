@@ -2,6 +2,11 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Added
+- Welcome guide: pages you write in the settings (Guide tab), shown full screen the first time each user reaches Home, once per user and not per device. Each page has a title, a text, an optional image and up to two buttons. Pages can be ticked, reordered and previewed, and ready-made ones cover the phone app and requests. Users can open the guide again from the profile menu. Off by default.
+
 ## [1.4.0.7] - 2026-12-28
 
 ### Changed

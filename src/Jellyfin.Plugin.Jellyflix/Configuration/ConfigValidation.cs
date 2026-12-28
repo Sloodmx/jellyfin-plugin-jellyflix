@@ -21,6 +21,9 @@ internal static class ConfigValidation
     /// <summary>Default update channel.</summary>
     internal const string DefaultUpdateChannel = "latest";
 
+    /// <summary>Most pages the welcome guide can have.</summary>
+    internal const int MaxWelcomePages = 12;
+
     private static readonly string[] KnownRowKeys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
     private static readonly string[] KnownRecipeKeys = ["4k", "dv", "hidden", "short", "returning", "newmonth", "acclaimed", "trending"];
     private static readonly Regex AccentColorRegex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -89,6 +92,42 @@ internal static class ConfigValidation
         c.RowOrder = NormalizeRowOrder(c.RowOrder);
         c.RowRecipes = NormalizeRowRecipes(c.RowRecipes);
         c.UpdateChannel = NormalizeUpdateChannel(c.UpdateChannel);
+        c.WelcomePages = NormalizeWelcomePages(c.WelcomePages);
+    }
+
+    /// <summary>
+    /// Cleans the pages of the welcome guide and drops the empty ones.
+    /// </summary>
+    /// <param name="pages">Raw pages.</param>
+    /// <returns>The pages worth showing, in order.</returns>
+    internal static WelcomePage[] NormalizeWelcomePages(WelcomePage?[]? pages)
+    {
+        var result = new List<WelcomePage>();
+        foreach (var page in pages ?? [])
+        {
+            if (page is null || result.Count == MaxWelcomePages)
+            {
+                continue;
+            }
+
+            var clean = new WelcomePage
+            {
+                Enabled = page.Enabled,
+                Title = CleanText(page.Title, 80),
+                Text = CleanMultiline(page.Text, 2000),
+                ImageUrl = SafeLinkUrl(page.ImageUrl),
+                Link1Label = CleanText(page.Link1Label, 40),
+                Link1Url = SafeLinkUrl(page.Link1Url),
+                Link2Label = CleanText(page.Link2Label, 40),
+                Link2Url = SafeLinkUrl(page.Link2Url)
+            };
+            if (clean.Title.Length + clean.Text.Length + clean.ImageUrl.Length + clean.Link1Url.Length + clean.Link2Url.Length > 0)
+            {
+                result.Add(clean);
+            }
+        }
+
+        return result.ToArray();
     }
 
     /// <summary>
@@ -303,6 +342,16 @@ internal static class ConfigValidation
         }
 
         return string.Join(',', result);
+    }
+
+    private static string SafeLinkUrl(string? url)
+        => IsServerRelativeUrl(url) ? url!.Trim() : SafeHttpUrl(url) ?? string.Empty;
+
+    private static string CleanMultiline(string? value, int maxLength)
+    {
+        var lines = (value ?? string.Empty).ReplaceLineEndings("\n").Split('\n');
+        var text = string.Join('\n', Array.ConvertAll(lines, line => CleanText(line, maxLength))).Trim();
+        return text.Length <= maxLength ? text : text[..maxLength].TrimEnd();
     }
 
     private static string CleanText(string? value, int maxLength)
