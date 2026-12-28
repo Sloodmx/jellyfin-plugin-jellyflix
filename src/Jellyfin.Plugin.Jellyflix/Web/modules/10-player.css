@@ -857,16 +857,13 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons .btnVideoOsdSettings {
   margin-left: auto !important;
 }
 
-/* Favourite heart: brand colour when liked, so the click is visible. */
-html.jellyflix .videoOsdBottom .btnUserRating .ratingbutton-icon-withrating,
 html.jellyflix .ratingbutton-icon-withrating {
   color: var(--amb-brand) !important;
 }
-html.jellyflix .videoOsdBottom .btnUserRating:not(.ratingbutton-withrating) > .material-icons {
-  color: rgba(255, 255, 255, 0.85);
-}
-html.jellyflix .videoOsdBottom .btnUserRating:not(.ratingbutton-withrating) > .material-icons::before {
-  content: "\e87e";
+/* No heart in the video controls. Hidden, not removed: 10-player.js reads the
+   playing item's id from it. */
+html.jellyflix .videoOsdBottom .buttons button.btnUserRating {
+  display: none;
 }
 
 /* Player menus: keep the video visible (light dim), solid black panel with

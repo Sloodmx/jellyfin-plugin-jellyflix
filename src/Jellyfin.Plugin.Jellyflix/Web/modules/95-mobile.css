@@ -358,6 +358,11 @@ html.jellyflix .jf-dskel-line.short {
     --amb-on-bg: rgba(255, 255, 255, 0.24);
     --amb-on-ink: #fff;
   }
+  /* My List is the exception: its + fills with white, as on desktop. */
+  html.jellyflix:not(.layout-tv) .mainDetailButtons .btnUserRating {
+    --amb-on-bg: #fff;
+    --amb-on-ink: #141414;
+  }
   html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round {
     --amb-on-bg: transparent;
     --amb-on-line: transparent;
@@ -378,6 +383,14 @@ html.jellyflix .jf-dskel-line.short {
     border-radius: 50%;
     background: rgba(16, 16, 18, 0.72);
     pointer-events: none;
+  }
+  /* In My List: the same +, dark on a small white disc. */
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round.is-on {
+    --amb-on-ink: #141414;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round.is-on::after {
+    border-color: #fff;
+    background: #fff;
   }
   html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round .material-icons {
     font-size: 17px;

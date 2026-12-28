@@ -566,9 +566,8 @@
   }
 
   /* ---- fav button ---- */
+  /* Always a +: a white fill means "in My List". */
   function paintFav(b, on) {
-    var ic = b.querySelector('.material-icons');
-    if (ic) { ic.className = 'material-icons ' + (on ? 'check' : 'add'); }
     b.classList.toggle('is-on', !!on);
   }
 

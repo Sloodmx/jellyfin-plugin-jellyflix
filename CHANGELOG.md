@@ -10,6 +10,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Buffering-aware quality now reaches Jellyfin 12.4's real playback manager. It had silently done nothing there. It stays off for accounts without the video transcoding right and puts the previous bitrate setting back when the limit ends.
 - "Not interested" reads every title that is not liked while the panel is open, because Jellyfin has no filter for real dislikes.
 - Touch screens 1000 px wide or less no longer show the player volume slider.
+- Player: the favorite heart is gone from the video controls, on desktop, phones and TV.
+- My List buttons keep their **+** once a title is in the list and fill with white, instead of turning into a check in the hover preview and similar titles.
 
 ### Fixed
 - Settings: Save stays blocked until the settings are loaded, with an error and **Retry** at the top. Saving after a failed load used to replace every setting with blanks and turn the skin off. Out-of-range numbers are refused with a message, field errors are red, unsaved changes are flagged, a double click saves once, row arrows keep the keyboard focus and options without effect are greyed out.
@@ -27,7 +29,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Phones: the next-episode date is back at the top left of the poster, clear of the episode count and of the title.
 - Search: the Jellyfin Enhanced **Discover on Seerr** row no longer disappears just after it shows. Jellyfin replaced the results the row had been added to, and dropped it with them.
 - Phones: tabs added by other plugins, such as a Custom Tabs **Recommendations** page, are back. The web client moves them to a drawer below 900 px, where Jellyflix did not look. The Seerr page and its request dialog also fit phones.
-- Phones: the watched buttons on episodes, next to the season picker and in Watch history are small dark discs instead of large white ones, with the same touch area. Active buttons on title pages and similar titles follow the same quiet style.
+- Phones: the watched buttons on episodes, next to the season picker and in Watch history are small dark discs instead of large white ones, with the same touch area. Active buttons on title pages follow the same quiet style, except My List, which fills with white.
 - Genre, studio and person pages: posters fill the whole line on desktop instead of the left half.
 - Title pages: the thumbs up and down buttons no longer grow when clicked, like the other buttons.
 - Cards: the white hover and keyboard focus ring is no longer cut off on episodes, cast and other rows.

@@ -1531,6 +1531,8 @@ async function previewTest(page, tracker) {
     await expectVisible(preview.locator('.amb-nfp-play'), 'preview Play pill');
     const quick = await preview.locator('.amb-nfp-list, .amb-nfp-watched, .amb-nfp-remove').count();
     check(quick >= 1, 'preview is missing its quick action buttons');
+    const plus = await preview.locator('.amb-nfp-list .material-icons').evaluateAll((l) => l.map((i) => i.classList.contains('add')));
+    check(plus.every(Boolean), 'the My List button of the preview is not a + any more');
     // The overlay must be positioned over the hovered card and inside the viewport.
     const pbox = await preview.boundingBox();
     const vp = page.viewportSize();
@@ -2102,6 +2104,7 @@ async function playerTest(page, tracker, ids) {
       throw new Error(`player: OSD title did not become "${movie.name}" (got "${t.join('')}")`);
     });
     const osd = page.locator('#videoOsdPage .videoOsdBottom');
+    check(await osd.locator('.btnUserRating').isHidden(), 'the favorite heart is back in the video controls');
     await installFreeze(page);
     await page.waitForTimeout(300);
     await targetShot(page, osd, 'desktop-player-osd', { scroll: false });
