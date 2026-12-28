@@ -2708,6 +2708,8 @@ async function phoneRegressionTest(page, tracker) {
 
 async function tvRegressionTest(page, tracker, ids) {
   await runStep(page, tracker, 'tv-regression-navigation', async () => {
+    // The server rejects requests for the made-up libraries.
+    tracker.suspend();
     await withManyLibraries(page, async () => {
       await loadHome(page, 'tv');
       await settle(page, 600);
@@ -2736,7 +2738,7 @@ async function tvRegressionTest(page, tracker, ids) {
       await settle(page, 500);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       check(wide <= 0, `the TV library page is ${wide}px wider than the screen`);
-    });
+    }).finally(() => tracker.resume());
   });
 
   await runStep(page, tracker, 'tv-regression-empty-home', async () => {
