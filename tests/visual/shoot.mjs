@@ -2104,29 +2104,12 @@ async function playerTest(page, tracker, ids) {
       throw new Error(`player: OSD title did not become "${movie.name}" (got "${t.join('')}")`);
     });
     const osd = page.locator('#videoOsdPage .videoOsdBottom');
-    check(await osd.locator('.btnUserRating').isHidden(), 'the favorite heart is back in the video controls');
+    for (const name of ['btnUserRating', 'btnPreviousChapter', 'btnNextChapter', 'btnAudio', 'btnSubtitles', 'nf-btn-chapters']) {
+      check(!(await osd.locator(`.${name}`).isVisible()), `${name} is back in the video controls`);
+    }
     await installFreeze(page);
     await page.waitForTimeout(300);
     await targetShot(page, osd, 'desktop-player-osd', { scroll: false });
-
-    // Chapters panel (chapters come from the embedded WebM chapters).
-    await page.mouse.move(420, 360);
-    const chapterBtn = page.locator('#videoOsdPage .nf-btn-chapters').first();
-    await expectVisible(chapterBtn, 'chapters button in the player OSD', 20000);
-    await chapterBtn.click();
-    const panel = page.locator('.nf-panel.nf-panel-chapters');
-    await expectVisible(panel, 'chapters panel');
-    const chNames = (await panel.locator('.nf-ch .nf-ch-name').allInnerTexts()).map(norm);
-    check(chNames.length === 3 && ['Opening', 'Middle', 'Ending'].every((n, i) => chNames[i] === n),
-      `chapters panel lists [${chNames.join(', ')}], expected Opening, Middle, Ending`);
-    check(await panel.locator('.nf-ch.is-on').count() === 1, 'chapters panel should highlight the current chapter');
-    const chTimes = (await panel.locator('.nf-ch .nf-ch-time').allInnerTexts()).map(norm);
-    check(JSON.stringify(chTimes) === JSON.stringify(['0:00', '0:01', '0:03']),
-      `unexpected chapter start times: ${chTimes.join(', ')} (expected 0:00, 0:01, 0:03)`);
-    await panel.screenshot({ path: path.join(OUT, 'targets', 'desktop-player-chapters.png') }).catch(() => {});
-    await panel.locator('.nf-ch').nth(1).click();
-    await page.waitForFunction(() => !document.querySelector('.nf-panel-chapters'), null, { timeout: 5000 })
-      .catch(() => { throw new Error('chapters panel did not close after choosing a chapter'); });
 
     const closeSheet = async (kind) => {
       const sheet = page.locator(`.actionSheet.opened[data-amb-sheet="${kind}"]`);
@@ -2147,8 +2130,22 @@ async function playerTest(page, tracker, ids) {
       return page.locator(`.actionSheet.opened[data-amb-sheet="${kind}"]`);
     };
 
+    // Audio and subtitles are rows of the settings sheet.
+    const openRow = async (id, kind, aside) => {
+      const settings = await openSheet('.btnVideoOsdSettings', 'settings', 'settings button in the player OSD');
+      check(await settings.locator('[data-id="repeatmode"]').isHidden(), 'the repeat mode is back in the settings sheet');
+      const row = settings.locator(`[data-id="${id}"]`);
+      await expectVisible(row, `${id} row in the settings sheet`, 5000);
+      const rowText = norm(await row.innerText());
+      check(!aside || aside.test(rowText), `${id} row says "${rowText}"`);
+      await row.click();
+      await page.waitForFunction((k) => !!document.querySelector(`.actionSheet.opened[data-amb-sheet="${k}"]`), kind, { timeout: 10000 })
+        .catch(() => { throw new Error(`${id} row did not open the ${kind} sheet`); });
+      return page.locator(`.actionSheet.opened[data-amb-sheet="${kind}"]`);
+    };
+
     // Audio sheet: readable labels (VFQ/VFF/English), no resolution prefix.
-    const audioSheet = await openSheet('.btnAudio', 'audio', 'audio button in the player OSD');
+    const audioSheet = await openRow('amb-audio', 'audio');
     const audioTexts = (await audioSheet.locator('.actionSheetItemText').allInnerTexts()).map(norm);
     check(audioTexts.length === 3, `audio sheet lists ${audioTexts.length} tracks, expected 3: ${audioTexts.join(' | ')}`);
     const audioJoined = audioTexts.join(' | ');
@@ -2161,20 +2158,19 @@ async function playerTest(page, tracker, ids) {
     await closeSheet('audio');
 
     // Subtitle sheet.
-    const subSheet = await openSheet('.btnSubtitles', 'subs', 'subtitles button in the player OSD');
+    const subSheet = await openRow('amb-subs', 'subs');
     const subJoined = (await subSheet.locator('.actionSheetItemText').allInnerTexts()).map(norm).join(' | ');
     check(/\(VFQ\)/.test(subJoined) && /\(VFF\)/.test(subJoined) && /SDH/.test(subJoined),
       `subtitle sheet labels missing VFQ/VFF/SDH: ${subJoined}`);
     await closeSheet('subs');
 
-    // Settings sheet opens and closes cleanly.
-    await openSheet('.btnVideoOsdSettings', 'settings', 'settings button in the player OSD');
-    await closeSheet('settings');
-
-    // Video vs audio quality prefixes are computed in app code; the quality
-    // submenu markup is not stable enough across Jellyfin builds to click
-    // blindly here, so record an explicit skip instead of a silent pass.
-    addSkip('desktop-player-quality-submenu', 'not asserted in the browser: the audio sheet was checked for readable labels without resolution prefixes; the video-quality submenu is covered by app unit tests');
+    // Quality: the size of the picture on screen (720p here) and one entry
+    // per resolution, without bitrates.
+    const quality = await openRow('quality', 'option', /720p/);
+    const qualityTexts = (await quality.locator('.actionSheetMenuItem:visible .actionSheetItemText').allInnerTexts()).map(norm);
+    check(qualityTexts.length >= 2 && qualityTexts.slice(1).every((t) => /^(\d+p|4K)$/.test(t)), `quality sheet lists ${qualityTexts.join(' | ')}`);
+    check(new Set(qualityTexts).size === qualityTexts.length, `a resolution is listed twice: ${qualityTexts.join(' | ')}`);
+    await closeSheet('option');
     } finally {
       // Playing even a few seconds leaves the test movie Played/PlayCount=1
       // and a resume position, which would reorder the local Top 10 and add

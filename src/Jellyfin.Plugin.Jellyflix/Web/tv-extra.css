@@ -342,8 +342,9 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secon
   line-height: 1.45;
 }
 
-/* ---- Player: no heart in the video controls ---- */
-html.layout-tv:not(.jellyflix) .videoOsdBottom .btnUserRating {
+/* ---- Player: no heart, chapter arrows or repeat mode ---- */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons :is(.btnUserRating, .btnPreviousChapter, .btnNextChapter),
+html.layout-tv:not(.jellyflix) .actionSheet .actionSheetMenuItem[data-id="repeatmode"] {
   display: none;
 }
 

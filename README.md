@@ -70,8 +70,8 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - Missing episodes: already-aired episodes absent from the library appear as amber placeholders with an **AIRED** date, are never playable or counted in watched totals, and can be grouped when more than 3 consecutive episodes are missing (expand/fold the stack). When Jellyfin Enhanced/Seerr is installed, a **Request** button asks for that season using the series' TMDb id.
 
 ### Player
-- Restyled controls, skip button, chapters and next-episode card.
-- Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution, with audio tracks labelled correctly (no mismatched audio labels).
+- Restyled controls, skip button and next-episode card; audio and subtitles are in the settings menu.
+- Quality menu with one entry per resolution ("1080p", "720p"), which picks its highest bitrate; the entry in use shows the resolution actually playing, with audio tracks labelled correctly (no mismatched audio labels).
 - Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time. It never overrides a quality you picked yourself, and needs an account allowed to transcode video.
 - Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Watch credits.
 - French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
@@ -94,7 +94,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - **Watch history** by day, with a check to take a title out or put it back.
 - **Calendar**: a full-screen week view (Monday to Sunday) of upcoming episodes grouped by day, with previous/next week, Today, Following / Trending / All filters and a library selector. **See all** from the Coming Soon home row opens it.
 - **Taste Seed**: "Refine my recommendations" in the profile menu lets you pick at least 3 titles you like; they are saved as Jellyfin thumbs up to seed your recommendations.
-- **Chapters** in the player and **Are you still watching?** after 3 episodes without input, adjustable or off.
+- **Are you still watching?** after 3 episodes without input, adjustable or off.
 - **Per-user isolation:** preferences are saved in `DataPath/jellyflix/users.json` (moved there automatically from the old location) and cached data is isolated per signed-in user, so one user's choices never appear for another.
 
 ### Phones and TVs

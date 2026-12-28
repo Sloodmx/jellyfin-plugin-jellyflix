@@ -70,8 +70,8 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - Épisodes manquants : les épisodes déjà diffusés mais absents de la bibliothèque apparaissent en cartes ambre avec leur date de diffusion, ne sont jamais lisibles ni comptés dans les totaux vus, et sont regroupés lorsque plus de 3 épisodes consécutifs manquent (développer/replier la pile). Si Jellyfin Enhanced/Seerr est installé, un bouton **Demander** demande cette saison via l'identifiant TMDb de la série.
 
 ### Lecteur
-- Commandes repensées, bouton Passer, chapitres et carte du prochain épisode.
-- Menu qualité avec la résolution à côté du débit (« 1080p · 8 Mbps »), plafonné à la résolution source, et pistes audio correctement étiquetées (plus de mauvais libellé audio).
+- Commandes repensées, bouton Passer et carte du prochain épisode ; audio et sous-titres sont dans le menu Paramètres.
+- Menu qualité avec une ligne par résolution (« 1080p », « 720p »), qui prend son meilleur débit ; la ligne active indique la résolution réellement affichée, et pistes audio correctement étiquetées (plus de mauvais libellé audio).
 - Qualité réactive au buffering : après des blocages significatifs répétés (ou un seul blocage long) en lecture automatique, le lecteur baisse le débit et affiche une action **Rétablir**. La limite temporaire est mémorisée par utilisateur jusqu'à 2 heures et peut être rétablie à tout moment. Elle ne remplace jamais une qualité choisie à la main et demande un compte autorisé à transcoder la vidéo.
 - Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Voir le générique.
 - Les doublages français sont distingués quand les fichiers le permettent : « French (VFQ) », « French (VFF) », « French (VFI) ».
@@ -94,7 +94,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - **Historique de visionnage** par jour, avec une coche pour retirer ou remettre un titre.
 - **Calendrier** : vue pleine semaine (lundi à dimanche) des épisodes à venir groupés par jour, avec semaine précédente/suivante, Aujourd'hui, filtres Abonnements / Tendances / Tout et sélecteur de bibliothèque. **Tout voir** depuis la rangée À venir cette semaine l'ouvre.
 - **Taste Seed** : « Affiner mes recommandations » dans le menu du profil permet de choisir au moins 3 titres aimés ; ils sont enregistrés comme pouces levés Jellyfin pour amorcer vos recommandations.
-- **Chapitres** dans le lecteur et **« Êtes-vous toujours là ? »** après 3 épisodes sans interaction, réglable ou désactivable.
+- **« Êtes-vous toujours là ? »** après 3 épisodes sans interaction, réglable ou désactivable.
 - **Isolation par utilisateur** : les préférences sont enregistrées dans `DataPath/jellyflix/users.json` (déplacées automatiquement depuis l'ancien emplacement) et les caches sont isolés par utilisateur connecté ; les choix d'un utilisateur n'apparaissent jamais chez un autre.
 
 ### Téléphones et télévisions

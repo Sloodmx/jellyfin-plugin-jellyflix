@@ -5,6 +5,20 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Changed
+- Player: audio and subtitles moved from the control bar to the settings menu, with the current track next to each. The repeat mode is gone from that menu.
+- Player on phones: rewind, play and fast-forward are large buttons in the middle of the picture, and the next episode button has its name.
+- Quality menu: one entry per resolution (1080p, 720p, 480p) instead of several bitrates for the same one. Each picks the highest bitrate of that resolution.
+- Player: turning the volume up or down with a mouse or keyboard no longer opens a volume box over the picture.
+
+### Removed
+- Player: the chapter list and the previous and next chapter buttons. The chapter marks on the seek bar stay.
+
+### Fixed
+- Quality menu: the option in use shows the resolution actually playing. A 1080p film with a low bitrate was listed as 720p. The other entries are estimated with the scale of the Jellyfin 12.4 server.
+
+## [1.4.0.4] - 2026-12-27
+
+### Changed
 - Plugin updates: dev builds are now named with a `-dev` suffix (`v1.4.0.3-dev`), stable releases keep the plain number (`v1.4.0.3`).
 - Playing Next: the **Cancel** button is now called **Watch credits**. It never stopped the next episode, it only closes the screen.
 - Buffering-aware quality now reaches Jellyfin 12.4's real playback manager. It had silently done nothing there. It stays off for accounts without the video transcoding right and puts the previous bitrate setting back when the limit ends.

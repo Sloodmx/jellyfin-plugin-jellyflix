@@ -798,13 +798,84 @@ html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemText {
 html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetMenuItem {
   color: #fff;
 }
+/* A long track name is shortened, never the name of the setting. */
+html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionsheetListItemBody {
+  flex: 1 0 auto;
+}
+html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetItemAsideText {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
   font-size: 15px;
   padding-left: 1.5em;
   color: #808080;
 }
 
-/* Volume/brightness flash */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousChapter, button.btnNextChapter) {
+  display: none;
+}
+/* Phones: rewind, play and forward are large and in the middle of the picture.
+   They are the web client's own buttons, moved: they come and go with the bar. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons :is(button.btnRewind, button.btnPause, button.btnFastForward) {
+    --amb-shift: 0px;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    display: inline-flex !important; /* the client hides two of them with !important */
+    width: 60px;
+    height: 60px;
+    transform: translate(calc(-50% + var(--amb-shift)), -50%);
+    background: rgba(0, 0, 0, 0.4) !important;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnPause {
+    width: 76px;
+    height: 76px;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnRewind {
+    --amb-shift: -104px;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnFastForward {
+    --amb-shift: 104px;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons :is(button.btnRewind, button.btnFastForward) > .material-icons {
+    font-size: 38px !important;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnPause > .material-icons {
+    font-size: 52px !important;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label] {
+    flex: none;
+    width: auto;
+    gap: 6px;
+    padding: 0 10px 0 4px !important;
+    border-radius: 26px;
+    font: 600 15px var(--amb-font);
+    white-space: nowrap;
+  }
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]::after {
+    content: attr(data-amb-label);
+  }
+}
+/* Audio and subtitles are rows of the settings sheet (10-player.js). */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons:has(.btnVideoOsdSettings:not(.hide)) :is(button.btnAudio, button.btnSubtitles) {
+  display: none;
+}
+html.jellyflix.amb-player-skin.amb-in-player .actionSheet.opened .actionSheetMenuItem:is([data-id="repeatmode"], [hidden]) {
+  display: none;
+}
+
+/* Volume/brightness flash: no volume box with a mouse */
+@media (hover: hover) and (pointer: fine) {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .iconOsd.volumeOsd {
+    display: none;
+  }
+}
 html.jellyflix.amb-player-skin .iconOsd {
   background: rgba(20, 20, 20, 0.85) !important;
   border-radius: 4px !important;
