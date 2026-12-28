@@ -333,6 +333,15 @@
       && (('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0);
   }
 
+  /* A phone or tablet, not a narrow desktop window. */
+  function isTouch() {
+    return !isTv() && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  function isTouchPhone() {
+    return isTouch() && isPhone();
+  }
+
   /* The web client sets <html lang> from the user's display language once
      it has loaded; before that, read the same per-user setting it uses. */
   function lang() {
@@ -1529,7 +1538,11 @@
       found.push(entry);
     }
 
-    Array.prototype.forEach.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
+    // Below 900px the web client swaps its header links for a drawer, so
+    // Custom Tabs only adds its links there. Same tab: same key.
+    var touch = isTouch();
+    var customSel = '[id^="customTabButton_"]' + (touch ? ', [id^="customTabDrawerButton_"]' : '');
+    Array.prototype.forEach.call(document.querySelectorAll(customSel), function (a) {
       var href = a.getAttribute('href');
       if (!href && a.querySelector) {
         var inner = a.querySelector('a[href]');
@@ -1537,7 +1550,7 @@
           href = inner.getAttribute('href');
         }
       }
-      var c = { href: href || '', label: cleanLabel(a), key: a.id };
+      var c = { href: href || '', label: cleanLabel(a), key: a.id.replace('DrawerButton_', 'Button_'), plugin: true };
       if (!c.href) {
         // Custom Tabs also renders plain buttons without href: click the
         // native control instead of inventing a #/home link.
@@ -1580,11 +1593,18 @@
             openHomeTab(id ? '[id="' + id + '"]' : '[data-index="' + idx + '"]');
             return;
           }
+          if (isTouchPhone()) {
+            // Through the address: the back button and gesture leave the tab.
+            var own = /^je-native-tab-btn-(.+)$/.exec(id);
+            location.hash = '#/home?tab=' + btn.getAttribute('data-index') + (own ? '&jeTab=' + encodeURIComponent(own[1]) : '');
+            return;
+          }
           try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + idx; }
         };
         addEntry({
           key: id || ('nativeTab_' + idx),
           label: label,
+          plugin: true,
           click: click
         });
       }
@@ -1599,9 +1619,17 @@
         if (n.hidden || (n.style && n.style.display === 'none')) {
           return;
         }
+        // Touch: Jellyfin Enhanced puts its page links in the closed drawer,
+        // where everything is invisible. The class names the page's route; the
+        // settings link next to them has none.
+        var inDrawer = touch && !!n.closest('.MuiDrawer-root');
+        var page = inDrawer && /(?:^|\s)je-nav-([\w-]+)-item(?:\s|$)/.exec(n.className);
+        if (inDrawer && !page) {
+          return;
+        }
         try {
           var cs = window.getComputedStyle(n);
-          if (cs.display === 'none' || cs.visibility === 'hidden') {
+          if (cs.display === 'none' || (cs.visibility === 'hidden' && !inDrawer)) {
             return;
           }
         } catch (e) { /* ignore */ }
@@ -1610,11 +1638,17 @@
           return;
         }
         var id = n.id || n.getAttribute('data-itemid') || n.getAttribute('href') || label;
-        var key = /^customTabButton_/.test(id) ? id : ('pluginTab_' + id);
+        var key = /^customTabButton_/.test(id) ? id : ('pluginTab_' + (page ? '/' + page[1] : id));
         addEntry({
           key: key,
           label: label,
+          plugin: true,
           click: function () {
+            if (page) {
+              // A click that bubbles would open the drawer.
+              n.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+              return;
+            }
             try { n.click(); } catch (e) { /* ignore */ }
           }
         });
@@ -1818,11 +1852,28 @@
     buildChips(tb, navKey);
   }
 
+  /* Phone: plugin tabs come right after the first movie and TV libraries, or a
+     long list of libraries would leave them far off the screen's edge. */
+  function pluginTabsFirst(entries) {
+    var plugins = entries.filter(function (e) { return e.plugin; });
+    var head = ['movies', 'tvshows'].map(function (ct) {
+      return entries.filter(function (e) { return e.ct === ct; })[0];
+    }).filter(Boolean);
+    if (!plugins.length) {
+      return entries;
+    }
+    return head.concat(plugins, entries.filter(function (e) {
+      return !e.plugin && head.indexOf(e) < 0;
+    }));
+  }
+
   /* Phone: library chips under the bar. Every library stays reachable,
      deduplicated by library id (not collection type), including music,
      live TV, photos/books and a second movie or TV library. */
   function buildChips(tb, key) {
     var bar = tb.parentNode;
+    var phone = isTouchPhone();
+    key += phone ? '|phone' : '';
     var chips = bar.querySelector(':scope > .nf-chips');
     if (chips && chips.getAttribute('data-key') === key) {
       // Always right under the top bar, whatever the page adds to it later.
@@ -1838,6 +1889,9 @@
     chips.setAttribute('data-key', key);
     chips.setAttribute('aria-label', jt('Libraries', 'libraries'));
     var entries = navEntries();
+    if (phone) {
+      entries = pluginTabsFirst(entries);
+    }
     var typeCount = {};
     entries.forEach(function (e) {
       if (e.ct) {
@@ -1950,6 +2004,8 @@
         : 'home';
     } else if (/^\/search/.test(r)) {
       key = 'search';
+    } else if (isTouch() && /^\/[\w-]+$/.test(r) && document.querySelector('.nf-chip[data-key="pluginTab_' + r + '"]')) {
+      key = 'pluginTab_' + r;
     }
     if (isMyListRoute()) {
       key = 'favorites';

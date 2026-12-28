@@ -468,11 +468,66 @@
     }).catch(function () { /* no genres */ });
   }
 
+  /* Seerr row (Jellyfin Enhanced). It can be added to the old results just
+     before Jellyfin replaces them (its search waits longer), and is then
+     dropped with them: the row shows for a moment and never comes back.
+     Rescue a row that left with its container. A row Jellyfin Enhanced
+     removes itself leaves alone, so it stays removed. */
+  function seerrRowIn(node) {
+    return node.nodeType === 1 && !node.classList.contains('jellyseerr-section')
+      ? node.querySelector('.jellyseerr-section') : null;
+  }
+
+  function placeSeerrRow(page) {
+    var row = page.querySelector('.jellyseerr-section[data-amb-kept]');
+    var results = row && page.querySelector('.searchResults');
+    if (!results) {
+      return;
+    }
+    // After the last Movies / Shows section, where Jellyfin Enhanced puts it.
+    var after = null;
+    Array.prototype.forEach.call(results.querySelectorAll('.verticalSection:not(.jellyseerr-section)'), function (sec) {
+      var card = sec.querySelector('[data-type]');
+      if (card && /^(movie|series)$/i.test(card.getAttribute('data-type'))) {
+        after = sec;
+      }
+    });
+    if (after) {
+      if (row.previousElementSibling !== after) {
+        after.parentNode.insertBefore(row, after.nextSibling);
+      }
+    } else if (row.parentNode !== results) {
+      results.appendChild(row);
+    }
+  }
+
+  function watchSeerrRow(page) {
+    if (page._ambSeerrWatch || !('MutationObserver' in window)) {
+      return;
+    }
+    page._ambSeerrWatch = new MutationObserver(function (records) {
+      var lost = null;
+      records.forEach(function (rec) {
+        Array.prototype.forEach.call(rec.removedNodes, function (n) {
+          lost = (!n.isConnected && seerrRowIn(n)) || lost;
+        });
+      });
+      var input = page.querySelector('.searchfields-txtSearch');
+      if (lost && page.isConnected && input && input.value.trim() && !page.querySelector('.jellyseerr-section')) {
+        lost.setAttribute('data-amb-kept', '');
+        page.appendChild(lost);
+      }
+      placeSeerrRow(page);
+    });
+    page._ambSeerrWatch.observe(page, { childList: true, subtree: true });
+  }
+
   function runSearch() {
     var page = searchPage();
     if (!page) {
       return;
     }
+    watchSeerrRow(page);
     page.classList.add('amb-nfb-search');
     /* The header search box already holds the query on desktop: hide the
        duplicate field, like Netflix. */

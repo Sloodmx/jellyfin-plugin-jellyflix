@@ -1021,7 +1021,8 @@
      stay clean and never show a hover-only thumb control. */
   A.thumbs = function (item) {
     var btns = [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].map(function (d) {
-      var b = A.el('button', 'button-flat detailButton emby-button show-focus focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));
+      // show-focus enlarges the focused button: the web client sets it on TV only.
+      var b = A.el('button', 'button-flat detailButton emby-button ' + (A.isTv() ? 'show-focus ' : '') + 'focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));
       b.type = 'button';
       b.title = A.t(d[2]);
       b.setAttribute('aria-label', b.title);

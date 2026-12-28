@@ -181,50 +181,33 @@ html.jellyflix .jf-dskel-line.short {
   }
 }
 
-/* Phones: keep the next-episode date away from the top-right episode count.
-   On card artwork it sits bottom-left, and above the centred NEW ribbon when
-   the card also carries that ribbon. */
+/* Phones: the next-episode date sits top left, like on wide screens, and
+   leaves room for the episode count or the watched check on its right. */
 @media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
-  html.jellyflix .nf-next-badge,
-  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
-    top: auto;
-    bottom: 6px;
-    left: 6px;
-    right: auto;
-    max-width: calc(100% - 12px);
-  }
-  html.jellyflix .nf-next-host:has(> .nf-ribbon) > .nf-next-badge,
-  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable:has(> .nf-ribbon) > .nf-next-badge {
-    bottom: 26px;
-  }
-  /* one line, so the date above it has a known place */
-  html.jellyflix body .card:not(.nf-card) .cardScalable:has(> .nf-next-badge) > .nf-ribbon {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Home cards stack date, ribbon and title themselves (90-netflix.css). */
-  html.jellyflix .nf-card .nf-card-art {
+  html.jellyflix:not(.layout-tv) .nf-card .nf-card-art {
     padding: 6px;
   }
-  html.jellyflix .nf-card-art > .nf-next-badge,
-  html.jellyflix .nf-card-art:has(> .nf-ribbon) > .nf-next-badge {
-    position: relative;
-    flex: none;
-    order: 2;
-    bottom: 0;
-    left: 0;
-    max-width: 100% !important;
-    box-sizing: border-box;
-  }
-  html.jellyflix .nf-card-art:has(> .nf-next-badge) > .nf-card-title {
-    position: relative;
-    flex: none;
-    order: 1;
+  html.jellyflix:not(.layout-tv) .nf-next-host > .nf-next-badge {
+    position: absolute;
+    top: 6px;
     right: auto;
-    bottom: 0;
-    left: 0;
-    max-width: 100%;
+    bottom: auto;
+    left: 6px;
+    box-sizing: border-box;
+    max-width: calc(100% - 12px);
+  }
+  html.jellyflix:not(.layout-tv) .nf-next-host:has(> :is(.nf-count, .amb-played)) > .nf-next-badge,
+  html.jellyflix:not(.layout-tv) .card:not(.nf-card) > .cardBox > .cardScalable:has(> .amb-count-own, .countIndicator, .playedIndicator) > .nf-next-badge {
+    top: 6px;
+    left: 6px;
+    max-width: calc(100% - 46px);
+    padding: 2px 5px;
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+  /* no room for the icon next to a count: the date matters more */
+  html.jellyflix:not(.layout-tv) .nf-next-host:has(> :is(.nf-count, .amb-played, .amb-count-own), .countIndicator, .playedIndicator) > .nf-next-badge > .material-icons {
+    display: none;
   }
 }
 
@@ -298,5 +281,108 @@ html.jellyflix .jf-dskel-line.short {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+}
+
+/* ---------- phone watched toggles: the poster mark, as a button ----------
+   Episode stills, season picker and watch history. The button is
+   a transparent touch area; ::after draws the small disc behind the check.
+   Watched = white check, not watched = empty ring (grey check for a whole
+   season). The long selector list outranks the per-state rules of
+   20-episodes.css and 44-panels.css. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check) {
+    --seen-pad: 10px;
+    width: 44px;
+    height: 44px;
+    padding: var(--seen-pad);
+    border: 0;
+    border-radius: 0; /* a round box would lose the corners of the target */
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    outline: 0;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-season-seen, .nf-hi-check) {
+    position: relative;
+    z-index: 0;
+  }
+  /* Same centre line as the chevron of the grouped episodes. */
+  html.jellyflix:not(.layout-tv) .nf-hi-check {
+    margin-right: -2px;
+  }
+  /* The disc, not its margin, ends on the edge of the list. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-seen {
+    margin: 0 -10px 0 -6px;
+  }
+  /* Landscape phones are wider than the 800px rule that hides it. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-lbl {
+    display: none;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--seen-pad);
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 50%;
+    background: rgba(16, 16, 18, 0.72);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-seen, .amb-eps-season-seen, .nf-hi-check) .material-icons {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-seen, .nf-hi-check):not(.is-on) .material-icons {
+    visibility: hidden;
+  }
+  /* Alone next to the picker, an empty ring would not say what it does. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-seen:not(.is-on) .material-icons {
+    color: rgba(255, 255, 255, 0.5);
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check):focus-visible::after {
+    box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff;
+  }
+  /* On the still the disc sits in the corner. Browsers snap a tap to a button
+     a few px away: 36px wide keeps the whole play circle for playing. */
+  html.jellyflix:not(.layout-tv) .amb-eps-row .amb-eps-thumb .amb-eps-seen {
+    --seen-pad: 5px 5px 17px 9px;
+    width: 36px;
+    min-width: 0;
+  }
+  /* Title page and similar titles: an active button is lit softly, not a
+     solid white disc. */
+  html.jellyflix:not(.layout-tv) .mainDetailButtons {
+    --amb-on-bg: rgba(255, 255, 255, 0.24);
+    --amb-on-ink: #fff;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round {
+    --amb-on-bg: transparent;
+    --amb-on-line: transparent;
+    --amb-on-ink: #fff;
+    position: relative;
+    z-index: 0;
+    margin: -6px;
+    border-color: transparent;
+    background: none;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 50%;
+    background: rgba(16, 16, 18, 0.72);
+    pointer-events: none;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round .material-icons {
+    font-size: 17px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nf-card .amb-nf-round:focus-visible::after {
+    box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff;
   }
 }

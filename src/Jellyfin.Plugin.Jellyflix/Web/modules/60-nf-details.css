@@ -188,12 +188,12 @@ html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .btnUserRating .detailB
 /* In My List: the + stays, on a white disc (see below). */
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .btnUserRating .ratingbutton-icon-withrating::before {
   content: 'add';
-  color: #141414;
+  color: var(--amb-on-ink, #141414);
 }
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnUserRating:has(.ratingbutton-icon-withrating),
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnUserRating:has(.ratingbutton-icon-withrating):hover,
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnUserRating:has(.ratingbutton-icon-withrating):focus-visible {
-  background: #fff !important;
+  background: var(--amb-on-bg, #fff) !important;
   border-color: #fff !important;
 }
 html.jellyflix .itemDetailPage.amb-nf .playstatebutton-icon-played {
@@ -532,6 +532,11 @@ html.jellyflix .amb-nf-card-img::after {
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0%, transparent 40%);
 }
 
+/* Inside the image: the card clips anything drawn around it. */
+html.jellyflix:not(.layout-tv) .amb-nf-card-img:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
 html.jellyflix .amb-nf-card-logo {
   position: absolute;
   z-index: 1;
@@ -932,11 +937,11 @@ html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlayst
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(.btnResume),
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(.btnResume):hover,
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(.btnResume):focus-visible {
-  background: #fff !important;
+  background: var(--amb-on-bg, #fff) !important;
   border-color: #fff !important;
 }
 html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(.btnResume) .detailButton-icon {
-  color: #141414 !important;
+  color: var(--amb-on-ink, #141414) !important;
 }
 
 /* Phone: every person (cast, crew, guest stars) is the same round avatar. */

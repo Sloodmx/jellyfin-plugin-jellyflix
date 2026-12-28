@@ -320,6 +320,8 @@ async function setChecked(locator, want) {
 // Errors logged by Jellyfin Web / hls.js that do not mean the page broke.
 // Only non-fatal playback noise is listed here; real errors still fail.
 const BENIGN_CONSOLE = [
+  // Jellyfin's Home page, left before its tab code arrived (old My List link).
+  /^\[Home\] failed to get tab controller TypeError: Cannot read properties of undefined \(reading 'querySelector'\)/,
   /^HLS Error: Type: otherError Details: internalException Fatal: false$/,
   // hls.js logs buffer stalls as console errors during a short local clip;
   // they are non-fatal playback noise, not a broken page.
@@ -2612,6 +2614,10 @@ async function desktopRegressionTest(page, tracker, ids) {
     await page.goto(`${JF}/web/#/home?tab=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => location.hash.startsWith('#/list') && document.querySelectorAll('.page:not(.hide) .card[data-id]').length === 2, null, { timeout: 20000 })
       .catch(() => { throw new Error('the old #/home?tab=1 link did not open My List with its 2 titles'); });
+    // Let the client finish its cold start: leaving during its sign-in check
+    // can drop the session for the next steps.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1000);
   });
 
   await runStep(page, tracker, 'desktop-regression-season-change', async () => {
@@ -2672,6 +2678,22 @@ async function desktopRegressionTest(page, tracker, ids) {
     }
     check(JSON.stringify(await getConfig(page)) === original, 'the stored configuration changed');
   });
+
+  await runStep(page, tracker, 'desktop-regression-genre-width', async () => {
+    const res = await api(page, 'GET', '/Genres?includeItemTypes=Movie&recursive=true&limit=1');
+    check(res.Items.length, 'no genre in the test library');
+    await goto(page, `#/details?id=${res.Items[0].Id}`);
+    await page.waitForSelector('.itemDetailPage.amb-nfb-genre:not(.hide) #childrenContent .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const box = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .itemsContainer').getBoundingClientRect();
+      const card = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .card');
+      return { width: box.width / innerWidth, contain: getComputedStyle(card).contain };
+    });
+    check(g.width > 0.85, `a genre page leaves a void on the right: ${JSON.stringify(g)}`);
+    // Paint containment cuts the hover ring off.
+    check(!/paint|content|strict/.test(g.contain), `the hover ring of a card is cut off: ${JSON.stringify(g)}`);
+  });
 }
 
 async function phoneRegressionTest(page, tracker) {
@@ -2706,6 +2728,80 @@ async function phoneRegressionTest(page, tracker) {
     await page.locator('.nf-tabbar').getByText(/My List/i).first().tap();
     await page.waitForFunction(() => location.hash.startsWith('#/list'), null, { timeout: 8000 })
       .catch(() => { throw new Error('a bottom tab needs two taps while the profile sheet is open'); });
+  });
+
+  // Jellyfin Enhanced adds its Seerr row to the results on screen; Jellyfin
+  // then replaces those results for the new query and dropped the row.
+  await runStep(page, tracker, 'phone-regression-seerr-row', async () => {
+    await page.goto(`${JF}/web/#/search?query=amber`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#searchPage.amb-nfb-search .searchResults .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'verticalSection jellyseerr-section';
+      row.innerHTML = '<h2 class="sectionTitle">Discover on Seerr</h2>';
+      document.querySelector('#searchPage .searchResults').appendChild(row);
+      window.__vtOldResults = document.querySelector('#searchPage .searchResults');
+    });
+    await page.locator('#searchTextInput').fill('iron');
+    await page.waitForFunction(() => !window.__vtOldResults.isConnected && document.querySelector('#searchPage .searchResults .card'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const kept = await page.evaluate(() => {
+      const rows = document.querySelectorAll('#searchPage .jellyseerr-section');
+      const prev = rows[0] && rows[0].previousElementSibling;
+      return { n: rows.length, inResults: !!(rows[0] && rows[0].closest('.searchResults')), afterCards: !!(prev && prev.querySelector('.card')) };
+    });
+    check(kept.n === 1 && kept.inResults && kept.afterCards, `the Seerr row was lost when the results changed: ${JSON.stringify(kept)}`);
+    // Removed on purpose by its owner: it must not come back.
+    await page.evaluate(() => document.querySelector('.jellyseerr-section').remove());
+    await page.waitForTimeout(500);
+    check(await page.locator('.jellyseerr-section').count() === 0, 'a Seerr row removed by its plugin came back');
+  });
+
+  await runStep(page, tracker, 'phone-regression-next-date', async () => {
+    const matcher = '**/Jellyflix/NextEpisodes*';
+    const handler = (route) => {
+      const ids = (new globalThis.URL(route.request().url()).searchParams.get('ids') || '').split(',');
+      const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ids.map((id) => ({ SeriesId: id, Date: day, SeasonNumber: 2, EpisodeNumber: 1, EpisodeName: 'Next', IsMissing: false }))) });
+    };
+    await page.route(matcher, handler);
+    try {
+      await loadHome(page, 'phone');
+      await scrollThrough(page);
+      await page.waitForSelector('.nf-card .nf-count ~ .nf-next-badge, .nf-card .nf-next-badge ~ .nf-count', { state: 'attached', timeout: 15000 });
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.nf-card .nf-next-badge')].map((b) => {
+        const a = b.closest('.nf-card-art').getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const c = b.parentNode.querySelector('.nf-count');
+        const q = c && c.getBoundingClientRect();
+        return { left: Math.round(r.left - a.left), top: Math.round(r.top - a.top), hit: !!(q && q.left < r.right) };
+      }).filter((b) => b.left > 9 || b.top > 9 || b.hit));
+      check(!bad.length, `the next-episode date is not at the top left, clear of the count: ${JSON.stringify(bad.slice(0, 3))}`);
+    } finally {
+      await page.unroute(matcher, handler).catch(() => {});
+    }
+  });
+
+  await runStep(page, tracker, 'phone-regression-plugin-tab', async () => {
+    await loadHome(page, 'phone');
+    // Custom Tabs only fills the drawer below 900px: stand in for its link.
+    const chips = await page.evaluate(async () => {
+      const a = document.createElement('a');
+      a.id = 'customTabDrawerButton_0';
+      a.href = '#/home?tab=2';
+      a.textContent = 'Recommendations';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      for (let i = 0; i < 50 && !document.querySelector('.nf-chip[data-key="customTabButton_0"]'); i++) {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const out = [...document.querySelectorAll('.nf-chip')].map((c) => c.textContent.trim());
+      a.remove();
+      return out;
+    });
+    check(chips.filter((c) => c === 'Recommendations').length === 1, `a Custom Tabs entry is missing from the phone chips: ${chips.join(', ')}`);
   });
 }
 
