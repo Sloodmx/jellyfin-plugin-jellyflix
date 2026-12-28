@@ -291,6 +291,17 @@ html.jellyflix .nf-cal-epname {
   white-space: nowrap;
 }
 
+html.jellyflix button.nf-cal-ev { width: 100%; margin: 0; text-align: left; }
+html.jellyflix button.nf-cal-ev:hover { background: rgba(255, 255, 255, 0.13); }
+html.jellyflix div.nf-cal-ev { cursor: default; }
+/* not on the server yet: an outline instead of a filled card */
+html.jellyflix .nf-cal-ev.is-outside {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: transparent;
+}
+html.jellyflix .nf-cal-ev.is-outside .nf-cal-ev-title { font-weight: 500; }
+html.jellyflix .nf-cal-more { margin: 0.6em 0 0; color: #a3a3a3; text-align: center; }
+
 /* ---- focus ---- */
 html.jellyflix .nf-cal-panel button:focus-visible,
 html.jellyflix .nf-cal-panel a.nf-cal-ev:focus-visible {
@@ -300,16 +311,16 @@ html.jellyflix .nf-cal-panel a.nf-cal-ev:focus-visible {
 }
 html.jellyflix.layout-tv .nf-cal-panel button:focus,
 html.jellyflix.layout-tv .nf-cal-panel .nf-cal-library:focus,
-html.jellyflix.layout-tv .nf-cal-panel a.nf-cal-ev:focus {
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-ev:focus {
   outline: 0;
   background: #fff !important;
   color: #141414 !important;
   box-shadow: 0 0 0 4px var(--amb-brand, #e50914);
 }
 html.jellyflix.layout-tv .nf-cal-panel button:focus .material-icons,
-html.jellyflix.layout-tv .nf-cal-panel a.nf-cal-ev:focus .nf-cal-ev-title,
-html.jellyflix.layout-tv .nf-cal-panel a.nf-cal-ev:focus .nf-cal-code,
-html.jellyflix.layout-tv .nf-cal-panel a.nf-cal-ev:focus .nf-cal-epname,
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-ev:focus .nf-cal-ev-title,
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-ev:focus .nf-cal-code,
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-ev:focus .nf-cal-epname,
 html.jellyflix.layout-tv .nf-cal-panel button:focus .nf-cal-retry-label {
   color: #141414 !important;
 }
