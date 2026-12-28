@@ -207,7 +207,7 @@ handled separately, not by rewriting history):
 >   seasonal and hand-picked rows, My List (= Jellyfin Favorites, synced with the
 >   native apps).
 > - Redesigned details page (title logo, quality chips, version/source selector,
->   episode list with spoiler blur), player skin with pause screen, chapters and
+>   episode list with spoiler blur), player skin with pause screen and
 >   a corrected quality menu, sign-in page with optional poster wall.
 > - Per-user French audio version (VFQ / VFF / original) applied server-side so
 >   every device follows it.

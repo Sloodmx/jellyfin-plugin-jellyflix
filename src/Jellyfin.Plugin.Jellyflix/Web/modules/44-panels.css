@@ -1,5 +1,5 @@
-/* Jellyflix module: panels - pages Jellyflix adds itself (40-me, 42-history,
-   43-chapters) and the thumbs. Sizes grow with the window. */
+/* Jellyflix module: panels - pages Jellyflix adds itself (40-me, 42-history)
+   and the thumbs. Sizes grow with the window. */
 html.jellyflix.nf-panel-open body { overflow: hidden; }
 html.jellyflix .nf-panel {
   --nf-p: clamp(14px, 0.95vw, 22px);
@@ -130,23 +130,6 @@ html.jellyflix .nf-hi-check.is-on { background: #fff; border-color: #fff; color:
 html.jellyflix .nf-hi-item.is-off .nf-hi-link { opacity: 0.4; }
 html.jellyflix .nf-hi-empty { color: #a3a3a3; }
 
-/* chapters: a drawer over the picture */
-html.jellyflix .nf-panel-chapters { left: auto; width: min(100vw, 28em); background: rgba(20, 20, 20, 0.96); }
-html.jellyflix .nf-panel-chapters .nf-panel-head { padding: 1.6em 1.4em 0.8em; }
-html.jellyflix .nf-panel-chapters .nf-panel-title { font-size: 1.5em; }
-html.jellyflix .nf-panel-chapters .nf-panel-close { top: 1.1em; right: 1.1em; }
-html.jellyflix .nf-panel-chapters .nf-panel-body { padding: 0 0.8em 1.4em; }
-html.jellyflix .nf-ch {
-  display: flex; align-items: center; gap: 1em; width: 100%; margin: 0; padding: 0.7em; border: 0; border-radius: 0.35em;
-  background: transparent; color: #d2d2d2; font: inherit; text-align: left; cursor: pointer;
-}
-html.jellyflix .nf-ch:hover { background: #333; }
-html.jellyflix .nf-ch.is-on { color: #fff; font-weight: 700; }
-html.jellyflix .nf-ch.is-on .nf-ch-time { color: var(--amb-brand); }
-html.jellyflix .nf-ch-pic { flex: none; width: 7em; height: 3.94em; border-radius: 0.2em; background: #2f2f2f center / cover no-repeat; }
-html.jellyflix .nf-ch-name { flex: 1 1 auto; min-width: 0; }
-html.jellyflix .nf-ch-time { flex: none; color: #a3a3a3; font-variant-numeric: tabular-nums; }
-
 /* Focus: white, like the rest of the TV screens. */
 html.jellyflix.layout-tv .nf-panel button:focus,
 html.jellyflix .nf-panel button:focus-visible { box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff; }
@@ -154,10 +137,8 @@ html.jellyflix.layout-tv .nf-panel .nf-choice:focus,
 html.jellyflix.layout-tv .nf-panel .nf-panel-close:focus,
 html.jellyflix.layout-tv .nf-panel .nf-load-retry:focus,
 html.jellyflix.layout-tv .nf-panel .nf-me-restore:focus,
-html.jellyflix.layout-tv .nf-panel .nf-pick-item:focus,
-html.jellyflix.layout-tv .nf-panel .nf-ch:focus { background: #fff !important; color: #141414 !important; }
-html.jellyflix.layout-tv .nf-panel .nf-choice:focus .nf-choice-sub,
-html.jellyflix.layout-tv .nf-panel .nf-ch:focus .nf-ch-time { color: #444; }
+html.jellyflix.layout-tv .nf-panel .nf-pick-item:focus { background: #fff !important; color: #141414 !important; }
+html.jellyflix.layout-tv .nf-panel .nf-choice:focus .nf-choice-sub { color: #444; }
 html.jellyflix.layout-tv .nf-panel .nf-hi-link:focus,
 html.jellyflix .nf-panel .nf-hi-link:focus-visible { background: #333; outline: 0; box-shadow: 0 0 0 3px #fff; }
 
@@ -173,9 +154,6 @@ html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarker {
 }
 html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarker:first-child { display: none !important; }
 html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .sliderMarkerContainer { top: 0; bottom: 0; pointer-events: none; }
-
-html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .buttons .nf-btn-chapters { margin-left: auto !important; }
-html.jellyflix.amb-player-skin #videoOsdPage .videoOsdBottom .buttons .nf-btn-chapters + .btnVideoOsdSettings { margin-left: 0 !important; }
 
 /* thumbs on the details page */
 html.jellyflix .itemDetailPage .mainDetailButtons .nf-thumb-up { order: 3 !important; }
@@ -220,18 +198,6 @@ html.jellyflix.layout-tv .nf-recent a:focus .material-icons { color: #141414; }
   }
   html.jellyflix .nf-panel-body {
     padding: 6px calc(16px + env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) calc(16px + env(safe-area-inset-left, 0px));
-  }
-  /* Chapter drawer has its own tighter padding: keep its safe-top too. */
-  html.jellyflix .nf-panel-chapters .nf-panel-head {
-    padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(64px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px));
-  }
-  html.jellyflix .nf-panel-chapters .nf-panel-close {
-    top: calc(env(safe-area-inset-top, 0px) + 14px);
-    right: calc(env(safe-area-inset-right, 0px) + 14px);
-  }
-  html.jellyflix .nf-panel-chapters .nf-panel-body {
-    padding-left: calc(env(safe-area-inset-left, 0px) + 10px);
-    padding-right: calc(env(safe-area-inset-right, 0px) + 10px);
   }
   html.jellyflix .nf-hi-pic { width: 6.4em; height: 3.6em; }
   html.jellyflix .nf-hi-sub { margin-left: 0.8em; }
