@@ -5,6 +5,11 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Changed
+- Seerr Recommendations (Jellyfin Enhanced tab or Custom Tabs): the lists and first posters load in the background once the home page is idle, so the tab opens at once instead of waiting for Seerr. Off on TV and with the browser's data saver.
+
+## [1.4.0.5] - 2026-12-28
+
+### Changed
 - Player: audio and subtitles moved from the control bar to the settings menu, with the current track next to each. The repeat mode is gone from that menu.
 - Player on phones: rewind, play and fast-forward are large buttons in the middle of the picture, and the next episode button has its name.
 - Quality menu: one entry per resolution (1080p, 720p, 480p) instead of several bitrates for the same one. Each picks the highest bitrate of that resolution.
