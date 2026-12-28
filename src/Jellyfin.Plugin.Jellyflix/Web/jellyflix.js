@@ -333,6 +333,15 @@
       && (('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0);
   }
 
+  /* A phone or tablet, not a narrow desktop window. */
+  function isTouch() {
+    return !isTv() && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  function isTouchPhone() {
+    return isTouch() && isPhone();
+  }
+
   /* The web client sets <html lang> from the user's display language once
      it has loaded; before that, read the same per-user setting it uses. */
   function lang() {
@@ -1206,6 +1215,8 @@
   var profileMenu = null;
   var profileMenuAnchor = null;
   var profileHoverTimer = null;
+  var profileMenuHovered = false; // opened by the pointer resting on the avatar
+  var menuBackdrop = null;
   var menuItems = []; // added by modules: { icon, label (string key), run }
 
   function clearProfileHoverTimer() {
@@ -1249,8 +1260,19 @@
     }
   }
 
+  /* Phone sheet: a real layer over the page takes the outside tap, so the
+     card under the finger never sees any part of it. */
+  function dropMenuBackdrop() {
+    if (menuBackdrop) {
+      menuBackdrop.remove();
+      menuBackdrop = null;
+    }
+  }
+
   function closeProfileMenu() {
     clearProfileHoverTimer();
+    profileMenuHovered = false;
+    dropMenuBackdrop();
     if (profileMenu && !profileMenu.hidden) {
       profileMenu.hidden = true;
       document.querySelectorAll('.nf-profile-btn, .nf-tab-profile, .nf-tv-me').forEach(function (b) {
@@ -1279,6 +1301,11 @@
     } else {
       m.style.top = '';
       m.style.right = '';
+      if (!menuBackdrop) {
+        menuBackdrop = el('div', 'nf-menu-backdrop');
+        menuBackdrop.setAttribute('aria-hidden', 'true');
+        document.body.insertBefore(menuBackdrop, m);
+      }
     }
     var first = m.querySelector('a, button');
     if (first && anchor.matches(':focus-visible')) {
@@ -1409,8 +1436,13 @@
     b.setAttribute('aria-label', t('accountMenu'));
     b.appendChild(avatarNode(viewsCache.user, 32));
     b.appendChild(icon('arrow_drop_down'));
-    b.addEventListener('click', function () {
-      if (profileMenu && !profileMenu.hidden) {
+    b.addEventListener('click', function (e) {
+      var open = profileMenu && !profileMenu.hidden;
+      if (open && profileMenuHovered && e.detail > 0) {
+        // The pointer already opened it on its way here: this click means
+        // "open", the next one closes. Keyboard clicks (detail 0) toggle.
+        profileMenuHovered = false;
+      } else if (open) {
         closeProfileMenu();
       } else {
         openProfileMenu(b);
@@ -1419,7 +1451,10 @@
     wrap.addEventListener('mouseenter', function () {
       if (finePointer && !isPhone()) {
         clearProfileHoverTimer();
-        openProfileMenu(b);
+        if (!profileMenu || profileMenu.hidden) {
+          openProfileMenu(b);
+          profileMenuHovered = true;
+        }
       }
     });
     wrap.addEventListener('mouseleave', function (e) {
@@ -1444,6 +1479,45 @@
   }
 
   var tvTabs = [];
+  /* Home and the library pages share one tab strip, rebuilt by each page. Only
+     home's holds plugin tabs; a library's own tabs (Genres, Collections...)
+     are not navigation entries. A strip first seen on another page stays
+     foreign, even while home is taking over. */
+  var homeStrip = null;
+  var foreignStrip = null;
+  function nativeHomeStrip() {
+    var strip = document.querySelector('.emby-tabs-slider');
+    if (strip && strip !== homeStrip && strip !== foreignStrip) {
+      if (route() === '/home' || route() === '/') {
+        homeStrip = strip;
+      } else {
+        foreignStrip = strip;
+      }
+    }
+    return strip && strip === homeStrip ? strip : null;
+  }
+
+  /* A plugin tab picked away from home: go home, then press its button once
+     the plugin has added it back. Home breaks on ?tab= for a tab that does
+     not exist yet. */
+  var homeTabTimer = null;
+  function openHomeTab(selector) {
+    clearInterval(homeTabTimer);
+    var tries = 0;
+    location.hash = '#/home';
+    homeTabTimer = setInterval(function () {
+      var strip = route() === '/home' ? nativeHomeStrip() : null;
+      var btn = strip && strip.querySelector(selector);
+      if (btn || ++tries > 40 || (tries > 5 && route() !== '/home')) {
+        clearInterval(homeTabTimer);
+        homeTabTimer = null;
+      }
+      if (btn) {
+        btn.click();
+      }
+    }, 150);
+  }
+
   function customTabs() {
     var found = [];
     var seen = {};
@@ -1464,7 +1538,11 @@
       found.push(entry);
     }
 
-    Array.prototype.forEach.call(document.querySelectorAll('[id^="customTabButton_"]'), function (a) {
+    // Below 900px the web client swaps its header links for a drawer, so
+    // Custom Tabs only adds its links there. Same tab: same key.
+    var touch = isTouch();
+    var customSel = '[id^="customTabButton_"]' + (touch ? ', [id^="customTabDrawerButton_"]' : '');
+    Array.prototype.forEach.call(document.querySelectorAll(customSel), function (a) {
       var href = a.getAttribute('href');
       if (!href && a.querySelector) {
         var inner = a.querySelector('a[href]');
@@ -1472,19 +1550,14 @@
           href = inner.getAttribute('href');
         }
       }
-      var c = { href: href || '', label: cleanLabel(a), key: a.id };
+      var c = { href: href || '', label: cleanLabel(a), key: a.id.replace('DrawerButton_', 'Button_'), plugin: true };
       if (!c.href) {
         // Custom Tabs also renders plain buttons without href: click the
         // native control instead of inventing a #/home link.
         c.click = function () {
           var n = document.getElementById(c.key);
           if (!n) {
-            var m = /^customTabButton_(\d+)$/.exec(c.key);
-            if (m) {
-              n = document.querySelector('[data-index="' + m[1] + '"]');
-            }
-          }
-          if (!n) {
+            openHomeTab('[id="' + c.key + '"]');
             return;
           }
           var h = n.getAttribute && n.getAttribute('href');
@@ -1501,8 +1574,9 @@
     // Native Home tabs added by other plugins (for example Jellyfin Enhanced's
     // Recommendations tab). Their buttons live in Jellyfin's own tab strip,
     // which Jellyflix hides on desktop but still exposes in the DOM.
+    var strip = nativeHomeStrip();
     Array.prototype.forEach.call(
-      document.querySelectorAll('.emby-tabs-slider .emby-tab-button[data-index], .emby-tabs-slider .emby-tab-button[id]'),
+      strip ? strip.querySelectorAll('.emby-tab-button[data-index], .emby-tab-button[id]') : [],
       function (btn) {
         var idx = parseInt(btn.getAttribute('data-index') || '', 10);
         var id = btn.id || '';
@@ -1514,11 +1588,23 @@
           return;
         }
         var click = function () {
+          // The TV bar keeps this entry on pages where the button is gone.
+          if (!btn.isConnected) {
+            openHomeTab(id ? '[id="' + id + '"]' : '[data-index="' + idx + '"]');
+            return;
+          }
+          if (isTouchPhone()) {
+            // Through the address: the back button and gesture leave the tab.
+            var own = /^je-native-tab-btn-(.+)$/.exec(id);
+            location.hash = '#/home?tab=' + btn.getAttribute('data-index') + (own ? '&jeTab=' + encodeURIComponent(own[1]) : '');
+            return;
+          }
           try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + idx; }
         };
         addEntry({
           key: id || ('nativeTab_' + idx),
           label: label,
+          plugin: true,
           click: click
         });
       }
@@ -1533,9 +1619,17 @@
         if (n.hidden || (n.style && n.style.display === 'none')) {
           return;
         }
+        // Touch: Jellyfin Enhanced puts its page links in the closed drawer,
+        // where everything is invisible. The class names the page's route; the
+        // settings link next to them has none.
+        var inDrawer = touch && !!n.closest('.MuiDrawer-root');
+        var page = inDrawer && /(?:^|\s)je-nav-([\w-]+)-item(?:\s|$)/.exec(n.className);
+        if (inDrawer && !page) {
+          return;
+        }
         try {
           var cs = window.getComputedStyle(n);
-          if (cs.display === 'none' || cs.visibility === 'hidden') {
+          if (cs.display === 'none' || (cs.visibility === 'hidden' && !inDrawer)) {
             return;
           }
         } catch (e) { /* ignore */ }
@@ -1544,11 +1638,17 @@
           return;
         }
         var id = n.id || n.getAttribute('data-itemid') || n.getAttribute('href') || label;
-        var key = /^customTabButton_/.test(id) ? id : ('pluginTab_' + id);
+        var key = /^customTabButton_/.test(id) ? id : ('pluginTab_' + (page ? '/' + page[1] : id));
         addEntry({
           key: key,
           label: label,
+          plugin: true,
           click: function () {
+            if (page) {
+              // A click that bubbles would open the drawer.
+              n.dispatchEvent(new MouseEvent('click', { cancelable: true }));
+              return;
+            }
             try { n.click(); } catch (e) { /* ignore */ }
           }
         });
@@ -1557,7 +1657,7 @@
 
     // The TV header only holds these buttons while home is open.
     if (isTv()) {
-      if (found.length) {
+      if (found.length && (strip || !tvTabs.length)) {
         tvTabs = found;
       }
       return tvTabs;
@@ -1658,8 +1758,7 @@
 
   function chromeOn() {
     return !!(api() && viewsCache && !isTv() && !noChromeRoutes.test(route())
-      && !document.querySelector('.MuiDrawer-docked')
-      && !document.querySelector('.videoPlayerContainer:not(.hide)'));
+      && !document.querySelector('.MuiDrawer-docked'));
   }
 
   function buildHeader() {
@@ -1750,15 +1849,37 @@
       brand.insertAdjacentElement('afterend', nav);
     }
     buildProfileButton(tb);
-    buildChips(tb.parentNode, navKey);
+    buildChips(tb, navKey);
+  }
+
+  /* Phone: plugin tabs come right after the first movie and TV libraries, or a
+     long list of libraries would leave them far off the screen's edge. */
+  function pluginTabsFirst(entries) {
+    var plugins = entries.filter(function (e) { return e.plugin; });
+    var head = ['movies', 'tvshows'].map(function (ct) {
+      return entries.filter(function (e) { return e.ct === ct; })[0];
+    }).filter(Boolean);
+    if (!plugins.length) {
+      return entries;
+    }
+    return head.concat(plugins, entries.filter(function (e) {
+      return !e.plugin && head.indexOf(e) < 0;
+    }));
   }
 
   /* Phone: library chips under the bar. Every library stays reachable,
      deduplicated by library id (not collection type), including music,
      live TV, photos/books and a second movie or TV library. */
-  function buildChips(bar, key) {
+  function buildChips(tb, key) {
+    var bar = tb.parentNode;
+    var phone = isTouchPhone();
+    key += phone ? '|phone' : '';
     var chips = bar.querySelector(':scope > .nf-chips');
     if (chips && chips.getAttribute('data-key') === key) {
+      // Always right under the top bar, whatever the page adds to it later.
+      if (tb.nextElementSibling !== chips) {
+        tb.insertAdjacentElement('afterend', chips);
+      }
       return;
     }
     if (chips) {
@@ -1768,6 +1889,9 @@
     chips.setAttribute('data-key', key);
     chips.setAttribute('aria-label', jt('Libraries', 'libraries'));
     var entries = navEntries();
+    if (phone) {
+      entries = pluginTabsFirst(entries);
+    }
     var typeCount = {};
     entries.forEach(function (e) {
       if (e.ct) {
@@ -1806,7 +1930,7 @@
       a.setAttribute('data-key', e.key);
       chips.appendChild(a);
     });
-    bar.appendChild(chips);
+    tb.insertAdjacentElement('afterend', chips);
   }
 
   /* Phone: bottom tab bar (Home, Search, My List, profile). */
@@ -1880,6 +2004,8 @@
         : 'home';
     } else if (/^\/search/.test(r)) {
       key = 'search';
+    } else if (isTouch() && /^\/[\w-]+$/.test(r) && document.querySelector('.nf-chip[data-key="pluginTab_' + r + '"]')) {
+      key = 'pluginTab_' + r;
     }
     if (isMyListRoute()) {
       key = 'favorites';
@@ -1897,6 +2023,23 @@
         a.removeAttribute('aria-current');
       }
     });
+    revealActiveChip(key);
+  }
+
+  /* Bring the current library's chip into view once per page: after that the
+     row stays where the user swipes it. */
+  function revealActiveChip(key) {
+    var chips = document.querySelector('.nf-chips');
+    if (!chips || !chips.clientWidth || chips.getAttribute('data-shown') === key) {
+      return;
+    }
+    chips.setAttribute('data-shown', key || '');
+    var chip = chips.querySelector('.nf-chip.is-active');
+    if (chip) {
+      var c = chip.getBoundingClientRect();
+      var r = chips.getBoundingClientRect();
+      chips.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+    }
   }
 
   function onScrollChrome() {
@@ -2515,7 +2658,6 @@
     hero.node = node;
     hero.slides = [];
     hero.current = 0;
-    hero.userPaused = false;
     hero.muted = true;
     hero.mute = null;
     hero.pauseBtn = null;
@@ -3009,7 +3151,8 @@
       }
       items = items || [];
       if (items.length < 5) {
-        row.remove();
+        // Stays hidden: removing it would only make the next pass add it again.
+        row.classList.add('is-empty');
         return;
       }
       row.appendChild(el('h2', 'amb-top10-title', brandName() ? t('top10', brandName()) : t('top10Plain')));
@@ -3037,11 +3180,18 @@
         return it.Id;
       });
       refreshHeroBadges();
+      row.classList.remove('is-empty');
       row.hidden = false;
     }).catch(function () {
-      if (row.isConnected) {
-        row.remove();
-      }
+      // Keep the hidden row and ask again later, less and less often.
+      var tries = (row._ambTries || 0) + 1;
+      row._ambTries = tries;
+      row.classList.add('is-empty');
+      setTimeout(function () {
+        if (row.isConnected && userKey() === uk) {
+          loadTop10(row);
+        }
+      }, Math.min(300000, 5000 * Math.pow(2, tries - 1)));
     });
   }
 
@@ -3110,6 +3260,20 @@
       leftTimer = setTimeout(flushLeft, 120);
     }
   }
+
+  /* Watched state changed from a hover card or an episode list. */
+  document.addEventListener('jellyflix:played', function (e) {
+    var d = e.detail || {};
+    document.querySelectorAll('.card[data-id="' + d.id + '"]').forEach(function (card) {
+      var dot = card.querySelector('.amb-unwatched-dot');
+      if (d.played && dot) {
+        dot.remove();
+      } else if (!d.played && !dot && cfg.UnwatchedDots && card.matches('.nf-card[data-type="Movie"], .nf-card[data-type="Episode"]')
+        && !card.querySelector('.nf-progress')) {
+        card.querySelector('.cardScalable').appendChild(el('span', 'amb-unwatched-dot'));
+      }
+    });
+  });
 
   function flushLeft() {
     leftTimer = null;
@@ -3372,10 +3536,17 @@
      ======================================================================= */
 
   var loginBg = null;
+  var loginTiles = null;
+  var loginTilesObserver = null;
 
   function ensureLogin() {
     var page = document.querySelector('#loginPage:not(.hide)');
     if (!page) {
+      if (loginTilesObserver) {
+        loginTilesObserver.disconnect();
+        loginTilesObserver = null;
+        loginTiles = null;
+      }
       if (loginBg) {
         loginBg.remove();
         loginBg = null;
@@ -3397,7 +3568,20 @@
     }
     document.body.classList.toggle('amb-no-profiles', !cfg.ShowProfilePicker);
     if (card) {
-      card.classList.toggle('amb-login-profiles', !!(visual && !visual.classList.contains('hide')));
+      var showTiles = function () {
+        card.classList.toggle('amb-login-profiles', !!(visual && !visual.classList.contains('hide')));
+      };
+      showTiles();
+      // Picking a tile or going back only flips a class on the form, which the
+      // page observer does not report.
+      if (visual && loginTiles !== visual) {
+        loginTiles = visual;
+        if (loginTilesObserver) {
+          loginTilesObserver.disconnect();
+        }
+        loginTilesObserver = new MutationObserver(showTiles);
+        loginTilesObserver.observe(visual, { attributes: true, attributeFilter: ['class'] });
+      }
     }
     var ownLang = hasOwnStrings(lang());
     var vTitle = visual && visual.querySelector('h1');
@@ -3421,7 +3605,8 @@
         for (var k = 0; k < label.length; k++) {
           h = (h * 31 + label.charCodeAt(k)) >>> 0;
         }
-        box.style.backgroundColor = palette[h % palette.length];
+        // The card theme paints this box with !important.
+        box.style.setProperty('background-color', palette[h % palette.length], 'important');
         box.style.position = 'absolute';
         box.style.inset = '0';
         iconNode.remove();
@@ -3485,6 +3670,7 @@
             }
           } else {
             name.textContent = text;
+            name.title = text;
           }
         }
         fetch(base + 'System/Info/Public').then(function (r) {
@@ -3626,9 +3812,17 @@
 
   function buildPosterWall(host, ids) {
     var wall = el('div', 'amb-login-wall');
-    var cells = Math.max(48, ids.length);
-    for (var i = 0; i < cells; i++) {
-      var id = ids[(i * 7) % ids.length];
+    // Same geometry as .amb-login-wall: 124% of the screen, columns of at
+    // least 150px, 6px gaps, 2:3 posters. Sized for the whole screen, so
+    // enlarging the window later leaves no hole.
+    var w = Math.max(window.innerWidth, window.screen.width || 0) * 1.24;
+    var h = Math.max(window.innerHeight, window.screen.height || 0) * 1.24;
+    var cols = Math.max(1, Math.floor((w + 6) / 156));
+    var rows = Math.ceil(h / (((w + 6) / cols - 6) * 1.5 + 6)) + 1;
+    // Each row starts further in the list: repeats never line up.
+    var shift = Math.max(1, Math.round(ids.length * 0.38));
+    for (var i = 0; i < cols * rows; i++) {
+      var id = ids[(i % cols + Math.floor(i / cols) * shift) % ids.length];
       var s = el('span');
       s.style.backgroundImage = 'url("' + base + 'Items/' + encodeURIComponent(id) + '/Images/Primary?maxWidth=300&quality=80")';
       wall.appendChild(s);
@@ -3835,6 +4029,7 @@
     hero.node = null;
     hero.slides = [];
     hero.current = 0;
+    hero.userPaused = false;
     hero.top10Ids = null;
     document.querySelectorAll('.amb-hero, .amb-top10').forEach(function (n) {
       n.remove();
@@ -3848,6 +4043,7 @@
     });
     if (profileMenu) {
       clearProfileHoverTimer();
+      dropMenuBackdrop();
       profileMenu.remove();
       profileMenu = null;
       profileMenuAnchor = null;

@@ -16,25 +16,25 @@
       nfbNoMatch: 'Your search for "{0}" did not have any matches.', nfbSuggest: 'Suggestions:',
       nfbTip1: 'Try different keywords', nfbTip2: 'Looking for a movie or TV show?', nfbTip3: 'Try using a movie, TV show title, an actor or director',
       nfbTip4: 'Try a genre, like comedy, romance, sports, or drama', nfbExplore: 'Explore titles related to:', nfbPopular: 'Popular searches', nfbRecent: 'Recent searches', nfbClear: 'Clear', nfbGenres: 'Genres',
-      nfbListEmpty: 'You haven\u2019t added any titles to your list yet.', nfbListHint: 'Use the + button on any title to save it here. Your list is stored as Jellyfin favorites.', nfbMyListHint: 'My List is your Jellyfin favorites (\u2605), synced across your devices.', nfbBorn: 'Born {0}', nfbTitles: '{0} titles'
+      nfbListEmpty: 'You haven\u2019t added any titles to your list yet.', nfbListHint: 'Use the + button on any title to save it here. Your list is stored as Jellyfin favorites.', nfbMyListHint: 'My List is your Jellyfin favorites (\u2605), synced across your devices.', nfbBorn: 'Born {0}', nfbTitles: '{0} titles', nfbTitles1: '1 title', nfbNone: 'No titles here.'
     },
     fr: {
       nfbNoMatch: 'Votre recherche de \u00ab\u00a0{0}\u00a0\u00bb n\u2019a donn\u00e9 aucun r\u00e9sultat.', nfbSuggest: 'Suggestions\u00a0:',
       nfbTip1: 'Essayez des mots-cl\u00e9s diff\u00e9rents', nfbTip2: 'Vous cherchez un film ou une s\u00e9rie\u00a0?', nfbTip3: 'Essayez avec le titre d\u2019un film ou d\u2019une s\u00e9rie, le nom d\u2019un acteur ou d\u2019un r\u00e9alisateur',
       nfbTip4: 'Essayez un genre, comme com\u00e9die, romance, sport ou drame', nfbExplore: 'Explorez les titres li\u00e9s \u00e0\u00a0:', nfbPopular: 'Recherches populaires', nfbRecent: 'Recherches r\u00e9centes', nfbClear: 'Effacer', nfbGenres: 'Genres',
-      nfbListEmpty: 'Vous n\u2019avez encore ajout\u00e9 aucun titre \u00e0 votre liste.', nfbListHint: 'Utilisez le bouton + d\u2019un titre pour le retrouver ici. Votre liste correspond \u00e0 vos favoris Jellyfin.', nfbMyListHint: 'Ma liste correspond \u00e0 vos favoris Jellyfin (\u2605), synchronis\u00e9s sur tous vos appareils.', nfbBorn: 'N\u00e9(e) le {0}', nfbTitles: '{0} titres'
+      nfbListEmpty: 'Vous n\u2019avez encore ajout\u00e9 aucun titre \u00e0 votre liste.', nfbListHint: 'Utilisez le bouton + d\u2019un titre pour le retrouver ici. Votre liste correspond \u00e0 vos favoris Jellyfin.', nfbMyListHint: 'Ma liste correspond \u00e0 vos favoris Jellyfin (\u2605), synchronis\u00e9s sur tous vos appareils.', nfbBorn: 'N\u00e9(e) le {0}', nfbTitles: '{0} titres', nfbTitles1: '1 titre', nfbNone: 'Aucun titre ici.'
     },
     de: {
       nfbNoMatch: 'Ihre Suche nach \u201e{0}\u201c ergab keine Treffer.', nfbSuggest: 'Vorschl\u00e4ge:',
       nfbTip1: 'Andere Suchbegriffe verwenden', nfbTip2: 'Suchen Sie einen Film oder eine Serie?', nfbTip3: 'Titel, Schauspieler oder Regisseur eingeben',
       nfbTip4: 'Ein Genre wie Kom\u00f6die, Romantik, Sport oder Drama ausprobieren', nfbExplore: 'Titel entdecken zu:', nfbPopular: 'Beliebte Suchanfragen', nfbRecent: 'Letzte Suchen', nfbClear: 'L\u00f6schen', nfbGenres: 'Genres',
-      nfbListEmpty: 'Sie haben Ihrer Liste noch keine Titel hinzugef\u00fcgt.', nfbListHint: 'Mit der Schaltfl\u00e4che + speichern Sie Titel hier. Ihre Liste sind Ihre Jellyfin-Favoriten.', nfbMyListHint: 'Meine Liste sind Ihre Jellyfin-Favoriten (\u2605), auf allen Ger\u00e4ten synchron.', nfbBorn: 'Geboren am {0}', nfbTitles: '{0} Titel'
+      nfbListEmpty: 'Sie haben Ihrer Liste noch keine Titel hinzugef\u00fcgt.', nfbListHint: 'Mit der Schaltfl\u00e4che + speichern Sie Titel hier. Ihre Liste sind Ihre Jellyfin-Favoriten.', nfbMyListHint: 'Meine Liste sind Ihre Jellyfin-Favoriten (\u2605), auf allen Ger\u00e4ten synchron.', nfbBorn: 'Geboren am {0}', nfbTitles: '{0} Titel', nfbTitles1: '1 Titel', nfbNone: 'Keine Titel vorhanden.'
     },
     es: {
       nfbNoMatch: 'Tu b\u00fasqueda de "{0}" no ha dado ning\u00fan resultado.', nfbSuggest: 'Sugerencias:',
       nfbTip1: 'Prueba con otras palabras clave', nfbTip2: '\u00bfBuscas una pel\u00edcula o una serie?', nfbTip3: 'Prueba con el t\u00edtulo, un actor o un director',
       nfbTip4: 'Prueba con un g\u00e9nero, como comedia, romance, deportes o drama', nfbExplore: 'Explora t\u00edtulos relacionados con:', nfbPopular: 'B\u00fasquedas populares', nfbRecent: 'B\u00fasquedas recientes', nfbClear: 'Borrar', nfbGenres: 'G\u00e9neros',
-      nfbListEmpty: 'Todav\u00eda no has a\u00f1adido ning\u00fan t\u00edtulo a tu lista.', nfbListHint: 'Usa el bot\u00f3n + de cualquier t\u00edtulo para guardarlo aqu\u00ed. Tu lista corresponde a tus favoritos de Jellyfin.', nfbMyListHint: 'Mi lista son tus favoritos de Jellyfin (\u2605), sincronizados en todos tus dispositivos.', nfbBorn: 'Naci\u00f3 el {0}', nfbTitles: '{0} t\u00edtulos'
+      nfbListEmpty: 'Todav\u00eda no has a\u00f1adido ning\u00fan t\u00edtulo a tu lista.', nfbListHint: 'Usa el bot\u00f3n + de cualquier t\u00edtulo para guardarlo aqu\u00ed. Tu lista corresponde a tus favoritos de Jellyfin.', nfbMyListHint: 'Mi lista son tus favoritos de Jellyfin (\u2605), sincronizados en todos tus dispositivos.', nfbBorn: 'Naci\u00f3 el {0}', nfbTitles: '{0} t\u00edtulos', nfbTitles1: '1 t\u00edtulo', nfbNone: 'No hay t\u00edtulos aqu\u00ed.'
     }
   });
 
@@ -81,6 +81,10 @@
     }
   }
 
+  function titleCount(n) {
+    return n === 1 ? A.t('nfbTitles1') : A.t('nfbTitles', n);
+  }
+
   function buildHead(item) {
     var head = A.el('div', 'amb-nfb-head');
     var kind = DETAIL_TYPES[item.Type];
@@ -114,7 +118,7 @@
     }
     var n = (item.MovieCount || 0) + (item.SeriesCount || 0);
     if (kind !== 'person' && n) {
-      sub.push(A.t('nfbTitles', n));
+      sub.push(titleCount(n));
     }
     if (sub.length) {
       txt.appendChild(A.el('div', 'amb-nfb-sub', sub.join('  \u00b7  ')));
@@ -464,11 +468,66 @@
     }).catch(function () { /* no genres */ });
   }
 
+  /* Seerr row (Jellyfin Enhanced). It can be added to the old results just
+     before Jellyfin replaces them (its search waits longer), and is then
+     dropped with them: the row shows for a moment and never comes back.
+     Rescue a row that left with its container. A row Jellyfin Enhanced
+     removes itself leaves alone, so it stays removed. */
+  function seerrRowIn(node) {
+    return node.nodeType === 1 && !node.classList.contains('jellyseerr-section')
+      ? node.querySelector('.jellyseerr-section') : null;
+  }
+
+  function placeSeerrRow(page) {
+    var row = page.querySelector('.jellyseerr-section[data-amb-kept]');
+    var results = row && page.querySelector('.searchResults');
+    if (!results) {
+      return;
+    }
+    // After the last Movies / Shows section, where Jellyfin Enhanced puts it.
+    var after = null;
+    Array.prototype.forEach.call(results.querySelectorAll('.verticalSection:not(.jellyseerr-section)'), function (sec) {
+      var card = sec.querySelector('[data-type]');
+      if (card && /^(movie|series)$/i.test(card.getAttribute('data-type'))) {
+        after = sec;
+      }
+    });
+    if (after) {
+      if (row.previousElementSibling !== after) {
+        after.parentNode.insertBefore(row, after.nextSibling);
+      }
+    } else if (row.parentNode !== results) {
+      results.appendChild(row);
+    }
+  }
+
+  function watchSeerrRow(page) {
+    if (page._ambSeerrWatch || !('MutationObserver' in window)) {
+      return;
+    }
+    page._ambSeerrWatch = new MutationObserver(function (records) {
+      var lost = null;
+      records.forEach(function (rec) {
+        Array.prototype.forEach.call(rec.removedNodes, function (n) {
+          lost = (!n.isConnected && seerrRowIn(n)) || lost;
+        });
+      });
+      var input = page.querySelector('.searchfields-txtSearch');
+      if (lost && page.isConnected && input && input.value.trim() && !page.querySelector('.jellyseerr-section')) {
+        lost.setAttribute('data-amb-kept', '');
+        page.appendChild(lost);
+      }
+      placeSeerrRow(page);
+    });
+    page._ambSeerrWatch.observe(page, { childList: true, subtree: true });
+  }
+
   function runSearch() {
     var page = searchPage();
     if (!page) {
       return;
     }
+    watchSeerrRow(page);
     page.classList.add('amb-nfb-search');
     /* The header search box already holds the query on desktop: hide the
        duplicate field, like Netflix. */
@@ -579,8 +638,9 @@
 
   function cleanupMyList() {
     document.querySelectorAll('.amb-mylist-page').forEach(function (p) {
-      p.classList.remove('amb-mylist-page');
+      p.classList.remove('amb-mylist-page', 'amb-ml-single', 'amb-ml-none', 'amb-nfb-none');
     });
+    document.querySelectorAll('.amb-nfb-listempty').forEach(function (n) { n.remove(); });
     document.querySelectorAll('.amb-mylist-head').forEach(function (h) { h.remove(); });
     document.querySelectorAll('.itemsContainer[data-amb-group]').forEach(function (b) {
       b.removeAttribute('data-amb-group');
@@ -612,7 +672,19 @@
       fetchMyListTotal();
     }
     var cnt = head.querySelector('.amb-mylist-count');
-    var label = mlTotal != null ? A.t('nfbTitles', mlTotal) : '';
+    /* One total only. The native "1-n of n" says nothing more on a single
+       page and does not follow a removal. With a filter on, the favorites
+       total is wrong: count the page, or leave it to the native paging. */
+    var paging = page.querySelector('.paging .listPaging');
+    var single = !!paging && !paging.querySelector('.btnNextPage');
+    var filtered = !!bar.querySelector('.btnFilter .filterButtonBubble:not(.hide)');
+    var shown = page.querySelectorAll('.itemsContainer .card[data-id], .itemsContainer .listItem[data-id]').length;
+    var total = filtered ? (single ? shown : null) : mlTotal;
+    page.classList.toggle('amb-ml-single', single);
+    var none = single && !filtered && mlTotal === 0 && !shown;
+    page.classList.toggle('amb-ml-none', none);
+    emptyList(page, none ? 'nfbListEmpty' : zeroPaging(page) ? 'nfbNone' : '', none ? 'nfbListHint' : '');
+    var label = total != null ? titleCount(total) : '';
     if (cnt.textContent !== label) {
       cnt.textContent = label;
     }
@@ -651,6 +723,54 @@
           mlPending = false;
         }
       });
+    }
+  }
+
+  /* A finished request that found nothing: the native "0-0 of 0" is only
+     written with the answer, and the spinner covers a new request. */
+  function zeroPaging(scope) {
+    var paging = scope.querySelector('.paging .listPaging');
+    if (!paging || paging.querySelector('button') || !/^\D*0\D+0\D+0\D*$/.test(paging.textContent)) {
+      return false;
+    }
+    return !scope.querySelector('.itemsContainer .card, .itemsContainer .listItem') &&
+      !document.querySelector('.docspinner.mdlSpinnerActive');
+  }
+
+  function emptyList(scope, title, hint) {
+    var box = scope.querySelector('.amb-nfb-listempty');
+    if (box && box.getAttribute('data-key') !== title) {
+      box.remove();
+      box = null;
+    }
+    scope.classList.toggle('amb-nfb-none', !!title);
+    var host = scope.querySelector('.itemsContainer');
+    if (!title || box || !host) {
+      return;
+    }
+    box = A.el('div', 'amb-nfb-listempty');
+    box.setAttribute('role', 'status');
+    box.setAttribute('data-key', title);
+    box.appendChild(A.el('p', 'amb-nfb-listempty-title', A.t(title)));
+    if (hint) {
+      box.appendChild(A.el('p', 'amb-nfb-listempty-hint', A.t(hint)));
+    }
+    host.parentNode.insertBefore(box, host);
+  }
+
+  /* Legacy library pages (#/list, TV tabs) leave an empty library blank; the
+     newer grids have their own message and no .paging. */
+  var emptyTimer = null;
+  function runEmptyLibrary() {
+    var page = document.querySelector('.libraryPage:not(.hide)');
+    var scope = page && (page.querySelector('.pageTabContent.is-active') || page);
+    if (!scope || !scope.querySelector('.paging .listPaging')) {
+      return;
+    }
+    emptyList(scope, zeroPaging(scope) ? 'nfbNone' : '');
+    clearTimeout(emptyTimer);
+    if (document.querySelector('.docspinner.mdlSpinnerActive')) {
+      emptyTimer = setTimeout(A.schedule, 250);
     }
   }
 
@@ -706,6 +826,7 @@
   }
 
   var lastSearchQ = null;
+  var oldLinkTimer = null;
   var searchTimers = [];
   function clearSearchTimers() {
     searchTimers.forEach(function (t) { clearTimeout(t); });
@@ -749,6 +870,8 @@
       setRouteClasses(route);
       lastSearchQ = null;
       clearSearchTimers();
+      clearTimeout(oldLinkTimer);
+      clearTimeout(emptyTimer);
       if (!A.isMyListRoute()) {
         mlTotal = null;
         mlTotalStatus = 'idle';
@@ -774,10 +897,19 @@
       } else if (route === '/search') {
         runSearch();
       } else if (route === '/home' && A.hashParams().get('tab') === '1') {
-        // Old links to the home favorites tab open the My List page.
-        window.location.replace(A.myListHref());
+        // Old links to the home favorites tab open the My List page. On a cold
+        // start the server id is not known yet and the list needs it.
+        var c = A.api();
+        if (c && c.serverId && c.serverId()) {
+          window.location.replace(A.myListHref());
+        } else {
+          clearTimeout(oldLinkTimer);
+          oldLinkTimer = setTimeout(A.schedule, 150);
+        }
       } else if (A.isMyListRoute()) {
         runMyListPage();
+      } else if (root.classList.contains('amb-r-library')) {
+        runEmptyLibrary();
       }
       if (typeof A.applyNextBadges === 'function') {
         A.applyNextBadges(activePage() || document);

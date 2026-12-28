@@ -11,6 +11,10 @@ html.jellyflix .nf-cal {
   min-width: 0;
 }
 
+/* The bar sticks below the padding of the box that scrolls: no padding, or
+   cards show in the gap above it. */
+html.jellyflix .nf-cal-panel .nf-panel-body { padding-top: 0; }
+
 /* ---- toolbar ---- */
 html.jellyflix .nf-cal-toolbar {
   position: sticky;
@@ -20,8 +24,8 @@ html.jellyflix .nf-cal-toolbar {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.55em 0.65em;
-  padding: 0.45em 0 0.8em;
-  background: rgba(20, 20, 20, 0.96);
+  padding: 0.85em 0 0.8em;
+  background: #141414;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 html.jellyflix .nf-cal-nav {
@@ -72,11 +76,18 @@ html.jellyflix .nf-cal-retry:hover {
   color: var(--amb-on-brand, #fff);
   filter: brightness(1.12);
 }
+html.jellyflix .nf-cal-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55em 0.65em;
+  min-width: 0;
+  margin-left: auto;
+}
 html.jellyflix .nf-cal-filters {
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  margin-left: auto;
 }
 html.jellyflix .nf-cal-chip {
   min-height: 2.5em;
@@ -147,8 +158,8 @@ html.jellyflix .nf-cal-day {
   background: rgba(255, 255, 255, 0.035);
 }
 html.jellyflix .nf-cal-day.is-today {
-  border-color: rgba(var(--amb-brand-rgb, 229 9 20), 0.8);
-  background: linear-gradient(180deg, rgba(var(--amb-brand-rgb, 229 9 20), 0.16), rgba(255, 255, 255, 0.035) 70%);
+  border-color: rgba(var(--amb-brand-rgb, 229 9 20) / 0.8);
+  background: linear-gradient(180deg, rgba(var(--amb-brand-rgb, 229 9 20) / 0.16), rgba(255, 255, 255, 0.035) 70%);
 }
 html.jellyflix .nf-cal-day-head {
   display: flex;
@@ -208,11 +219,12 @@ html.jellyflix .nf-cal-ev {
   font: inherit;
   text-decoration: none;
   cursor: pointer;
+  scroll-margin: 5.5em 0 1em;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
 html.jellyflix a.nf-cal-ev:hover {
   background: rgba(255, 255, 255, 0.13);
-  border-color: rgba(var(--amb-brand-rgb, 229 9 20), 0.55);
+  border-color: rgba(var(--amb-brand-rgb, 229 9 20) / 0.55);
 }
 html.jellyflix .nf-cal-poster {
   position: relative;
@@ -284,9 +296,10 @@ html.jellyflix .nf-cal-panel button:focus-visible,
 html.jellyflix .nf-cal-panel a.nf-cal-ev:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(var(--amb-brand-rgb, 229 9 20), 0.75);
+  box-shadow: 0 0 0 4px rgba(var(--amb-brand-rgb, 229 9 20) / 0.75);
 }
 html.jellyflix.layout-tv .nf-cal-panel button:focus,
+html.jellyflix.layout-tv .nf-cal-panel .nf-cal-library:focus,
 html.jellyflix.layout-tv .nf-cal-panel a.nf-cal-ev:focus {
   outline: 0;
   background: #fff !important;
@@ -315,21 +328,39 @@ html.jellyflix.layout-tv .nf-cal-panel .nf-cal-btn.nf-cal-retry:focus {
 }
 @media (max-width: 900px) {
   html.jellyflix .nf-cal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  html.jellyflix .nf-cal-filters { margin-left: 0; }
+  html.jellyflix .nf-cal-pick { margin-left: 0; }
+  html.jellyflix .nf-cal-ev { scroll-margin-top: 8em; } /* the bar takes two lines */
   html.jellyflix .nf-cal-library { max-width: 100%; }
 }
 @media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .nf-cal { font-size: 15px; }
   html.jellyflix .nf-cal-toolbar {
-    gap: 0.45em 0.45em;
-    padding: 0.35em 0 0.65em;
+    gap: 0.45em;
+    padding: 6px 0 8px;
   }
   html.jellyflix .nf-cal-range {
     min-width: 0;
     flex: 1 1 auto;
     font-size: 0.95em;
+    line-height: 1.2;
+    white-space: normal;
   }
-  html.jellyflix .nf-cal-nav { flex: 1 1 100%; }
+  html.jellyflix .nf-cal-nav { flex: 1 1 0; }
+  /* The negative margins let the line scroll up to the edges and leave room
+     for the focus ring. */
+  html.jellyflix .nf-cal-pick {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    gap: 0.4em;
+    margin: -5px -16px;
+    padding: 5px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html.jellyflix .nf-cal-pick::-webkit-scrollbar { display: none; }
+  html.jellyflix .nf-cal-filters,
+  html.jellyflix .nf-cal-library { flex: none; }
+  html.jellyflix .nf-cal-library { max-width: 15em; text-overflow: ellipsis; }
   html.jellyflix .nf-cal-btn { min-width: 44px; min-height: 44px; }
   html.jellyflix .nf-cal-chip { min-height: 44px; }
   html.jellyflix .nf-cal-library { min-height: 44px; }
@@ -352,6 +383,12 @@ html.jellyflix.layout-tv .nf-cal-panel .nf-cal-btn.nf-cal-retry:focus {
   html.jellyflix .nf-cal-ev { padding: 0.45em; }
   html.jellyflix .nf-cal-ev-title { font-size: 0.98em; }
   html.jellyflix .nf-cal-ev-sub { font-size: 0.86em; }
+}
+/* Phone held sideways: everything on one line. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix .nf-cal-toolbar { flex-wrap: nowrap; }
+  html.jellyflix .nf-cal-nav { flex: none; }
+  html.jellyflix .nf-cal-pick { flex: 1 1 0; margin-left: 0; padding-left: 5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.jellyflix .nf-cal-btn,

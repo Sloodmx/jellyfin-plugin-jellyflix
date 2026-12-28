@@ -14,34 +14,34 @@
       meAuto: 'Automatic', meAutoSub: 'Jellyfin\u2019s language settings', meVfq: 'Quebec French', meVff: 'France French', meVo: 'Original version', meVoSub: 'The language the title was made in',
       meStill: 'Are you still watching?', meStillHint: 'Asks before the next episode when nobody has touched anything for a long time. This device only.',
       meOff: 'Never', meStill3: 'After 3 episodes', meStill5: 'After 5 episodes', meStill3Sub: 'and at least 1 h 30', meStill5Sub: 'and at least 2 h 30', meSaved: 'Saved', meFailed: 'Could not be saved. Try again.',
-      like: 'I like this', dislike: 'Not for me', meNotInterested: 'Not interested', meUndo: 'Undo', meDislikedTitle: 'Not interested', meDislikedHint: 'Titles you marked with a thumbs down. Remove the dislike to show them in suggestions again.', meDislikedEmpty: 'No titles marked as not interested.', meDislikedLoading: 'Loading\u2026', meDislikedRestore: 'Remove thumbs down', meDislikedRestored: 'Restored to suggestions', meDislikedToast: 'Marked as not interested', meDislikeFail: 'Could not update your rating. Try again.'
+      like: 'I like this', dislike: 'Not for me', meNotInterested: 'Not interested', meUndo: 'Undo', meDislikedTitle: 'Not interested', meDislikedHint: 'Titles you marked with a thumbs down. Remove the dislike to show them in suggestions again.', meDislikedEmpty: 'No titles marked as not interested.', meDislikedLoading: 'Loading\u2026', meDislikedRestore: 'Remove thumbs down', meDislikedRestored: 'Restored to suggestions', meDislikedToast: 'Marked as not interested', meDislikeFail: 'Could not update your rating. Try again.', meDislikedShort: 'Remove', meLoadFail: 'Could not be loaded. Try again.', meRetry: 'Retry'
     },
     fr: {
       meMenu: 'Langue et lecture', meAudio: 'Version audio', meAudioHint: 'Utilis\u00e9e pour tous les films et \u00e9pisodes, sur tous vos appareils. Si un fichier ne l\u2019a pas, la plus proche est choisie.',
       meAuto: 'Automatique', meAutoSub: 'Les r\u00e9glages de langue de Jellyfin', meVfq: 'Fran\u00e7ais du Qu\u00e9bec', meVff: 'Fran\u00e7ais de France', meVo: 'Version originale', meVoSub: 'La langue d\u2019origine du titre',
       meStill: 'Toujours l\u00e0\u00a0?', meStillHint: 'Demande avant l\u2019\u00e9pisode suivant quand personne n\u2019a rien touch\u00e9 depuis longtemps. Sur cet appareil seulement.',
       meOff: 'Jamais', meStill3: 'Apr\u00e8s 3 \u00e9pisodes', meStill5: 'Apr\u00e8s 5 \u00e9pisodes', meStill3Sub: 'et au moins 1 h 30', meStill5Sub: 'et au moins 2 h 30', meSaved: 'Enregistr\u00e9', meFailed: 'Pas enregistr\u00e9. R\u00e9essayez.',
-      like: 'J\u2019aime', dislike: 'Pas pour moi', meNotInterested: 'Pas int\u00e9ress\u00e9', meUndo: 'Annuler', meDislikedTitle: 'Pas int\u00e9ress\u00e9s', meDislikedHint: 'Titres marqu\u00e9s d\u2019un pouce vers le bas. Retirez le pouce vers le bas pour les revoir dans les suggestions.', meDislikedEmpty: 'Aucun titre marqu\u00e9 comme pas int\u00e9ress\u00e9.', meDislikedLoading: 'Chargement\u2026', meDislikedRestore: 'Retirer le pouce vers le bas', meDislikedRestored: 'De retour dans les suggestions', meDislikedToast: 'Marqu\u00e9 comme pas int\u00e9ress\u00e9', meDislikeFail: 'Impossible de mettre \u00e0 jour votre note. R\u00e9essayez.'
+      like: 'J\u2019aime', dislike: 'Pas pour moi', meNotInterested: 'Pas int\u00e9ress\u00e9', meUndo: 'Annuler', meDislikedTitle: 'Pas int\u00e9ress\u00e9s', meDislikedHint: 'Titres marqu\u00e9s d\u2019un pouce vers le bas. Retirez le pouce vers le bas pour les revoir dans les suggestions.', meDislikedEmpty: 'Aucun titre marqu\u00e9 comme pas int\u00e9ress\u00e9.', meDislikedLoading: 'Chargement\u2026', meDislikedRestore: 'Retirer le pouce vers le bas', meDislikedRestored: 'De retour dans les suggestions', meDislikedToast: 'Marqu\u00e9 comme pas int\u00e9ress\u00e9', meDislikeFail: 'Impossible de mettre \u00e0 jour votre note. R\u00e9essayez.', meDislikedShort: 'Retirer', meLoadFail: 'Chargement impossible. R\u00e9essayez.', meRetry: 'R\u00e9essayer'
     },
     de: {
       meMenu: 'Sprache und Wiedergabe', meAudio: 'Tonfassung', meAudioHint: 'Gilt f\u00fcr alle Filme und Folgen auf allen Ger\u00e4ten. Fehlt sie, wird die \u00e4hnlichste gew\u00e4hlt.',
       meAuto: 'Automatisch', meAutoSub: 'Spracheinstellungen von Jellyfin', meVfq: 'Franz\u00f6sisch (Qu\u00e9bec)', meVff: 'Franz\u00f6sisch (Frankreich)', meVo: 'Originalfassung', meVoSub: 'Die Originalsprache des Titels',
       meStill: 'Noch da?', meStillHint: 'Fragt vor der n\u00e4chsten Folge nach, wenn lange nichts bedient wurde. Nur auf diesem Ger\u00e4t.',
       meOff: 'Nie', meStill3: 'Nach 3 Folgen', meStill5: 'Nach 5 Folgen', meStill3Sub: 'und mindestens 1,5 Std.', meStill5Sub: 'und mindestens 2,5 Std.', meSaved: 'Gespeichert', meFailed: 'Nicht gespeichert. Bitte erneut versuchen.',
-      like: 'Gef\u00e4llt mir', dislike: 'Nichts f\u00fcr mich', meNotInterested: 'Nicht interessiert', meUndo: 'R\u00fcckg\u00e4ngig', meDislikedTitle: 'Nicht interessiert', meDislikedHint: 'Titel, die du mit Daumen runter markiert hast. Entferne die Markierung, um sie wieder in Vorschl\u00e4gen zu sehen.', meDislikedEmpty: 'Keine Titel als nicht interessiert markiert.', meDislikedLoading: 'Wird geladen\u2026', meDislikedRestore: 'Daumen runter entfernen', meDislikedRestored: 'Wieder in den Vorschl\u00e4gen', meDislikedToast: 'Als nicht interessiert markiert', meDislikeFail: 'Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.'
+      like: 'Gef\u00e4llt mir', dislike: 'Nichts f\u00fcr mich', meNotInterested: 'Nicht interessiert', meUndo: 'R\u00fcckg\u00e4ngig', meDislikedTitle: 'Nicht interessiert', meDislikedHint: 'Titel, die du mit Daumen runter markiert hast. Entferne die Markierung, um sie wieder in Vorschl\u00e4gen zu sehen.', meDislikedEmpty: 'Keine Titel als nicht interessiert markiert.', meDislikedLoading: 'Wird geladen\u2026', meDislikedRestore: 'Daumen runter entfernen', meDislikedRestored: 'Wieder in den Vorschl\u00e4gen', meDislikedToast: 'Als nicht interessiert markiert', meDislikeFail: 'Bewertung konnte nicht gespeichert werden. Bitte erneut versuchen.', meDislikedShort: 'Entfernen', meLoadFail: 'Konnte nicht geladen werden. Bitte erneut versuchen.', meRetry: 'Erneut versuchen'
     },
     es: {
       meMenu: 'Idioma y reproducci\u00f3n', meAudio: 'Versi\u00f3n de audio', meAudioHint: 'Para todas las pel\u00edculas y episodios, en todos tus dispositivos. Si un archivo no la tiene, se elige la m\u00e1s cercana.',
       meAuto: 'Autom\u00e1tica', meAutoSub: 'Los ajustes de idioma de Jellyfin', meVfq: 'Franc\u00e9s de Quebec', meVff: 'Franc\u00e9s de Francia', meVo: 'Versi\u00f3n original', meVoSub: 'El idioma original del t\u00edtulo',
       meStill: '\u00bfSigues ah\u00ed?', meStillHint: 'Pregunta antes del siguiente episodio si nadie ha tocado nada en mucho tiempo. Solo en este dispositivo.',
       meOff: 'Nunca', meStill3: 'Tras 3 episodios', meStill5: 'Tras 5 episodios', meStill3Sub: 'y al menos 1 h 30', meStill5Sub: 'y al menos 2 h 30', meSaved: 'Guardado', meFailed: 'No se pudo guardar. Int\u00e9ntalo de nuevo.',
-      like: 'Me gusta', dislike: 'No es para m\u00ed', meNotInterested: 'No me interesa', meUndo: 'Deshacer', meDislikedTitle: 'No me interesa', meDislikedHint: 'T\u00edtulos que marcaste con un pulgar abajo. Quita la marca para volver a verlos en las sugerencias.', meDislikedEmpty: 'No hay t\u00edtulos marcados como no interesados.', meDislikedLoading: 'Cargando\u2026', meDislikedRestore: 'Quitar pulgar abajo', meDislikedRestored: 'De vuelta en las sugerencias', meDislikedToast: 'Marcado como no interesado', meDislikeFail: 'No se pudo actualizar tu valoraci\u00f3n. Int\u00e9ntalo de nuevo.'
+      like: 'Me gusta', dislike: 'No es para m\u00ed', meNotInterested: 'No me interesa', meUndo: 'Deshacer', meDislikedTitle: 'No me interesa', meDislikedHint: 'T\u00edtulos que marcaste con un pulgar abajo. Quita la marca para volver a verlos en las sugerencias.', meDislikedEmpty: 'No hay t\u00edtulos marcados como no interesados.', meDislikedLoading: 'Cargando\u2026', meDislikedRestore: 'Quitar pulgar abajo', meDislikedRestored: 'De vuelta en las sugerencias', meDislikedToast: 'Marcado como no interesado', meDislikeFail: 'No se pudo actualizar tu valoraci\u00f3n. Int\u00e9ntalo de nuevo.', meDislikedShort: 'Quitar', meLoadFail: 'No se pudo cargar. Int\u00e9ntalo de nuevo.', meRetry: 'Reintentar'
     }
   });
 
   /* ---------------- full-screen panel ---------------- */
 
-  var panel = null; // { node, opener, opts, pushed }
+  var panel = null; // { node, opener, fromMenu, opts, scroll, picker }
   var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var DIRS = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
   var DIR_KEYS = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
@@ -52,7 +52,7 @@
   }
 
   function stops() {
-    return Array.prototype.filter.call(panel.node.querySelectorAll(FOCUSABLE), visible);
+    return Array.prototype.filter.call((panel.picker ? panel.picker.node : panel.node).querySelectorAll(FOCUSABLE), visible);
   }
 
   function focus(n) {
@@ -87,6 +87,49 @@
     if (best) { focus(best); } else if (dir[1] && panel.scroll) { panel.scroll.scrollTop += dir[1] * 120; }
   }
 
+  /* TV: a native select keeps every arrow of the remote. Its choices open as
+     a list of buttons instead; the select stays the one source of truth. */
+  function openPicker(select) {
+    var node = A.el('div', 'nf-pick');
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-modal', 'true');
+    node.setAttribute('aria-label', select.getAttribute('aria-label') || '');
+    var list = A.el('div', 'nf-pick-list');
+    var current = null;
+    Array.prototype.forEach.call(select.options, function (o, i) {
+      var b = A.el('button', 'nf-pick-item', o.text);
+      b.type = 'button';
+      if (i === select.selectedIndex) {
+        b.classList.add('is-on');
+        b.setAttribute('aria-current', 'true');
+        current = b;
+      }
+      b.addEventListener('click', function () {
+        closePicker();
+        if (i !== select.selectedIndex) {
+          select.selectedIndex = i;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+      list.appendChild(b);
+    });
+    node.appendChild(list);
+    node.addEventListener('click', function (e) {
+      if (e.target === node) { closePicker(); }
+    });
+    panel.node.appendChild(node);
+    panel.picker = { node: node, select: select };
+    focus(current || list.firstChild);
+  }
+
+  function closePicker() {
+    var p = panel && panel.picker;
+    if (!p) { return; }
+    panel.picker = null;
+    p.node.remove();
+    focus(p.select);
+  }
+
   window.addEventListener('keydown', function (e) {
     if (!panel || e.ctrlKey || e.altKey || e.metaKey) { return; }
     var tgt = e.target || {};
@@ -95,15 +138,27 @@
     var dir = DIRS[e.keyCode] || DIR_KEYS[e.key || ''];
     var isTab = e.key === 'Tab' || e.keyCode === 9;
     var isBackspace = e.key === 'Backspace' || e.keyCode === 8;
-    if (isField && dir) {
+    var isEnter = e.key === 'Enter' || e.keyCode === 13;
+    var tvSelect = tag === 'SELECT' && A.isTv();
+    if (tvSelect && isEnter) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) { openPicker(tgt); }
+      return;
+    }
+    if (panel.picker && isEnter && e.repeat) {
+      // OK still held from opening the list: do not choose with it.
+      e.preventDefault();
+    }
+    if (isField && dir && !tvSelect) {
       // Leave arrows to the native text field / select / editor.
       e.stopImmediatePropagation();
       return;
     }
     var isBack = !!BACK[e.keyCode] || e.key === 'Escape' || e.key === 'Esc' || isBackspace;
     var handled = false;
-    if (isBack && !(isField && isBackspace)) {
-      closePanel();
+    if (isBack && !(isField && isBackspace && !tvSelect)) {
+      if (panel.picker) { closePicker(); } else { closePanel(); }
       handled = true;
     } else if (dir) {
       step(dir);
@@ -119,6 +174,16 @@
     e.stopImmediatePropagation();
   }, true);
 
+  /* The button that opens the profile menu in the layout on screen. */
+  function profileButton() {
+    var found = null;
+    ['.nf-tab-profile', '.nf-tv-me', '.nf-profile-btn'].forEach(function (s) {
+      var n = document.querySelector(s);
+      if (!found && n && visible(n)) { found = n; }
+    });
+    return found;
+  }
+
   function closePanel(leaving) {
     if (!panel) { return; }
     var p = panel;
@@ -128,8 +193,10 @@
     setTimeout(function () { p.node.remove(); }, A.reducedMotion ? 0 : 180);
     if (p.opts.onClose) { p.opts.onClose(); }
     if (!leaving) {
-      if (p.opener && p.opener.isConnected && visible(p.opener)) {
-        p.opener.focus({ preventScroll: true });
+      // An entry of the profile menu is hidden again by now.
+      var back = p.fromMenu ? profileButton() : p.opener;
+      if (back && back.isConnected && visible(back)) {
+        back.focus({ preventScroll: true });
       }
       dropEntry();
     }
@@ -139,8 +206,9 @@
   /* opts: cls, title, build(body, node), onClose */
   function openPanel(opts) {
     closePanel(true);
-    A.chrome.closeMenu();
     var opener = document.activeElement;
+    var fromMenu = !!(opener && opener.closest && opener.closest('.nf-profile-menu'));
+    A.chrome.closeMenu();
     var node = A.el('div', 'nf-panel ' + (opts.cls || ''));
     node.setAttribute('role', 'dialog');
     node.setAttribute('aria-modal', 'true');
@@ -170,7 +238,7 @@
     document.body.appendChild(node);
     document.documentElement.classList.add('nf-panel-open');
     pushEntry();
-    panel = { node: node, opener: opener && opener !== document.body ? opener : null, opts: opts, scroll: body };
+    panel = { node: node, opener: opener && opener !== document.body ? opener : null, fromMenu: fromMenu, opts: opts, scroll: body, picker: null };
     opts.build(body, node);
     if (!node.contains(document.activeElement)) {
       focus(node.querySelector('[data-first]') || body.querySelector(FOCUSABLE) || x);
@@ -306,6 +374,41 @@
   A.closePanel = closePanel;
   A.panelOpen = function () { return !!panel; };
 
+  /* One line under a list: loading, or a failure with a Retry button. The
+     button stays while it works, so the keyboard keeps its place. */
+  A.loadLine = function (again) {
+    var node = A.el('div', 'nf-load');
+    var text = A.el('p', 'nf-load-text');
+    text.setAttribute('role', 'status');
+    var b = A.el('button', 'nf-load-retry', A.t('meRetry'));
+    b.type = 'button';
+    b.hidden = true;
+    b.addEventListener('click', again);
+    node.appendChild(text);
+    node.appendChild(b);
+    return {
+      node: node,
+      loading: function () {
+        node.hidden = false;
+        text.textContent = A.t('meDislikedLoading');
+        if (document.activeElement !== b) { b.hidden = true; }
+      },
+      failed: function (message) {
+        node.hidden = false;
+        text.textContent = message;
+        b.hidden = false;
+      },
+      /* next(): what takes the focus if the button had it */
+      done: function (next) {
+        var had = document.activeElement === b;
+        node.hidden = true;
+        text.textContent = '';
+        b.hidden = true;
+        if (had) { focus(next()); }
+      }
+    };
+  };
+
   /* A row of choices where one is on. choices: [value, label, sub] */
   A.choices = function (choices, current, onPick, cls) {
     var box = A.el('div', 'nf-choices ' + (cls || ''));
@@ -409,12 +512,28 @@
     return typeof A.translate === 'function' ? A.translate('typeFilm', 'Movie') : A.t('typeFilm');
   }
 
-  /* "Not interested" list in the panel: native Dislikes filter, so every
-     accidental thumbs down can be reviewed and undone. */
+  /* "Not interested" list in the panel, so every accidental thumbs down can
+     be reviewed and undone. The server's Dislikes filter means "not liked"
+     and returns unrated titles too: go through all of it, one page at a time
+     while the panel is open, and keep the real thumbs down as they come. */
+  var DISLIKED_PAGE = 500;
+
   function dislikedList(node, sectionEl) {
     var box = A.el('div', 'nf-me-disliked');
+    var empty = A.el('p', 'nf-me-hint', A.t('meDislikedEmpty'));
+    empty.hidden = true;
+    var line = A.loadLine(scan);
     sectionEl.appendChild(box);
-    var seq = 0;
+    sectionEl.appendChild(empty);
+    sectionEl.appendChild(line.node);
+    var at = 0;
+    var seen = Object.create(null);
+    var busy = false;
+    var complete = false;
+
+    function paintEmpty() {
+      empty.hidden = !complete || !!box.firstChild;
+    }
 
     function restoreRow(it, row, btn) {
       if (btn.disabled) { return; }
@@ -422,89 +541,85 @@
       setLike(it, null).then(function () {
         delete dislikedNow[it.Id];
         row.remove();
-        if (!box.querySelector('.nf-me-disliked-row')) {
-          box.textContent = '';
-          box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedEmpty')));
-        }
+        paintEmpty();
         toast(A.t('meDislikedRestored'), { duration: 3000 });
       }, function () {
         btn.disabled = false;
       });
     }
 
-    function render(items) {
-      box.textContent = '';
-      if (!items.length) {
-        box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedEmpty')));
-        return;
+    function addRow(it) {
+      dislikedNow[it.Id] = true;
+      var row = A.el('div', 'nf-me-disliked-row');
+      var pic = A.el('span', 'nf-me-disliked-pic');
+      var url = A.backdropOf ? A.backdropOf(it, 240) : null;
+      if (!url && it.ImageTags && it.ImageTags.Primary) {
+        url = A.imageUrl(it.Id, 'Primary', it.ImageTags.Primary, 240);
       }
-      items.forEach(function (it) {
-        dislikedNow[it.Id] = true;
-        var row = A.el('div', 'nf-me-disliked-row');
-        var pic = A.el('span', 'nf-me-disliked-pic');
-        var url = A.backdropOf ? A.backdropOf(it, 240) : null;
-        if (!url && it.ImageTags && it.ImageTags.Primary) {
-          url = A.imageUrl(it.Id, 'Primary', it.ImageTags.Primary, 240);
-        }
-        if (url) {
-          pic.style.backgroundImage = 'url("' + url + '")';
-        }
-        row.appendChild(pic);
-        var txt = A.el('span', 'nf-me-disliked-txt');
-        txt.appendChild(A.el('b', null, it.Name || ''));
-        var sub = [typeLabel(it), it.ProductionYear].filter(Boolean).join(' \u00b7 ');
-        if (sub) {
-          txt.appendChild(A.el('small', null, sub));
-        }
-        row.appendChild(txt);
-        var btn = A.el('button', 'nf-me-restore', A.t('meDislikedRestore'));
-        btn.type = 'button';
-        btn.setAttribute('aria-label', A.t('meDislikedRestore') + (it.Name ? ' \u2014 ' + it.Name : ''));
-        btn.addEventListener('click', function () { restoreRow(it, row, btn); });
-        row.appendChild(btn);
-        box.appendChild(row);
-      });
+      if (url) {
+        pic.style.backgroundImage = 'url("' + url + '")';
+      }
+      row.appendChild(pic);
+      var txt = A.el('span', 'nf-me-disliked-txt');
+      txt.appendChild(A.el('b', null, it.Name || ''));
+      var sub = [typeLabel(it), it.ProductionYear].filter(Boolean).join(' \u00b7 ');
+      if (sub) {
+        txt.appendChild(A.el('small', null, sub));
+      }
+      row.appendChild(txt);
+      var btn = A.el('button', 'nf-me-restore');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', A.t('meDislikedRestore') + (it.Name ? ' \u2014 ' + it.Name : ''));
+      btn.appendChild(A.el('span', 'nf-me-restore-long', A.t('meDislikedRestore')));
+      btn.appendChild(A.el('span', 'nf-me-restore-short', A.t('meDislikedShort')));
+      btn.addEventListener('click', function () { restoreRow(it, row, btn); });
+      row.appendChild(btn);
+      box.appendChild(row);
+      return btn;
     }
 
-    function load() {
-      seq++;
-      var mine = seq;
-      var c = A.api();
-      if (!c) {
-        box.appendChild(A.el('p', 'nf-me-hint', A.t('meFail')));
-        return;
-      }
-      box.textContent = '';
-      box.appendChild(A.el('p', 'nf-me-hint', A.t('meDislikedLoading')));
-      var all = [];
+    function scan() {
+      if (busy || complete) { return; }
+      busy = true;
+      line.loading();
+      var uk = userKey();
+      var first = null;
       function page() {
+        var c = A.api();
+        if (!c) { return Promise.reject(new Error('signed out')); }
         return c.getItems(c.getCurrentUserId(), {
           Filters: 'Dislikes', Recursive: true, IncludeItemTypes: 'Movie,Series',
-          SortBy: 'SortName', SortOrder: 'Ascending', StartIndex: all.length, Limit: 100,
-          Fields: 'PrimaryImageAspectRatio,ProductionYear', EnableImageTypes: 'Primary,Backdrop,Thumb',
-          ImageTypeLimit: 1, EnableTotalRecordCount: true
+          SortBy: 'SortName', SortOrder: 'Ascending', StartIndex: at, Limit: DISLIKED_PAGE,
+          EnableImageTypes: 'Primary,Backdrop,Thumb', ImageTypeLimit: 1,
+          EnableUserData: true, EnableTotalRecordCount: false
         }).then(function (r) {
-          if (mine !== seq || !node.isConnected) { return; }
+          if (!node.isConnected || userKey() !== uk) { return; }
           var batch = (r && r.Items) || [];
-          all = all.concat(batch);
-          var total = r && typeof r.TotalRecordCount === 'number' ? r.TotalRecordCount : all.length;
-          if (batch.length && all.length < total && all.length < 500) {
-            return page();
-          }
-          render(all);
+          var fresh = 0;
+          at += batch.length;
+          batch.forEach(function (it) {
+            if (!it || seen[it.Id]) { return; }
+            seen[it.Id] = true;
+            fresh++;
+            if (A.isDisliked(it)) {
+              var btn = addRow(it);
+              first = first || btn;
+            }
+          });
+          if (batch.length >= DISLIKED_PAGE && fresh) { return page(); }
+          busy = false;
+          complete = true;
+          line.done(function () { return first || node.querySelector('.nf-panel-close'); });
+          paintEmpty();
         });
       }
-      page().catch(function () {
-        if (mine === seq && node.isConnected) {
-          box.textContent = '';
-          box.appendChild(A.el('p', 'nf-me-hint', A.t('meFail')));
-        }
+      Promise.resolve().then(page).catch(function () {
+        busy = false;
+        if (node.isConnected && userKey() === uk) { line.failed(A.t('meLoadFail')); }
       });
     }
 
-    // Refreshing after an undo elsewhere in the panel just calls load again.
-    box._reload = load;
-    load();
+    scan();
   }
 
   function openChoices() {
@@ -673,7 +788,7 @@
         }).catch(function () {
           cleanupFocusWatch();
           if (userKey() !== uk || !node.isConnected) { return; }
-          note.textContent = A.t('meFailed');
+          note.textContent = A.t('meLoadFail');
         });
       }
     });
@@ -774,17 +889,19 @@
     delete hiddenCards[id];
   }
 
-  function setLike(item, value) {
+  /* opts.quiet: the caller reports a failure itself. */
+  function setLike(item, value, opts) {
+    var quiet = !!(opts && opts.quiet);
     var c = A.api();
     if (!c || !item || !item.Id) {
-      toast(A.t('meDislikeFail'), { error: true });
+      if (!quiet) { toast(A.t('meDislikeFail'), { error: true }); }
       return Promise.reject(new Error('no item'));
     }
     var id = item.Id;
     var uk = userKey();
     var uid = typeof c.getCurrentUserId === 'function' ? (c.getCurrentUserId() || '') : '';
     if (!uk || !uid) {
-      toast(A.t('meDislikeFail'), { error: true });
+      if (!quiet) { toast(A.t('meDislikeFail'), { error: true }); }
       return Promise.reject(new Error('signed out'));
     }
     var key = uk + '|' + id;
@@ -884,7 +1001,7 @@
       if (seq === state.seq) {
         apply(state.confirmed);
         applyDisliked(state.confirmed);
-        if (!changed) {
+        if (!changed && !quiet) {
           toast(A.t('meDislikeFail'), { error: true });
         }
         document.dispatchEvent(new CustomEvent('jellyflix:stale', { detail: { reason: 'liked' } }));
@@ -904,7 +1021,8 @@
      stay clean and never show a hover-only thumb control. */
   A.thumbs = function (item) {
     var btns = [[true, 'thumb_up', 'like'], [false, 'thumb_down', 'dislike']].map(function (d) {
-      var b = A.el('button', 'button-flat detailButton emby-button show-focus focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));
+      // show-focus enlarges the focused button: the web client sets it on TV only.
+      var b = A.el('button', 'button-flat detailButton emby-button ' + (A.isTv() ? 'show-focus ' : '') + 'focusable nf-thumb nf-thumb-' + (d[0] ? 'up' : 'down'));
       b.type = 'button';
       b.title = A.t(d[2]);
       b.setAttribute('aria-label', b.title);

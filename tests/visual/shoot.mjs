@@ -320,6 +320,8 @@ async function setChecked(locator, want) {
 // Errors logged by Jellyfin Web / hls.js that do not mean the page broke.
 // Only non-fatal playback noise is listed here; real errors still fail.
 const BENIGN_CONSOLE = [
+  // Jellyfin's Home page, left before its tab code arrived (old My List link).
+  /^\[Home\] failed to get tab controller TypeError: Cannot read properties of undefined \(reading 'querySelector'\)/,
   /^HLS Error: Type: otherError Details: internalException Fatal: false$/,
   // hls.js logs buffer stalls as console errors during a short local clip;
   // they are non-fatal playback noise, not a broken page.
@@ -1529,6 +1531,8 @@ async function previewTest(page, tracker) {
     await expectVisible(preview.locator('.amb-nfp-play'), 'preview Play pill');
     const quick = await preview.locator('.amb-nfp-list, .amb-nfp-watched, .amb-nfp-remove').count();
     check(quick >= 1, 'preview is missing its quick action buttons');
+    const plus = await preview.locator('.amb-nfp-list .material-icons').evaluateAll((l) => l.map((i) => i.classList.contains('add')));
+    check(plus.every(Boolean), 'the My List button of the preview is not a + any more');
     // The overlay must be positioned over the hovered card and inside the viewport.
     const pbox = await preview.boundingBox();
     const vp = page.viewportSize();
@@ -1887,7 +1891,9 @@ async function configPageTest(page, tracker, ids) {
             Channel: 'dev',
             CurrentVersion: '1.3.2.6',
             CurrentDllSha256: 'a'.repeat(64),
+            CurrentVersionName: 'v1.3.2.6',
             RemoteVersion: '1.3.3.0',
+            RemoteVersionName: 'v1.3.3.0-dev',
             RemoteCommit: 'abcdef1234567890abcdef1234567890abcdef12',
             RemoteDllSha256: 'b'.repeat(64),
             Available: true,
@@ -1906,6 +1912,7 @@ async function configPageTest(page, tracker, ids) {
             RestartRequired: true,
             Channel: 'dev',
             Version: '1.3.3.0',
+            VersionName: 'v1.3.3.0-dev',
             Commit: 'abcdef1234567890abcdef1234567890abcdef12',
             BackupFile: 'jellyflix-backup-1.3.2.6-20261227-000000.zip'
           })
@@ -1918,7 +1925,7 @@ async function configPageTest(page, tracker, ids) {
         await checkUpdateBtn.click();
         await page.waitForFunction(() => {
           const s = document.querySelector('#JellyflixConfigPage #UpdateStatus');
-          return !!(s && /Update available: 1\.3\.3\.0.*dev/i.test(s.textContent || ''));
+          return !!(s && /Update available: v1\.3\.3\.0-dev .*Installed: v1\.3\.2\.6\./.test(s.textContent || ''));
         }, null, { timeout: 8000 }).catch(async () => {
           const s = await page.locator('#JellyflixConfigPage #UpdateStatus').innerText().catch(() => '');
           throw new Error(`update check status wrong: "${s}"`);
@@ -2097,6 +2104,7 @@ async function playerTest(page, tracker, ids) {
       throw new Error(`player: OSD title did not become "${movie.name}" (got "${t.join('')}")`);
     });
     const osd = page.locator('#videoOsdPage .videoOsdBottom');
+    check(await osd.locator('.btnUserRating').isHidden(), 'the favorite heart is back in the video controls');
     await installFreeze(page);
     await page.waitForTimeout(300);
     await targetShot(page, osd, 'desktop-player-osd', { scroll: false });
@@ -2186,6 +2194,30 @@ async function playerTest(page, tracker, ids) {
   });
 
   await runStep(page, tracker, 'desktop-player-buffering', async () => {
+    // Uses the web client's real playback manager. The clip is announced as a
+    // 20 Mbps source that always direct-plays, so a lower limit makes sense
+    // and the server never has to transcode.
+    const limits = [];
+    const infoMatcher = (url) => /\/PlaybackInfo$/i.test(url.pathname);
+    const infoHandler = async (route) => {
+      try {
+        let body = {};
+        try { body = JSON.parse(route.request().postData() || '{}'); } catch { /* no body */ }
+        limits.push(Number(body.MaxStreamingBitrate ?? new URL(route.request().url()).searchParams.get('MaxStreamingBitrate')) || 0);
+        const response = await route.fetch();
+        const json = await response.json();
+        for (const m of json.MediaSources || []) {
+          m.Bitrate = 20000000;
+          m.SupportsDirectPlay = true;
+          m.SupportsDirectStream = true;
+          delete m.TranscodingUrl;
+          delete m.TranscodingSubProtocol;
+          delete m.TranscodingContainer;
+        }
+        await route.fulfill({ response, json });
+      } catch { /* request gone */ }
+    };
+    await page.route(infoMatcher, infoHandler);
     try {
       await goto(page, `#/details?id=${movie.id}&serverId=${ids.serverId}`);
       await waitApp(page, 'desktop');
@@ -2207,18 +2239,6 @@ async function playerTest(page, tracker, ids) {
       await page.waitForTimeout(600);
       await page.evaluate(() => {
         try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
-        window.__pmCalls = [];
-        window.__origPm = Object.getOwnPropertyDescriptor(window, 'playbackManager');
-        const fake = {
-          getMaxStreamingBitrate: () => 10000000,
-          enableAutomaticBitrateDetection: () => true,
-          setMaxStreamingBitrate: (opts) => {
-            window.__pmCalls.push({ enableAutomaticBitrateDetection: !!opts.enableAutomaticBitrateDetection, maxBitrate: opts.maxBitrate });
-            return Promise.resolve();
-          },
-          stop: () => {}
-        };
-        Object.defineProperty(window, 'playbackManager', { value: fake, configurable: true, writable: true });
         const v = document.querySelector('video');
         if (v) {
           try { v.playbackRate = 0.25; } catch { /* ignore */ }
@@ -2241,45 +2261,23 @@ async function playerTest(page, tracker, ids) {
         const v = document.querySelector('video');
         if (v) v.dispatchEvent(new Event('playing'));
       });
-      await page.waitForFunction(() => {
-        const calls = window.__pmCalls || [];
-        return calls.some((c) => c.enableAutomaticBitrateDetection === false && c.maxBitrate === 3000000);
-      }, null, { timeout: 8000 }).catch(async () => {
-        const state = await page.evaluate(() => ({
-          calls: window.__pmCalls,
-          paused: document.querySelector('video') && document.querySelector('video').paused,
-          ended: document.querySelector('video') && document.querySelector('video').ended,
-          hash: location.hash,
-          skin: document.documentElement.classList.contains('amb-player-skin')
-        }));
-        throw new Error(`buffering test: quality was not lowered after two stalls: ${JSON.stringify(state)}`);
+      const readLimit = () => page.evaluate(() => {
+        try { return JSON.parse(localStorage.getItem('jellyflix-buffer-limit-v1') || 'null'); } catch { return null; }
       });
-      const afterLower = await page.evaluate(() => ({
-        calls: window.__pmCalls,
-        stored: (() => { try { return JSON.parse(localStorage.getItem('jellyflix-buffer-limit-v1') || 'null'); } catch { return null; } })(),
-        toast: [...document.querySelectorAll('#nf-toasts .nf-toast-msg')].map((n) => n.textContent.trim()),
-        action: [...document.querySelectorAll('#nf-toasts .nf-toast-action')].map((n) => n.textContent.trim())
-      }));
-      check(afterLower.stored && afterLower.stored.bitrate === 3000000 && afterLower.stored.until > Date.now(),
-        `buffering test: learned limit was not stored correctly: ${JSON.stringify(afterLower.stored)}`);
-      check(afterLower.toast.some((t) => /Quality lowered/i.test(t)), `buffering test: toast missing/wrong: ${JSON.stringify(afterLower.toast)}`);
-      check(afterLower.action.some((a) => /Restore quality/i.test(a)), `buffering test: Restore quality action missing: ${JSON.stringify(afterLower.action)}`);
+      await poll(async () => !!(await readLimit()), { timeout: 8000, interval: 100, message: 'buffering test: no limit was stored after two stalls' });
+      const stored = await readLimit();
+      check(stored.bitrate > 0 && stored.bitrate < 20000000 && stored.until > await page.evaluate(() => Date.now()),
+        `buffering test: learned limit was not stored correctly: ${JSON.stringify(stored)}`);
+      await poll(() => limits.includes(stored.bitrate), { timeout: 8000, interval: 100, message: `buffering test: the player never asked the server for ${stored.bitrate} bps (asked: ${limits.join(', ')})` });
+      const toast = page.locator('#nf-toasts .nf-toast-msg').filter({ hasText: /Quality lowered/i });
+      await expectVisible(toast, 'Quality lowered message', 5000);
+      const asked = limits.length;
       await page.locator('#nf-toasts .nf-toast-action').filter({ hasText: /Restore quality/i }).first().click();
-      await page.waitForFunction(() => (window.__pmCalls || []).some((c) => c.enableAutomaticBitrateDetection === true),
-        null, { timeout: 5000 }).catch(() => { throw new Error('buffering test: Restore quality did not re-enable automatic bitrate'); });
-      const afterRestore = await page.evaluate(() => ({
-        calls: window.__pmCalls,
-        stored: (() => { try { return localStorage.getItem('jellyflix-buffer-limit-v1'); } catch { return 'err'; } })()
-      }));
-      const restoreCall = afterRestore.calls.filter((c) => c.enableAutomaticBitrateDetection === true).pop();
-      check(restoreCall && restoreCall.maxBitrate === 10000000, `buffering test: restore call wrong: ${JSON.stringify(restoreCall)}`);
-      check(afterRestore.stored === null, `buffering test: Restore quality did not clear the stored limit (${afterRestore.stored})`);
+      await poll(async () => (await readLimit()) === null, { timeout: 5000, interval: 100, message: 'buffering test: Restore quality did not clear the stored limit' });
+      await poll(() => limits.slice(asked).some((n) => n !== stored.bitrate), { timeout: 8000, interval: 100, message: `buffering test: Restore quality did not lift the limit in the player (asked: ${limits.join(', ')})` });
     } finally {
+      await page.unroute(infoMatcher, infoHandler).catch(() => {});
       await page.evaluate(() => {
-        try {
-          if (window.__origPm) Object.defineProperty(window, 'playbackManager', window.__origPm);
-          else delete window.playbackManager;
-        } catch { /* ignore */ }
         try { localStorage.removeItem('jellyflix-buffer-limit-v1'); } catch { /* ignore */ }
         const v = document.querySelector('video');
         if (v) { try { v.pause(); v.currentTime = 0; } catch { /* ignore */ } }
@@ -2380,7 +2378,7 @@ async function playerTest(page, tracker, ids) {
       check(overlayInfo.series.includes(series.name), `playing-next series wrong: "${overlayInfo.series}"`);
       check(/S1:E2/i.test(overlayInfo.ep), `playing-next episode label wrong: "${overlayInfo.ep}"`);
       check(/Playing in 9s/i.test(overlayInfo.count), `playing-next countdown wrong: "${overlayInfo.count}"`);
-      check(/Play/i.test(overlayInfo.play) && /Cancel/i.test(overlayInfo.cancel),
+      check(/Play/i.test(overlayInfo.play) && /Watch credits/i.test(overlayInfo.cancel),
         `playing-next actions missing: "${overlayInfo.play}" / "${overlayInfo.cancel}"`);
       check(overlayInfo.rootOpen, 'playing-next test: html.amb-next-open was not set');
       check(overlayInfo.dlgOpacity === '0' || overlayInfo.dlgVisibility === 'hidden',
@@ -2391,7 +2389,7 @@ async function playerTest(page, tracker, ids) {
       await page.waitForFunction(() => {
         const clicks = window.__upNextClicks || [];
         return clicks.includes('hide') && !document.querySelector('.amb-next-screen') && !document.documentElement.classList.contains('amb-next-open');
-      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Cancel did not close the overlay via the native button'); });
+      }, null, { timeout: 5000 }).catch(() => { throw new Error('playing-next test: Watch credits did not close the overlay via the native button'); });
 
       await page.evaluate(() => {
         const dlg = document.querySelector('#videoOsdPage .upNextDialog');
@@ -2517,6 +2515,353 @@ async function tvRemoteTest(page, tracker, continueIds) {
       .catch(() => { throw new Error('TV remote: Back/Escape did not return focus to the billboard'); });
     const rowsMode = await page.evaluate(() => document.documentElement.classList.contains('nf-tv-rows'));
     check(!rowsMode, 'TV remote: nf-tv-rows still set after Back');
+  });
+}
+
+// ------------------------------------------------------------------ regressions
+// Behaviour and geometry checks for past bugs. They measure the page instead of
+// comparing pixels, so they do not depend on fonts.
+async function withManyLibraries(page, tracker, fn) {
+  const names = ['Documentaries', 'Concerts', 'Kids and Family', 'Classic Cinema', 'Short Films'];
+  const matcher = (url) => /\/UserViews$|\/Users\/[^/]+\/Views$/i.test(url.pathname);
+  const handler = async (route) => {
+    // A navigation can end the request while it is being answered.
+    try {
+      const response = await route.fetch();
+      const json = await response.json();
+      const first = (json.Items || [])[0];
+      if (first) names.forEach((Name, i) => json.Items.push({ ...first, Name, Id: String(i + 1).repeat(32) }));
+      await route.fulfill({ response, json });
+    } catch { /* request gone */ }
+  };
+  await page.route(matcher, handler);
+  // The server rejects requests for the made-up libraries.
+  tracker.suspend();
+  try {
+    await fn(names);
+  } finally {
+    tracker.resume();
+    await page.unroute(matcher, handler).catch(() => {});
+  }
+}
+
+async function desktopRegressionTest(page, tracker, ids) {
+  const size = page.viewportSize();
+
+  await runStep(page, tracker, 'desktop-regression-billboard', async () => {
+    // A started title on the billboard: the progress fill once covered the
+    // text and took the clicks meant for Resume.
+    const newest = ids.movies.find((m) => m.name === 'Blue Horizon');
+    check(newest, 'fixture movie Blue Horizon missing');
+    await api(page, 'POST', `UserItems/${newest.id}/UserData`, { PlaybackPositionTicks: 16000000, Played: false });
+    try {
+      await loadHome(page, 'desktop');
+      await page.waitForSelector('.amb-hero-progress-fill', { state: 'attached', timeout: 15000 })
+        .catch(() => { throw new Error('no billboard slide shows the progress of a started title'); });
+      const bars = await page.evaluate(() => [...document.querySelectorAll('.amb-hero-progress-fill')].map((f) => {
+        const a = f.getBoundingClientRect();
+        const b = f.parentElement.getBoundingClientRect();
+        return { h: a.height, inside: a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1 };
+      }));
+      check(bars.every((b) => b.inside && b.h <= 8), `billboard progress leaves its track: ${JSON.stringify(bars)}`);
+      const covered = await page.evaluate(() => {
+        const b = document.querySelector('.amb-hero-slide.is-active .amb-btn-primary');
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return b.contains(hit) ? '' : String(hit && hit.className);
+      });
+      check(!covered, `billboard Play/Resume is covered by "${covered}"`);
+    } finally {
+      await api(page, 'POST', `UserItems/${newest.id}/UserData`, { PlaybackPositionTicks: 0, Played: false });
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-regression-header', async () => {
+    try {
+      await withManyLibraries(page, tracker, async () => {
+        for (const width of [820, 1024, 1100]) {
+          await page.setViewportSize({ width, height: 768 });
+          await goto(page, '#/home');
+          await waitApp(page, 'desktop');
+          await page.waitForFunction(() => /Short Films/.test((document.querySelector('.nf-nav') || {}).textContent || ''), null, { timeout: 15000 })
+            .catch(() => { throw new Error(`header at ${width}px does not list the 7 libraries`); });
+          const bar = await page.evaluate(() => {
+            const r = (s) => document.querySelector(s).getBoundingClientRect();
+            return { brand: r('.nf-brand'), nav: r('.nf-nav'), me: r('.nf-profile'), w: innerWidth };
+          });
+          const mid = (r) => r.top + r.height / 2;
+          check(Math.abs(mid(bar.brand) - mid(bar.nav)) < 12 && Math.abs(mid(bar.me) - mid(bar.nav)) < 12,
+            `header wraps at ${width}px: ${JSON.stringify(bar)}`);
+          check(bar.me.right <= bar.w, `profile button is off screen at ${width}px`);
+        }
+      });
+    } finally {
+      await page.setViewportSize(size);
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-regression-profile-menu', async () => {
+    await loadHome(page, 'desktop');
+    const open = () => page.evaluate(() => !!document.querySelector('.nf-profile-menu:not([hidden])'));
+    const btn = page.locator('.nf-profile-btn').first();
+    // Moving onto the avatar opens the menu; the click that follows must not
+    // close it again. The next one does.
+    await btn.hover();
+    await poll(open, { timeout: 3000, interval: 50, message: 'profile menu did not open on hover' });
+    await btn.click();
+    await page.waitForTimeout(400);
+    check(await open(), 'the first click on the avatar closed the menu that hover had just opened');
+    await btn.click();
+    await poll(async () => !(await open()), { timeout: 3000, interval: 50, message: 'the second click on the avatar did not close the menu' });
+  });
+
+  await runStep(page, tracker, 'desktop-regression-old-mylist-link', async () => {
+    await page.goto('about:blank');
+    await page.goto(`${JF}/web/#/home?tab=1`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForFunction(() => location.hash.startsWith('#/list') && document.querySelectorAll('.page:not(.hide) .card[data-id]').length === 2, null, { timeout: 20000 })
+      .catch(() => { throw new Error('the old #/home?tab=1 link did not open My List with its 2 titles'); });
+    // Let the client finish its cold start: leaving during its sign-in check
+    // can drop the session for the next steps.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1000);
+  });
+
+  await runStep(page, tracker, 'desktop-regression-season-change', async () => {
+    await goto(page, `#/details?id=${ids.series[0].id}&serverId=${ids.serverId}`);
+    const box = page.locator('.itemDetailPage:not(.hide) .amb-eps').first();
+    await box.locator('.amb-eps-row').first().waitFor({ state: 'visible', timeout: 30000 });
+    await settle(page, 500);
+    await page.evaluate(() => window.scrollBy(0, document.querySelector('.itemDetailPage:not(.hide) .amb-eps').getBoundingClientRect().top - 90));
+    await page.waitForTimeout(400);
+    const top = () => box.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const before = await top();
+    const matcher = (url) => /\/Shows\/[^/]+\/Episodes$/i.test(url.pathname);
+    const slow = async (route) => { await new Promise((r) => setTimeout(r, 800)); await route.continue().catch(() => {}); };
+    await page.route(matcher, slow);
+    try {
+      await box.locator('.amb-eps-select').click();
+      await box.locator('.amb-eps-opt').nth(1).click();
+      let worst = 0;
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(100);
+        worst = Math.max(worst, Math.abs((await top()) - before));
+      }
+      check(worst <= 40, `changing season moved the episode list by ${worst}px`);
+      check(/Season 2/i.test(norm(await box.locator('.amb-eps-select').innerText())), 'season 2 was not selected');
+    } finally {
+      await page.unroute(matcher, slow).catch(() => {});
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-regression-config-load', async () => {
+    // Saving after a failed load once replaced every setting with blanks.
+    const original = JSON.stringify(await getConfig(page));
+    const matcher = `**/Plugins/${BUILD.guid}/Configuration`;
+    let broken = true;
+    const posts = [];
+    const handler = (route) => {
+      if (route.request().method() === 'POST') posts.push(1);
+      else if (broken) return route.fulfill({ status: 500, body: '' });
+      return route.continue();
+    };
+    await page.route(matcher, handler);
+    tracker.suspend();
+    try {
+      await goto(page, '#/configurationpage?name=Jellyflix');
+      const save = page.locator('#JellyflixConfigForm button[type="submit"]').first();
+      await expectVisible(save, 'configuration Save button');
+      await page.waitForTimeout(1500);
+      check(await save.isDisabled(), 'Save is enabled although the settings failed to load');
+      await page.evaluate(() => document.querySelector('#JellyflixConfigForm').requestSubmit());
+      await page.waitForTimeout(500);
+      check(!posts.length, 'the form was saved although the settings failed to load');
+      broken = false;
+      await page.getByRole('button', { name: /Retry/i }).first().click();
+      await poll(async () => !(await save.isDisabled()), { timeout: 10000, interval: 100, message: 'Retry did not unlock Save' });
+    } finally {
+      tracker.resume();
+      await page.unroute(matcher, handler).catch(() => {});
+    }
+    check(JSON.stringify(await getConfig(page)) === original, 'the stored configuration changed');
+  });
+
+  await runStep(page, tracker, 'desktop-regression-genre-width', async () => {
+    const res = await api(page, 'GET', '/Genres?includeItemTypes=Movie&recursive=true&limit=1');
+    check(res.Items.length, 'no genre in the test library');
+    await goto(page, `#/details?id=${res.Items[0].Id}`);
+    await page.waitForSelector('.itemDetailPage.amb-nfb-genre:not(.hide) #childrenContent .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    const g = await page.evaluate(() => {
+      const box = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .itemsContainer').getBoundingClientRect();
+      const card = document.querySelector('.amb-nfb-genre:not(.hide) #childrenContent .card');
+      return { width: box.width / innerWidth, contain: getComputedStyle(card).contain };
+    });
+    check(g.width > 0.85, `a genre page leaves a void on the right: ${JSON.stringify(g)}`);
+    // Paint containment cuts the hover ring off.
+    check(!/paint|content|strict/.test(g.contain), `the hover ring of a card is cut off: ${JSON.stringify(g)}`);
+  });
+}
+
+async function phoneRegressionTest(page, tracker) {
+  await runStep(page, tracker, 'phone-regression-profile-sheet', async () => {
+    await loadHome(page, 'phone');
+    await settle(page, 400);
+    const isOpen = () => page.evaluate(() => !!document.querySelector('.nf-profile-menu.is-sheet:not([hidden])'));
+    const openSheet = async () => {
+      await page.locator('.nf-tab-profile').tap();
+      await poll(isOpen, { timeout: 5000, interval: 100, message: 'profile sheet did not open' });
+      await page.waitForTimeout(400);
+    };
+    await openSheet();
+    // Aim at a card left visible above the sheet.
+    const spot = await page.evaluate(() => {
+      const top = document.querySelector('.nf-profile-menu').getBoundingClientRect().top;
+      for (const c of document.querySelectorAll('.nf-card, .amb-top10-item')) {
+        const r = c.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x > 0 && x < innerWidth && y > 120 && y < top - 10) return { x, y };
+      }
+      return null;
+    });
+    check(spot, 'no card is visible above the profile sheet');
+    await page.touchscreen.tap(spot.x, spot.y);
+    await poll(async () => !(await isOpen()), { timeout: 3000, interval: 100, message: 'tapping outside did not close the profile sheet' });
+    await page.waitForTimeout(600);
+    check(await page.evaluate(() => /^#\/home/.test(location.hash)), 'tapping outside the profile sheet opened the card below it');
+    // The tab bar stays live under the sheet.
+    await openSheet();
+    await page.locator('.nf-tabbar').getByText(/My List/i).first().tap();
+    await page.waitForFunction(() => location.hash.startsWith('#/list'), null, { timeout: 8000 })
+      .catch(() => { throw new Error('a bottom tab needs two taps while the profile sheet is open'); });
+  });
+
+  // Jellyfin Enhanced adds its Seerr row to the results on screen; Jellyfin
+  // then replaces those results for the new query and dropped the row.
+  await runStep(page, tracker, 'phone-regression-seerr-row', async () => {
+    await page.goto(`${JF}/web/#/search?query=amber`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#searchPage.amb-nfb-search .searchResults .card', { timeout: 20000 });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.className = 'verticalSection jellyseerr-section';
+      row.innerHTML = '<h2 class="sectionTitle">Discover on Seerr</h2>';
+      document.querySelector('#searchPage .searchResults').appendChild(row);
+      window.__vtOldResults = document.querySelector('#searchPage .searchResults');
+    });
+    await page.locator('#searchTextInput').fill('iron');
+    await page.waitForFunction(() => !window.__vtOldResults.isConnected && document.querySelector('#searchPage .searchResults .card'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const kept = await page.evaluate(() => {
+      const rows = document.querySelectorAll('#searchPage .jellyseerr-section');
+      const prev = rows[0] && rows[0].previousElementSibling;
+      return { n: rows.length, inResults: !!(rows[0] && rows[0].closest('.searchResults')), afterCards: !!(prev && prev.querySelector('.card')) };
+    });
+    check(kept.n === 1 && kept.inResults && kept.afterCards, `the Seerr row was lost when the results changed: ${JSON.stringify(kept)}`);
+    // Removed on purpose by its owner: it must not come back.
+    await page.evaluate(() => document.querySelector('.jellyseerr-section').remove());
+    await page.waitForTimeout(500);
+    check(await page.locator('.jellyseerr-section').count() === 0, 'a Seerr row removed by its plugin came back');
+  });
+
+  await runStep(page, tracker, 'phone-regression-next-date', async () => {
+    const matcher = '**/Jellyflix/NextEpisodes*';
+    const handler = (route) => {
+      const ids = (new globalThis.URL(route.request().url()).searchParams.get('ids') || '').split(',');
+      const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(ids.map((id) => ({ SeriesId: id, Date: day, SeasonNumber: 2, EpisodeNumber: 1, EpisodeName: 'Next', IsMissing: false }))) });
+    };
+    await page.route(matcher, handler);
+    try {
+      await loadHome(page, 'phone');
+      await scrollThrough(page);
+      await page.waitForSelector('.nf-card .nf-count ~ .nf-next-badge, .nf-card .nf-next-badge ~ .nf-count', { state: 'attached', timeout: 15000 });
+      const bad = await page.evaluate(() => [...document.querySelectorAll('.nf-card .nf-next-badge')].map((b) => {
+        const a = b.closest('.nf-card-art').getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const c = b.parentNode.querySelector('.nf-count');
+        const q = c && c.getBoundingClientRect();
+        return { left: Math.round(r.left - a.left), top: Math.round(r.top - a.top), hit: !!(q && q.left < r.right) };
+      }).filter((b) => b.left > 9 || b.top > 9 || b.hit));
+      check(!bad.length, `the next-episode date is not at the top left, clear of the count: ${JSON.stringify(bad.slice(0, 3))}`);
+    } finally {
+      await page.unroute(matcher, handler).catch(() => {});
+    }
+  });
+
+  await runStep(page, tracker, 'phone-regression-plugin-tab', async () => {
+    await loadHome(page, 'phone');
+    // Custom Tabs only fills the drawer below 900px: stand in for its link.
+    const chips = await page.evaluate(async () => {
+      const a = document.createElement('a');
+      a.id = 'customTabDrawerButton_0';
+      a.href = '#/home?tab=2';
+      a.textContent = 'Recommendations';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      for (let i = 0; i < 50 && !document.querySelector('.nf-chip[data-key="customTabButton_0"]'); i++) {
+        window.dispatchEvent(new Event('resize'));
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      const out = [...document.querySelectorAll('.nf-chip')].map((c) => c.textContent.trim());
+      a.remove();
+      return out;
+    });
+    check(chips.filter((c) => c === 'Recommendations').length === 1, `a Custom Tabs entry is missing from the phone chips: ${chips.join(', ')}`);
+  });
+}
+
+async function tvRegressionTest(page, tracker, ids) {
+  await runStep(page, tracker, 'tv-regression-navigation', async () => {
+    await withManyLibraries(page, tracker, async () => {
+      await loadHome(page, 'tv');
+      await settle(page, 600);
+      await page.waitForFunction(() => /Short Films/.test(document.querySelector('.nf-tv-nav').textContent), null, { timeout: 15000 });
+      await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => !!document.activeElement.closest('.nf-tv-nav'), null, { timeout: 5000 })
+        .catch(() => { throw new Error('ArrowUp did not reach the TV menu'); });
+      const seen = [];
+      for (let i = 0; i < 14; i++) {
+        await page.waitForTimeout(250);
+        const at = await page.evaluate(() => {
+          const a = document.activeElement;
+          const r = a.getBoundingClientRect();
+          return { name: (a.innerText || a.getAttribute('aria-label') || '').trim(), left: Math.round(r.left), right: Math.round(r.right), ok: r.width > 0 && r.left >= 0 && r.right <= innerWidth };
+        });
+        check(at.ok, `focused TV menu entry is off screen: ${JSON.stringify(at)}`);
+        seen.push(at.name);
+        await page.keyboard.press('ArrowRight');
+      }
+      check(seen.some((n) => /My List/i.test(n)), `My List was never focused: ${[...new Set(seen)].join(', ')}`);
+      const last = await page.evaluate(() => !!document.activeElement.closest('.nf-tv-me, .nf-tv-profile, [aria-haspopup]'));
+      check(last, `the profile button was never focused: ${[...new Set(seen)].join(', ')}`);
+      await goto(page, `#/movies?topParentId=${ids.movieLib}`);
+      await waitApp(page, 'tv');
+      await page.waitForSelector('.page:not(.hide) .card[data-id]', { timeout: 30000 });
+      await settle(page, 500);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      check(wide <= 0, `the TV library page is ${wide}px wider than the screen`);
+    });
+  });
+
+  await runStep(page, tracker, 'tv-regression-empty-home', async () => {
+    // Nothing to show: the remote must still reach the menu.
+    const matcher = (url) => /\/(Items|UserItems\/Resume|Items\/Latest|Shows\/NextUp|Jellyflix\/(Calendar|Top10))$/i.test(url.pathname);
+    const handler = (route) => {
+      const list = /\/(Latest|Calendar|Top10)$/i.test(new URL(route.request().url()).pathname);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: list ? '[]' : '{"Items":[],"TotalRecordCount":0,"StartIndex":0}' });
+    };
+    await page.route(matcher, handler);
+    try {
+      await goto(page, '#/home');
+      await waitApp(page, 'tv');
+      await expectVisible(page.locator('.nf-home-empty'), 'message on an empty home page', 20000);
+      await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => !!document.activeElement.closest('.nf-tv-nav'), null, { timeout: 6000 })
+        .catch(() => { throw new Error('the remote cannot reach the menu on an empty home page'); });
+    } finally {
+      await page.unroute(matcher, handler).catch(() => {});
+    }
   });
 }
 
@@ -2704,7 +3049,11 @@ try {
     await captureSeriesDetails(page, tracker, size, ids);
     await captureMyList(page, tracker, size, ids);
     await captureSearch(page, tracker, size);
-    if (size === 'tv') await tvRemoteTest(page, tracker, continueIds);
+    if (size === 'tv') {
+      await tvRemoteTest(page, tracker, continueIds);
+      await tvRegressionTest(page, tracker, ids);
+    }
+    if (size === 'phone') await phoneRegressionTest(page, tracker);
 
     if (size === 'desktop') {
       await previewTest(page, tracker);
@@ -2712,6 +3061,7 @@ try {
       await panelsTest(page, tracker, ids);
       await configPageTest(page, tracker, ids);
       await playerTest(page, tracker, ids);
+      await desktopRegressionTest(page, tracker, ids);
       await extraPluginsTest(page, tracker);
     }
     await ctx.close();

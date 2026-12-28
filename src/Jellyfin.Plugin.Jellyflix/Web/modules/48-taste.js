@@ -113,7 +113,7 @@
         return Promise.reject(new Error('user changed'));
       }
       try {
-        return Promise.resolve(A.setLike(item, true)).then(function (res) {
+        return Promise.resolve(A.setLike(item, true, { quiet: true })).then(function (res) {
           if (userKey() !== uk) { throw new Error('user changed'); }
           return res;
         });
@@ -231,7 +231,6 @@
     var status = A.el('p', 'nf-taste-status');
     status.setAttribute('role', 'alert');
     status.hidden = true;
-    root.appendChild(status);
 
     var loading = A.el('p', 'nf-taste-state nf-taste-loading', A.t('tsLoading'));
     loading.setAttribute('role', 'status');
@@ -279,6 +278,7 @@
     save.disabled = true;
     actions.appendChild(cancel);
     actions.appendChild(save);
+    foot.appendChild(status); // always in view, next to Save
     foot.appendChild(count);
     foot.appendChild(actions);
     root.appendChild(foot);
@@ -511,7 +511,6 @@
           status.hidden = false;
           status.classList.add('is-error');
           try { if (!save.disabled) { save.focus({ preventScroll: true }); } } catch (e) { /* ignore */ }
-          notify(A.t('tsFail'), { error: true });
           if (typeof A.schedule === 'function') { A.schedule(); }
           return;
         }

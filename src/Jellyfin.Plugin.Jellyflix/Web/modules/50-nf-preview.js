@@ -48,7 +48,7 @@
   var OPEN_DELAY = 400;
   var OPEN_DELAY_CARD = 220;
   var PREFETCH_DELAY = 800;
-  var st = { node: null, card: null, id: null, enter: null, leave: null, prefetchTimer: null, focusBefore: null, seq: 0, proxy: null, keyboard: false };
+  var st = { node: null, card: null, id: null, enter: null, leave: null, prefetchTimer: null, focusBefore: null, seq: 0, proxy: null, keyboard: false, dismissed: null };
   var routeTimers = [];
 
   function later(fn, ms) {
@@ -156,6 +156,10 @@
       return;
     }
     var card = cardOf(e.target);
+    // Closed on this card (Escape, or focus given back to it): it stays
+    // closed until the focus has been somewhere else.
+    if (card && card === st.dismissed) { return; }
+    st.dismissed = null;
     if (!card) {
       if (st.enter && st.keyboard) {
         clearTimeout(st.enter);
@@ -243,14 +247,22 @@
     st.id = null;
     st.focusBefore = null;
     st.keyboard = false;
-    if (focusInside) { restoreFocus(card, prev); }
+    if (focusInside) {
+      st.dismissed = card;
+      restoreFocus(card, prev);
+    }
+  }
+
+  function previewButtons(n) {
+    return Array.prototype.filter.call(n.querySelectorAll('.amb-nfp-actions a[href], .amb-nfp-actions button:not([disabled])'), function (el) {
+      return el.tabIndex >= 0 && el.getClientRects().length > 0;
+    });
   }
 
   function node() {
     if (st.node) { return st.node; }
     var n = A.el('div', 'amb-nfp');
     n.setAttribute('role', 'dialog');
-    n.setAttribute('aria-modal', 'true');
     n.setAttribute('aria-hidden', 'true');
     n.setAttribute('inert', '');
     try { n.inert = true; } catch (e) { /* old browser */ }
@@ -265,14 +277,11 @@
       var items = Array.prototype.filter.call(n.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'), function (el) {
         return !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0;
       });
-      if (!items.length) { e.preventDefault(); return; }
-      var first = items[0];
-      var last = items[items.length - 1];
-      var active = document.activeElement;
-      if (e.shiftKey) {
-        if (active === first || !n.contains(active)) { e.preventDefault(); last.focus(); }
-      } else if (active === last || !n.contains(active)) {
-        e.preventDefault(); first.focus();
+      // Past either end, the focus goes back to the card: the next Tab
+      // carries on along the row.
+      if (!items.length || document.activeElement === items[e.shiftKey ? 0 : items.length - 1]) {
+        e.preventDefault();
+        close();
       }
     });
     document.body.appendChild(n);
@@ -297,9 +306,8 @@
     return b;
   }
 
+  /* Always a +: a white fill means "in My List". */
   function paintFav(b, on) {
-    var ic = b.querySelector('.material-icons');
-    if (ic) { ic.className = 'material-icons ' + (on ? 'check' : 'add'); }
     b.classList.toggle('is-on', !!on);
   }
 
@@ -688,12 +696,6 @@
       n.removeAttribute('aria-hidden');
       n.classList.add('is-open');
       schedulePrefetch(item, seq, card);
-      if (fromKeyboard) {
-        var first = n.querySelector('.amb-nfp-actions button:not([disabled]), .amb-nfp-actions a[href], button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
-        if (first) {
-          try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) { /* silent */ } }
-        }
-      }
     }).catch(function () { /* no preview */ });
   }
 
@@ -762,7 +764,21 @@
     if (!n.contains(document.activeElement) && st.keyboard && st.card && !st.card.contains(document.activeElement)) { return; }
     e.preventDefault();
     e.stopPropagation();
+    var card = st.card;
     close();
+    st.dismissed = card;
+  }, true);
+  /* The preview opened by the keyboard leaves the focus on the card, so Tab
+     walks the row; Down goes into its buttons. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowDown' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) { return; }
+    var n = st.node;
+    if (!n || !st.keyboard || !n.classList.contains('is-open') || !st.card || !st.card.contains(document.activeElement)) { return; }
+    var first = previewButtons(n)[0];
+    if (!first) { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    try { first.focus({ preventScroll: true }); } catch (err) { first.focus(); }
   }, true);
   window.addEventListener('scroll', function () { close(); }, true);
   window.addEventListener('blur', function () { close(); });

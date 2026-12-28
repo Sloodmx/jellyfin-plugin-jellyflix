@@ -32,7 +32,16 @@
             #JellyflixConfigPage .amb-cfg-save .amb-cfg-error:focus { outline: 2px solid #ff8a8a; outline-offset: 2px; }
             #JellyflixConfigPage .amb-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
             #JellyflixConfigPage .amb-cfg-error { color: #ff8a8a; background: rgba(255,60,60,.12); border: 1px solid rgba(255,60,60,.45); border-radius: 6px; padding: .6em .9em; margin: .6em 0; }
-            #JellyflixConfigPage .amb-cfg-field-error { color: #ff8a8a; margin-top: .25em; }
+            #JellyflixConfigPage .amb-cfg-field-error { color: #ff8a8a !important; margin-top: .25em; }
+            #JellyflixConfigPage [aria-invalid="true"] { border-color: #ff8a8a !important; }
+            #JellyflixConfigPage [aria-invalid="true"]:focus { outline: 2px solid #fff !important; outline-offset: 2px; }
+            #JellyflixConfigPage .amb-cfg-load-error { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; scroll-margin-top: 80px; }
+            #JellyflixConfigPage .amb-cfg-load-error[hidden] { display: none; }
+            #JellyflixConfigPage .amb-cfg-load-error button { margin: 0; }
+            #JellyflixConfigPage .amb-cfg-dirty { margin: 0 0 .5em; }
+            #JellyflixConfigPage .amb-cfg-dirty:empty { display: none; }
+            #JellyflixConfigPage .amb-cfg-save button:disabled, #JellyflixConfigPage .amb-cfg-save button[aria-disabled="true"] { opacity: .5; cursor: default; }
+            #JellyflixConfigPage input:disabled, #JellyflixConfigPage input:disabled ~ span { opacity: .5; cursor: default; }
             #JellyflixConfigPage .amb-cfg-tmdb { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin: 1.2em 0 .4em; padding: .8em 1em; border-radius: 6px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
             #JellyflixConfigPage .amb-cfg-tmdb svg { height: 1.8em; width: auto; display: block; flex: none; }
             #JellyflixConfigPage .amb-cfg-tmdb a { color: inherit; text-decoration: underline; }
@@ -48,6 +57,11 @@
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Jellyflix</h2>
                         <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung Tizen and TV apps that cannot inject the script: add <code>@import url("https://your-server/Jellyflix/tv.css");</code> to Dashboard &gt; General &gt; Custom CSS. LG webOS loads the script through Jellyfin web injection and needs nothing extra.</p>
+                    </div>
+
+                    <div id="JellyflixLoadError" class="amb-cfg-error amb-cfg-load-error" role="alert" hidden>
+                        <span id="JellyflixLoadErrorText"></span>
+                        <button type="button" id="JellyflixRetryBtn" is="emby-button" class="raised emby-button"><span>Retry</span></button>
                     </div>
 
                     <div class="amb-cfg-tabs" role="tablist">
@@ -74,6 +88,7 @@
                         <div class="inputContainer">
                             <input id="BrandLogoSize" name="BrandLogoSize" type="number" is="emby-input" min="20" max="100" label="Logo height (px)" />
                             <div class="fieldDescription">Height of the brand logo in the top bar and on the sign-in page, in pixels (20 to 100; 44 by default).</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="BrandLogoSizeError" role="alert" hidden></div>
                         </div>
                         <div class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="AccentColor">Accent color</label>
@@ -109,10 +124,12 @@
                         <div class="inputContainer">
                             <input id="HeroItemCount" name="HeroItemCount" type="number" is="emby-input" min="1" max="20" label="Number of billboard items" />
                             <div class="fieldDescription">How many titles the billboard rotates through.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="HeroItemCountError" role="alert" hidden></div>
                         </div>
                         <div class="inputContainer">
                             <input id="HeroIntervalSeconds" name="HeroIntervalSeconds" type="number" is="emby-input" min="4" max="60" label="Seconds per billboard item" />
                             <div class="fieldDescription">Delay before the billboard moves to the next title.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="HeroIntervalSecondsError" role="alert" hidden></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -133,7 +150,7 @@
                                 <input id="HideMyMediaRow" name="HideMyMediaRow" type="checkbox" is="emby-checkbox" />
                                 <span>Hide the large library tiles</span>
                             </label>
-                            <div class="fieldDescription checkboxFieldDescription">The top menu already lists the libraries.</div>
+                            <div class="fieldDescription checkboxFieldDescription">The top menu already lists the libraries. Only applies when Streaming-style rows is off: those rows never show the tiles.</div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -152,6 +169,7 @@
                         <div class="inputContainer">
                             <input id="NewBadgeDays" name="NewBadgeDays" type="number" is="emby-input" min="0" max="90" label="NEW badge duration (days)" />
                             <div class="fieldDescription">Titles added in the last N days get a NEW badge. 0 turns it off.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="NewBadgeDaysError" role="alert" hidden></div>
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -252,6 +270,7 @@
                         <div class="inputContainer">
                             <input id="GenreRowCount" name="GenreRowCount" type="number" is="emby-input" min="1" max="8" label="Number of genre rows" />
                             <div class="fieldDescription">How many genre rows to show.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="GenreRowCountError" role="alert" hidden></div>
                         </div>
                         <div class="inputContainer">
                             <input id="FeaturedTag" name="FeaturedTag" type="text" is="emby-input" maxlength="80" label="Hand-picked row tag" />
@@ -368,6 +387,7 @@
                         <div class="inputContainer">
                             <input id="PauseScreenDelay" name="PauseScreenDelay" type="number" is="emby-input" min="2" max="60" label="Pause screen delay (seconds)" />
                             <div class="fieldDescription">How long the video stays paused before the pause screen appears.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="PauseScreenDelayError" role="alert" hidden></div>
                         </div>
                         <div class="selectContainer">
                             <select is="emby-select" id="DefaultAudio" name="DefaultAudio" label="Default audio version"><option value="">Automatic (Jellyfin language settings)</option><option value="VFQ">Quebec French (VFQ)</option><option value="VFF">France French (VFF)</option><option value="VO">Original version</option></select>
@@ -383,7 +403,7 @@
                         </div>
                         <div class="inputContainer">
                             <input id="PosterWallLibraryIds" name="PosterWallLibraryIds" type="text" is="emby-input" maxlength="2000" label="Poster wall libraries" />
-                            <div class="fieldDescription">Comma-separated IDs of the top-level libraries whose posters may appear on the sign-in wall (find a library ID in Dashboard &gt; Libraries). Empty shows no posters (safe default). Unrated titles are skipped; ratings above 13 are filtered out.</div>
+                            <div class="fieldDescription">Only applies when Background is Poster wall. Comma-separated IDs of the libraries whose posters may appear on the sign-in wall (open a library: its ID is the topParentId or parentId value in the address bar). Empty shows no posters (safe default). Unrated titles are skipped; ratings above 13 are filtered out.</div>
                         </div>
                         <div class="inputContainer">
                             <input id="ForgotPasswordUrl" name="ForgotPasswordUrl" type="text" is="emby-input" maxlength="300" label="Forgot password link" />
@@ -440,7 +460,8 @@
 
                     <div class="amb-cfg-save">
                         <div id="JellyflixConfigError" class="amb-cfg-error" role="alert" tabindex="-1" hidden></div>
-                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <div id="JellyflixDirty" class="amb-cfg-dirty" role="status"></div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button" disabled>
                             <span>Save</span>
                         </button>
                     </div>
@@ -462,6 +483,13 @@
                 var page = document.querySelector('#JellyflixConfigPage');
                 var form = document.querySelector('#JellyflixConfigForm');
                 var formError = page.querySelector('#JellyflixConfigError');
+                var loadError = page.querySelector('#JellyflixLoadError');
+                var dirtyHint = page.querySelector('#JellyflixDirty');
+                var saveBtn = form.querySelector('.amb-cfg-save button[type="submit"]');
+                var loaded = false;
+                var saving = false;
+                var loadSeq = 0;
+                var savedState = '';
 
                 function byId(root, id) {
                     return root.querySelector('#' + id);
@@ -509,6 +537,8 @@
                     formError.hidden = true;
                 }
 
+                var VALIDATED = ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].concat(JellyflixConfig.ints);
+
                 function setFieldError(key, message) {
                     var el = page.querySelector('#' + key + 'Error');
                     if (!el) {
@@ -529,9 +559,17 @@
                 }
 
                 function clearFieldErrors() {
-                    ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].forEach(function (k) {
+                    VALIDATED.forEach(function (k) {
                         setFieldError(k, '');
                     });
+                }
+
+                function numberError(input) {
+                    var value = input.value.trim();
+                    if (/^\d+$/.test(value) && +value >= +input.min && +value <= +input.max) {
+                        return '';
+                    }
+                    return 'Enter a whole number from ' + input.min + ' to ' + input.max + '.';
                 }
 
                 function isHttpUrl(value) {
@@ -706,14 +744,17 @@
                     }
                     if (moved) {
                         updateRowButtons();
-                        var sym = li.querySelector(dir === 'up' ? '.amb-row-down' : '.amb-row-up');
-                        if (sym && sym.getAttribute('aria-disabled') !== 'true') {
-                            try { sym.focus(); } catch (err) { /* not focusable */ }
+                        updateDirty();
+                        var target = b.getAttribute('aria-disabled') === 'true'
+                            ? li.querySelector(dir === 'up' ? '.amb-row-down' : '.amb-row-up')
+                            : b;
+                        if (target) {
+                            try { target.focus(); } catch (err) { /* not focusable */ }
                         }
                     }
                 });
 
-                ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].forEach(function (key) {
+                VALIDATED.forEach(function (key) {
                     var input = byId(form, key);
                     if (input) {
                         input.addEventListener('input', function () {
@@ -733,68 +774,219 @@
                 }
                 showTab(first);
 
-                page.addEventListener('pageshow', function () {
+                // An unexpected answer must never reach the form, nor be written back.
+                function readConfig() {
+                    return Promise.resolve().then(function () {
+                        return ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId);
+                    }).then(function (config) {
+                        if (!config || typeof config !== 'object' || typeof config.Enabled !== 'boolean') {
+                            throw new Error('Unexpected Jellyflix configuration');
+                        }
+                        return config;
+                    });
+                }
+
+                function fillForm(config) {
+                    JellyflixConfig.bools.forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            input.checked = !!config[k];
+                        }
+                    });
+                    JellyflixConfig.ints.concat(JellyflixConfig.texts, JellyflixConfig.selects).forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            input.value = config[k] == null ? '' : config[k];
+                        }
+                    });
+                    var accent = byId(form, 'AccentColor');
+                    if (accent) {
+                        accent.value = /^#[0-9a-f]{6}$/i.test(config.AccentColor) ? config.AccentColor : '#e50914';
+                    }
+                    var list = byId(form, 'RowOrder');
+                    var saved = String(config.RowOrder || '');
+                    if (saved && saved.indexOf('liked') < 0) {
+                        saved = saved.replace('because', 'because,liked');
+                    }
+                    var defaultKeys = Array.prototype.map.call(list.querySelectorAll(':scope > [data-key]'), function (li) {
+                        return li.getAttribute('data-key');
+                    });
+                    var wanted = [];
+                    saved.split(',').forEach(function (k) {
+                        var key = k.trim();
+                        if (key && defaultKeys.indexOf(key) >= 0 && wanted.indexOf(key) < 0) {
+                            wanted.push(key);
+                        }
+                    });
+                    defaultKeys.forEach(function (key, i) {
+                        if (wanted.indexOf(key) >= 0) {
+                            return;
+                        }
+                        var at = i ? wanted.indexOf(defaultKeys[i - 1]) + 1 : 0;
+                        wanted.splice(at, 0, key);
+                    });
+                    wanted.forEach(function (key) {
+                        var li = list.querySelector(':scope > [data-key="' + escapeSelector(key) + '"]');
+                        if (li) {
+                            list.appendChild(li);
+                        }
+                    });
+                    updateRowButtons();
+                    setRecipeChecks(config.RowRecipes);
+                    var recipeField = byId(form, 'RowRecipes');
+                    if (recipeField) {
+                        recipeField.value = collectRowRecipes();
+                    }
+                }
+
+                // Current form values; disabled controls keep and save theirs.
+                function collectForm() {
+                    var values = {};
+                    JellyflixConfig.bools.forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            values[k] = input.checked;
+                        }
+                    });
+                    JellyflixConfig.ints.forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            values[k] = parseInt(input.value, 10);
+                        }
+                    });
+                    JellyflixConfig.texts.forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            values[k] = input.value.trim();
+                        }
+                    });
+                    JellyflixConfig.selects.concat('AccentColor').forEach(function (k) {
+                        var input = byId(form, k);
+                        if (input) {
+                            values[k] = input.value;
+                        }
+                    });
+                    values.RowOrder = Array.prototype.map.call(form.querySelectorAll('#RowOrder > [data-key]'), function (li) {
+                        return li.getAttribute('data-key');
+                    }).join(',');
+                    values.RowRecipes = collectRowRecipes();
+                    return values;
+                }
+
+                function isDirty() {
+                    return loaded && JSON.stringify(collectForm()) !== savedState;
+                }
+
+                function updateDirty() {
+                    var text = isDirty() ? 'You have unsaved changes.' : '';
+                    if (dirtyHint && dirtyHint.textContent !== text) {
+                        dirtyHint.textContent = text;
+                    }
+                }
+
+                function updateSaveButton() {
+                    if (saveBtn) {
+                        saveBtn.disabled = !loaded;
+                        saveBtn.setAttribute('aria-disabled', !loaded || saving ? 'true' : 'false');
+                    }
+                }
+
+                function updateDependencies() {
+                    byId(form, 'HideMyMediaRow').disabled = byId(form, 'StreamingHome').checked;
+                    byId(form, 'SpoilerBlurText').disabled = !byId(form, 'SpoilerBlur').checked;
+                    byId(form, 'PosterWallLibraryIds').disabled = byId(form, 'LoginBackground').value !== 'PosterWall';
+                }
+
+                function onFormEdit() {
+                    updateDependencies();
+                    updateDirty();
+                }
+                form.addEventListener('input', onFormEdit);
+                form.addEventListener('change', onFormEdit);
+
+                function loadConfig() {
+                    var seq = ++loadSeq;
+                    loaded = false;
+                    updateSaveButton();
+                    updateDirty();
                     clearFormError();
                     clearFieldErrors();
                     setLoading(true);
-                    var finish = function () {
+                    readConfig().then(function (config) {
+                        if (seq !== loadSeq) {
+                            return;
+                        }
+                        fillForm(config);
+                        savedState = JSON.stringify(collectForm());
+                        loaded = true;
+                        updateDependencies();
+                        updateSaveButton();
+                        updateDirty();
+                        if (loadError.contains(document.activeElement)) {
+                            page.querySelector('.amb-cfg-tab.is-active').focus();
+                        }
+                        loadError.hidden = true;
                         setLoading(false);
-                    };
-                    ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
-                        JellyflixConfig.bools.forEach(function (k) {
-                            var input = byId(form, k);
-                            if (input) {
-                                input.checked = !!config[k];
-                            }
-                        });
-                        JellyflixConfig.ints.concat(JellyflixConfig.texts, JellyflixConfig.selects).forEach(function (k) {
-                            var input = byId(form, k);
-                            if (input) {
-                                input.value = config[k] == null ? '' : config[k];
-                            }
-                        });
-                        var accent = byId(form, 'AccentColor');
-                        if (accent) {
-                            accent.value = /^#[0-9a-f]{6}$/i.test(config.AccentColor) ? config.AccentColor : '#e50914';
+                    }).catch(function (err) {
+                        if (seq !== loadSeq) {
+                            return;
                         }
-                        var list = byId(form, 'RowOrder');
-                        var saved = String(config.RowOrder || '');
-                        if (saved && saved.indexOf('liked') < 0) {
-                            saved = saved.replace('because', 'because,liked');
+                        setLoading(false);
+                        page.querySelector('#JellyflixLoadErrorText').textContent = 'Could not load the Jellyflix settings, so saving is blocked. Check your connection and try again.';
+                        loadError.hidden = false;
+                        if (loadError.scrollIntoView) {
+                            loadError.scrollIntoView({ block: 'nearest' });
                         }
-                        var defaultKeys = Array.prototype.map.call(list.querySelectorAll(':scope > [data-key]'), function (li) {
-                            return li.getAttribute('data-key');
-                        });
-                        var wanted = [];
-                        saved.split(',').forEach(function (k) {
-                            var key = k.trim();
-                            if (key && defaultKeys.indexOf(key) >= 0 && wanted.indexOf(key) < 0) {
-                                wanted.push(key);
-                            }
-                        });
-                        defaultKeys.forEach(function (key, i) {
-                            if (wanted.indexOf(key) >= 0) {
-                                return;
-                            }
-                            var at = i ? wanted.indexOf(defaultKeys[i - 1]) + 1 : 0;
-                            wanted.splice(at, 0, key);
-                        });
-                        wanted.forEach(function (key) {
-                            var li = list.querySelector(':scope > [data-key="' + escapeSelector(key) + '"]');
-                            if (li) {
-                                list.appendChild(li);
-                            }
-                        });
-                        updateRowButtons();
-                        setRecipeChecks(config.RowRecipes);
-                        var recipeField = byId(form, 'RowRecipes');
-                        if (recipeField) {
-                            recipeField.value = collectRowRecipes();
+                        if (window.console && console.error) {
+                            console.error(err);
                         }
-                    }, function () {
-                        showFormError('Could not load the Jellyflix settings. Check your connection and reload the page.');
-                    }).then(finish, finish);
+                    });
+                }
+
+                page.querySelector('#JellyflixRetryBtn').addEventListener('click', loadConfig);
+
+                function onBeforeUnload(e) {
+                    if (isDirty()) {
+                        e.preventDefault();
+                        e.returnValue = '';
+                    }
+                }
+
+                // Jellyfin has no way to cancel a page change, so ask before a link starts one.
+                function onLeaveClick(e) {
+                    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                    if (!link || typeof link.href !== 'string' || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+                        || (link.target && link.target !== '_self') || link.hasAttribute('download')) {
+                        return;
+                    }
+                    // Other documents are covered by beforeunload; a bare "#" goes nowhere.
+                    if (link.href.split('#')[0] !== location.href.split('#')[0] || !link.hash || link.hash === location.hash || !isDirty()) {
+                        return;
+                    }
+                    if (window.confirm('You have unsaved Jellyflix changes. Leave without saving?')) {
+                        savedState = JSON.stringify(collectForm());
+                        updateDirty();
+                        return;
+                    }
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                }
+
+                function unbindLeave() {
+                    window.removeEventListener('beforeunload', onBeforeUnload);
+                    window.removeEventListener('click', onLeaveClick, true);
+                }
+
+                page.addEventListener('pageshow', function () {
+                    window.addEventListener('beforeunload', onBeforeUnload);
+                    window.addEventListener('click', onLeaveClick, true);
+                    // Back on a kept page: do not overwrite edits that were never saved.
+                    if (!saving && !isDirty()) {
+                        loadConfig();
+                    }
                 });
+                page.addEventListener('pagehide', unbindLeave);
+                page.addEventListener('viewdestroy', unbindLeave);
 
                 var channelSelect = byId(form, 'UpdateChannel');
                 var checkUpdateBtn = byId(form, 'CheckUpdateBtn');
@@ -888,8 +1080,8 @@
                             }
                             setUpdateRestart('Update installed. Restart Jellyfin to finish.');
                         } else if (data.Available) {
-                            var current = data.CurrentVersion || 'unknown';
-                            var remote = data.RemoteVersion || 'unknown';
+                            var current = data.CurrentVersionName || data.CurrentVersion || 'unknown';
+                            var remote = data.RemoteVersionName || data.RemoteVersion || 'unknown';
                             var commit = data.RemoteCommit || data.Commit || data.CommitSha || data.Sha || '';
                             if (commit) {
                                 commit = String(commit).slice(0, 7);
@@ -900,7 +1092,7 @@
                                 installUpdateBtn.hidden = false;
                             }
                         } else {
-                            setUpdateStatus('You are up to date (version ' + (data.CurrentVersion || 'unknown') + ', channel ' + (data.Channel || channel) + ').');
+                            setUpdateStatus('You are up to date (version ' + (data.CurrentVersionName || data.CurrentVersion || 'unknown') + ', channel ' + (data.Channel || channel) + ').');
                             if (installUpdateBtn) {
                                 installUpdateBtn.hidden = true;
                             }
@@ -948,13 +1140,13 @@
                     ApiClient.ajax({ url: url, type: 'POST', dataType: 'json' }).then(function (data) {
                         data = data || {};
                         if (data.Installed) {
-                            var version = data.Version || data.RemoteVersion || data.CurrentVersion || 'unknown';
+                            var version = data.VersionName || data.Version || data.RemoteVersion || data.CurrentVersion || 'unknown';
                             var message = 'Update installed (version ' + version + '). Restart Jellyfin to finish.';
                             setUpdateStatus(message);
                             var backup = data.BackupFile ? String(data.BackupFile) : '';
                             setUpdateRestart(message + (backup ? ' Backup saved on the server: ' + backup + '.' : ''));
                         } else if (data.AlreadyUpToDate) {
-                            setUpdateStatus('Already up to date (version ' + (data.CurrentVersion || data.Version || 'unknown') + ').');
+                            setUpdateStatus('Already up to date (version ' + (data.VersionName || data.CurrentVersion || data.Version || 'unknown') + ').');
                             setUpdateRestart('');
                         } else {
                             setUpdateStatus('');
@@ -999,6 +1191,9 @@
 
                 form.addEventListener('submit', function (e) {
                     e.preventDefault();
+                    if (!loaded || saving) {
+                        return false;
+                    }
                     clearFormError();
                     clearFieldErrors();
 
@@ -1018,6 +1213,14 @@
                         setFieldError('TmdbApiKey', 'A TMDb API key is exactly 32 hexadecimal characters, or leave empty.');
                         invalid = true;
                     }
+                    JellyflixConfig.ints.forEach(function (k) {
+                        var input = byId(form, k);
+                        var message = input ? numberError(input) : '';
+                        if (message) {
+                            setFieldError(k, message);
+                            invalid = true;
+                        }
+                    });
                     if (invalid) {
                         showFormError('Please fix the highlighted fields before saving.', false);
                         var firstError = page.querySelector('.amb-cfg-field-error:not([hidden])');
@@ -1039,53 +1242,28 @@
                         return false;
                     }
 
+                    var values = collectForm();
+                    var submitted = JSON.stringify(values);
+                    saving = true;
+                    updateSaveButton();
                     setLoading(true);
                     var finish = function () {
+                        saving = false;
+                        updateSaveButton();
+                        updateDirty();
                         setLoading(false);
                     };
-                    ApiClient.getPluginConfiguration(JellyflixConfig.pluginUniqueId).then(function (config) {
-                        JellyflixConfig.bools.forEach(function (k) {
-                            var input = byId(form, k);
-                            if (input) {
-                                config[k] = input.checked;
-                            }
+                    readConfig().then(function (config) {
+                        Object.keys(values).forEach(function (k) {
+                            config[k] = values[k];
                         });
-                        JellyflixConfig.ints.forEach(function (k) {
-                            var input = byId(form, k);
-                            if (!input) {
-                                return;
-                            }
-                            var v = parseInt(input.value, 10);
-                            if (!isNaN(v)) {
-                                config[k] = Math.max(+input.min, Math.min(+input.max, v));
-                            }
-                        });
-                        JellyflixConfig.texts.forEach(function (k) {
-                            var input = byId(form, k);
-                            if (input) {
-                                config[k] = input.value.trim();
-                            }
-                        });
-                        JellyflixConfig.selects.forEach(function (k) {
-                            var input = byId(form, k);
-                            if (input) {
-                                config[k] = input.value;
-                            }
-                        });
-                        var accent = byId(form, 'AccentColor');
-                        if (accent) {
-                            config.AccentColor = accent.value;
-                        }
-                        config.RowOrder = Array.prototype.map.call(form.querySelectorAll('#RowOrder > [data-key]'), function (li) {
-                            return li.getAttribute('data-key');
-                        }).join(',');
-                        config.RowRecipes = collectRowRecipes();
                         var recipeField = byId(form, 'RowRecipes');
                         if (recipeField) {
-                            recipeField.value = config.RowRecipes;
+                            recipeField.value = values.RowRecipes;
                         }
                         return ApiClient.updatePluginConfiguration(JellyflixConfig.pluginUniqueId, config);
                     }).then(function (result) {
+                        savedState = submitted;
                         if (window.Dashboard && Dashboard.processPluginConfigurationUpdateResult) {
                             try {
                                 Dashboard.processPluginConfigurationUpdateResult(result);

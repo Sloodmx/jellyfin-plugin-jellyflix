@@ -44,7 +44,7 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Build, test and package
-        run: bash scripts/build.sh
+        run: bash scripts/build.sh --dev
 
       - name: Prepare dev package
         id: package
@@ -99,14 +99,14 @@ jobs:
           VERSION: ${{ steps.package.outputs.version }}
         run: |
           set -euo pipefail
-          NOTES="Automated dev build v${VERSION} from ${GITHUB_SHA} (${GITHUB_REF_NAME})."
+          NOTES="Automated dev build v${VERSION}-dev from ${GITHUB_SHA} (${GITHUB_REF_NAME})."
           # The rolling dev-latest release/tag intentionally stays on the commit
           # that first created it; build-info.json records the commit and hashes
           # of the current assets. Upload both assets in one invocation and never
           # cancel a dev-release run mid-publish (see concurrency above).
           if gh release view dev-latest >/dev/null 2>&1; then
             gh release upload dev-latest dist/jellyflix-dev.zip dist/build-info.json --clobber
-            gh release edit dev-latest --title "Jellyflix dev build" --notes "$NOTES" --prerelease
+            gh release edit dev-latest --title "Jellyflix v${VERSION}-dev" --notes "$NOTES" --prerelease
           else
-            gh release create dev-latest dist/jellyflix-dev.zip dist/build-info.json --target "$GITHUB_SHA" --prerelease --title "Jellyflix dev build" --notes "$NOTES"
+            gh release create dev-latest dist/jellyflix-dev.zip dist/build-info.json --target "$GITHUB_SHA" --prerelease --title "Jellyflix v${VERSION}-dev" --notes "$NOTES"
           fi

@@ -338,6 +338,14 @@
     });
     wrap._close = close;
     wrap.addEventListener('keydown', function (e) {
+      if (!menu.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        var opts = Array.prototype.slice.call(menu.children);
+        var i = opts.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+        if (i >= 0 && i < opts.length) { opts[i].focus(); }
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key === 'Escape' || e.key === 'Esc' || e.key === 'Backspace'
         || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 461 || e.keyCode === 10009) {
         e.preventDefault();
@@ -558,9 +566,8 @@
   }
 
   /* ---- fav button ---- */
+  /* Always a +: a white fill means "in My List". */
   function paintFav(b, on) {
-    var ic = b.querySelector('.material-icons');
-    if (ic) { ic.className = 'material-icons ' + (on ? 'check' : 'add'); }
     b.classList.toggle('is-on', !!on);
   }
 

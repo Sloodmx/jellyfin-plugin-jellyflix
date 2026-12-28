@@ -64,11 +64,22 @@ html.jellyflix .amb-nfp-name {
   letter-spacing: -0.01em;
   line-height: 1.15;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Body ---- */
+/* Overlaps the image by 2px: its height is fractional (16:9), so the scrim can
+   miss the last pixel row and leave a line across the card. */
 html.jellyflix .amb-nfp-body {
-  padding: 14px 14px 16px;
+  position: relative;
+  z-index: 1;
+  margin-top: -2px;
+  padding: 16px 14px 16px;
+  background: #1b1b20;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -89,10 +100,11 @@ html.jellyflix .amb-nfp-body > * {
 html.jellyflix .amb-nfp-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
-html.jellyflix .amb-nfp-spacer { flex: 1; }
+/* The margin cancels the extra gap an empty spacer adds. */
+html.jellyflix .amb-nfp-spacer { flex: 1; margin-left: -5px; }
 
 /* Play pill button (white, icon + "Lecture" text) */
 html.jellyflix .amb-nfp-btn.amb-nfp-play {
@@ -254,20 +266,26 @@ html.jellyflix .amb-nfp-actions .amb-nfp-play {
   width: auto !important;
   min-width: 0;
   height: 34px;
-  padding: 0 16px 0 10px !important;
-  gap: 6px;
+  padding: 0 10px 0 7px !important;
+  gap: 3px;
   border-radius: 999px !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   background: #fff !important;
   color: #141414 !important;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
-  overflow: visible;
+  overflow: hidden;
+}
+html.jellyflix .amb-nfp-actions .amb-nfp-play > span:not(.material-icons) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 html.jellyflix .amb-nfp-actions .amb-nfp-play .material-icons {
-  font-size: 22px;
+  flex: none;
+  font-size: 20px;
 }

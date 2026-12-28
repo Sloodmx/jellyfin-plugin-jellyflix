@@ -140,10 +140,22 @@
   function hide() {
     if (!card) { return; }
     clearTimeout(card.timer);
+    document.removeEventListener('keydown', onKey, true);
     var n = card.node;
+    var back = n.contains(document.activeElement) ? card.from : null;
     card = null;
+    if (back && back.isConnected) { back.focus({ preventScroll: true }); }
     n.classList.add('is-closing');
     setTimeout(function () { n.remove(); }, 200);
+  }
+
+  /* Esc closes the card, unless something opened above it wants the key. */
+  function onKey(e) {
+    if (!card || e.defaultPrevented || (e.key !== 'Escape' && e.key !== 'Esc' && e.keyCode !== 27)) { return; }
+    if (A.panelOpen() || A.chrome.menu() || document.querySelector('.dialog.opened, dialog[open], .MuiModal-root:not(.MuiModal-hidden)')) { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    hide();
   }
 
   function fill(box, it, close) {
@@ -224,10 +236,15 @@
     document.body.appendChild(n);
     card = {
       node: n,
+      from: null, // where the keyboard came from
       timer: setTimeout(function () {
         if (userKey() === uk) { closeCard(); }
       }, SHOW)
     };
+    document.addEventListener('keydown', onKey, true);
+    n.addEventListener('focusin', function (e) {
+      if (card && card.node === n && !(card.from && card.from.isConnected) && e.relatedTarget && !n.contains(e.relatedTarget)) { card.from = e.relatedTarget; }
+    });
     // Reading or aiming at it: no hurry.
     n.addEventListener('pointerenter', function () {
       if (card && card.node === n) { clearTimeout(card.timer); }

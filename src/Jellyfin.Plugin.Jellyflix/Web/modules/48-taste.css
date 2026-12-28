@@ -20,12 +20,13 @@ html.jellyflix .nf-taste-intro {
   line-height: 1.45;
 }
 html.jellyflix .nf-taste-status {
-  max-width: 54em;
-  margin: 0 0 0.8em;
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  margin: 0;
   padding: 0.55em 0.8em;
   border-left: 3px solid var(--amb-brand, #e50914);
   border-radius: 0.25em;
-  background: rgba(var(--amb-brand-rgb, 229 9 20), 0.14);
+  background: rgba(var(--amb-brand-rgb, 229 9 20) / 0.14);
   color: #ffbcbc;
   font-size: 0.94em;
   line-height: 1.4;
@@ -67,6 +68,7 @@ html.jellyflix .nf-taste-card {
   text-align: left;
   cursor: pointer;
   overflow: hidden;
+  scroll-margin: 0.5em 0 6.5em; /* clear of the sticky footer */
   transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
 }
 html.jellyflix .nf-taste-poster {
@@ -164,7 +166,7 @@ html.jellyflix .nf-taste-year { font-variant-numeric: tabular-nums; }
 html.jellyflix .nf-taste-liked {
   padding: 0.08em 0.45em;
   border-radius: 0.25em;
-  background: rgba(var(--amb-brand-rgb, 229 9 20), 0.22);
+  background: rgba(var(--amb-brand-rgb, 229 9 20) / 0.22);
   color: #ffc7c7;
   font-weight: 600;
 }
@@ -199,6 +201,7 @@ html.jellyflix .nf-taste-more {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  scroll-margin-bottom: 6.5em;
   transition: background 0.14s ease, color 0.14s ease;
 }
 html.jellyflix .nf-taste-more:hover { background: rgba(255, 255, 255, 0.24); }
@@ -215,8 +218,7 @@ html.jellyflix .nf-taste-foot {
   margin-top: auto;
   padding: 0.85em 0 calc(env(safe-area-inset-bottom, 0px) + 0.95em);
   border-top: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(20, 20, 20, 0.95);
-  box-shadow: 0 -14px 24px rgba(20, 20, 20, 0.92);
+  background: #141414;
 }
 html.jellyflix .nf-taste-count {
   flex: 1 1 14em;
@@ -271,7 +273,7 @@ html.jellyflix .nf-taste-btn:disabled { cursor: default; }
 html.jellyflix .nf-taste-panel button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(var(--amb-brand-rgb, 229 9 20), 0.75);
+  box-shadow: 0 0 0 4px rgba(var(--amb-brand-rgb, 229 9 20) / 0.75);
 }
 html.jellyflix.layout-tv .nf-taste-panel .nf-taste-card:focus {
   outline: 4px solid #fff;
@@ -302,6 +304,8 @@ html.jellyflix.layout-tv .nf-taste-panel .nf-taste-more:focus {
     gap: 0.55em;
     margin-top: 0.65em;
   }
+  html.jellyflix .nf-taste-card,
+  html.jellyflix .nf-taste-more { scroll-margin-bottom: 8.5em; }
   html.jellyflix .nf-taste-info { padding: 0.45em 0.5em 0.55em; }
   html.jellyflix .nf-taste-name { font-size: 0.9em; }
   html.jellyflix .nf-taste-meta { font-size: 0.76em; gap: 0.25em 0.35em; }

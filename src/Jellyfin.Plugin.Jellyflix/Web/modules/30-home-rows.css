@@ -39,7 +39,11 @@ html.jellyflix .nf-row-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 4%;
+  /* over the track and its arrows (6), which reach up here and took the
+     clicks */
+  position: relative;
+  z-index: 7;
+  padding: 0 var(--nf-gutter-r) 0 var(--nf-gutter-l);
   margin: 20px 0 0.5em;
 }
 html.jellyflix .nf-row-title {
@@ -79,9 +83,9 @@ html.jellyflix .nf-row-track {
   overflow-y: hidden;
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 4%;
+  scroll-padding: 0 var(--nf-gutter-r) 0 var(--nf-gutter-l);
   /* vertical room so hovered (scaled) cards are not clipped */
-  padding: 2vw 4%;
+  padding: 2vw var(--nf-gutter-r) 2vw var(--nf-gutter-l);
   margin: -2vw 0;
 }
 html.jellyflix .nf-row-track::-webkit-scrollbar {
@@ -252,7 +256,7 @@ html.jellyflix .nf-row-arrow:hover .material-icons {
     font-weight: 700;
   }
   html.jellyflix .nf-row-track {
-    padding: 8px 4%;
+    padding: 8px var(--nf-gutter-r) 8px var(--nf-gutter-l);
     margin: -8px 0;
     scroll-snap-type: x proximity;
   }
@@ -803,4 +807,35 @@ html.jellyflix .nf-next-badge-text {
 }
 html.jellyflix .nf-next-host {
   position: relative;
+}
+
+/* TV: "See all" as the last card of the Coming soon row */
+html.jellyflix .nf-coming-more {
+  border: 0;
+  color: #fff;
+  background: none;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+html.jellyflix.layout-tv .nf-coming-all {
+  display: none;
+}
+html.jellyflix .nf-card.nf-coming-more .nf-card-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* over the shade of the focused card */
+html.jellyflix .nf-coming-more .nf-card-art > * {
+  position: relative;
+  z-index: 5;
+}
+html.jellyflix .nf-coming-more .material-icons {
+  font-size: 2.6vw;
+}
+html.jellyflix .nf-coming-more-label {
+  font-size: 1.1vw;
+  font-weight: 700;
 }

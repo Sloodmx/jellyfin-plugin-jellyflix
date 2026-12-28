@@ -245,6 +245,15 @@ html.jellyflix .libraryPage .itemsContainer.vertical-wrap,
 html.jellyflix.amb-r-library .itemsContainer.vertical-wrap {
   padding-right: var(--amb-gutter) !important;
 }
+/* List page (#/list, e.g. a genre): the wrapper already has side padding, so
+   the grid adds none, and the room Jellyfin keeps for the hidden alphabet
+   picker goes back to the grid. Otherwise the page sits left of centre. */
+html.jellyflix .libraryPage .padded-left.padded-right > .itemsContainer.vertical-wrap:not(.padded-left) {
+  padding-right: 0 !important;
+}
+html.jellyflix .libraryPage .padded-left.padded-right.padded-right-withalphapicker:not(.itemsContainer) {
+  padding-right: calc(3.3% + env(safe-area-inset-right, 0px)) !important;
+}
 
 /* Netflix-style cards on library and search pages */
 html.jellyflix.amb-r-library .cardBox,
@@ -285,6 +294,17 @@ html.jellyflix.amb-r-library .itemProgressBarForeground,
 html.jellyflix.amb-r-search .itemProgressBarForeground {
   background: var(--amb-brand) !important;
   border-radius: 2px;
+}
+/* The same bar everywhere else: person, studio, season pages (stock cards)
+   and the library grids (MUI). */
+html.jellyflix .itemProgressBarForeground,
+html.jellyflix .itemProgressBarForeground-recording,
+html.jellyflix .itemLinearProgress .MuiLinearProgress-bar {
+  background-color: var(--amb-brand) !important;
+}
+html.jellyflix .itemLinearProgress {
+  height: 3px !important;
+  background-color: rgba(255, 255, 255, 0.2) !important;
 }
 /* Card text: title at bottom, left-aligned */
 html.jellyflix.amb-r-library .cardFooter,
@@ -474,6 +494,13 @@ html.jellyflix .amb-nfb-listempty-hint {
   margin: 0;
   font-size: 15px;
   color: #808080;
+}
+
+html.jellyflix.layout-tv .amb-nfb-listempty-title {
+  font-size: 1.8vw;
+}
+html.jellyflix.layout-tv .amb-nfb-listempty-hint {
+  font-size: 1.25vw;
 }
 
 /* =========================================================================
@@ -815,6 +842,55 @@ html.jellyflix .amb-nfb-detail #childrenContent .sectionTitle {
 html.jellyflix .amb-nfb-detail #childrenContent .itemsContainer {
   padding-left: 0 !important;
   margin-left: -0.3em;
+}
+/* Genre, studio and person pages are poster grids: use the full width instead of the
+   text column of the other details pages, with as many posters per line as
+   My List and the libraries (same steps as the client's .portraitCard). */
+@media (min-width: 801px) {
+  html.jellyflix:not(.layout-tv) .itemDetailPage:is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .detailPagePrimaryContent .detailSection {
+    max-width: none;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 20%;
+    padding-right: 0 !important; /* .padded-right is !important */
+    margin-right: -0.3em;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .itemsContainer.vertical-wrap > .overflowPortraitCard {
+    width: var(--amb-nfb-poster);
+  }
+}
+@media (min-width: 1200px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 16.6667%;
+  }
+}
+@media (min-width: 1400px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 14.2857%;
+  }
+}
+@media (min-width: 1600px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 12.5%;
+  }
+}
+@media (min-width: 1920px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 11.1111%;
+  }
+}
+@media (min-width: 2100px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 10%;
+  }
+}
+@media (min-width: 1000px) {
+  html.jellyflix.amb-size-small:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 11.1111%;
+  }
+  html.jellyflix.amb-size-large:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    --amb-nfb-poster: 20%;
+  }
 }
 html.jellyflix .amb-nfb-detail .detailPageSecondaryContainer {
   padding-left: var(--amb-gutter) !important;
@@ -1226,16 +1302,18 @@ html.jellyflix .card .cardOverlayContainer .MuiIconButton-root:has([data-testid=
 }
 
 /* Library and search grids, mouse users: no watched / favorite / menu
-   buttons over the poster; the hover preview has them (menu: admins). */
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .MuiIconButton-root,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .cardOverlayButton-br,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer button[data-action] {
+   buttons over the poster, even on a card that kept the focus after a click;
+   the preview (hover or keyboard focus) has them. */
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .MuiIconButton-root,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer button[data-action] {
   display: none !important;
 }
-/* Keyboard focus reveals the card actions again (mouse users keep the clean poster). */
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .MuiIconButton-root:not(.cardOverlayFab-primary):not(:has([data-testid="PlayArrowIcon"])),
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .cardOverlayButton-br,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer button[data-action]:not([data-action="play"]):not([data-action="resume"]) {
+/* Types without a preview (TYPES in 50-nf-preview.js): keyboard focus
+   reveals the card actions, a mouse click does not. */
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer .MuiIconButton-root:not(.cardOverlayFab-primary):not(:has([data-testid="PlayArrowIcon"])),
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer button[data-action]:not([data-action="play"]):not([data-action="resume"]) {
   display: inline-flex !important;
 }
 
@@ -1400,6 +1478,12 @@ html.jellyflix .amb-mylist-page .itemsContainer + .flex .listPaging {
   color: rgba(255, 255, 255, 0.75);
   font-size: 14px;
 }
+html.jellyflix .amb-nfb-none .paging,
+html.jellyflix .amb-mylist-page.amb-ml-single .padded-bottom-page > .flex > .paging,
+html.jellyflix .amb-mylist-page.amb-ml-none .itemsViewSettingsContainer > button,
+html.jellyflix .amb-mylist-page.amb-ml-none .amb-mylist-count {
+  display: none !important;
+}
 html.jellyflix .amb-mylist-page .paging button,
 html.jellyflix .amb-mylist-page .paging a,
 html.jellyflix .amb-mylist-page .listPaging button,
@@ -1561,6 +1645,12 @@ html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
   max-width: calc(100% - 14px);
   font-size: 11px;
 }
+/* Narrow posters: the date and the episode count do not fit on one line. */
+@media (min-width: 801px) and (max-width: 1099px) {
+  html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable:has(.countIndicator) > .nf-next-badge {
+    top: 35px;
+  }
+}
 @media (max-width: 800px) {
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
     top: 5px;
@@ -1571,5 +1661,34 @@ html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge {
   }
   html.jellyflix .card:not(.nf-card) > .cardBox > .cardScalable > .nf-next-badge .material-icons {
     font-size: 11px !important;
+  }
+}
+
+/* Landscape phones with a notch: same inset as the header (gutter + safe
+   area). The web client only takes the larger of the two. */
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-r-search .page .emby-scroller,
+  html.jellyflix:is(.amb-r-library, .amb-r-search) .page .padded-left {
+    padding-left: calc(3.3% + env(safe-area-inset-left, 0px)) !important;
+  }
+  html.jellyflix.amb-r-search .page .emby-scroller,
+  html.jellyflix:is(.amb-r-library, .amb-r-search) .page .padded-right {
+    padding-right: calc(3.3% + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix.amb-r-library .page .itemsContainer.vertical-wrap.padded-right {
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix.amb-r-search .page .searchResults .sectionTitle,
+  html.jellyflix.amb-r-search .page .amb-nfb-explore {
+    padding-left: calc(4% + env(safe-area-inset-left, 0px)) !important;
+  }
+  html.jellyflix .amb-nfb-libbar,
+  html.jellyflix .amb-nfb-detail .amb-nfb-head {
+    padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nfb-detail :is(.detailRibbon, .detailPagePrimaryContent, .detailPageSecondaryContainer) {
+    padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
   }
 }

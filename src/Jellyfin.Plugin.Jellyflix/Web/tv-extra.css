@@ -234,6 +234,18 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup,
 html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections {
   max-width: 46vw;
 }
+/* The poster below is placed on the page, not on this block, which starts
+   lower when the title has a logo. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailPageWrapperContainer,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailPagePrimaryContainer {
+  position: static !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview-controls {
+  justify-content: flex-start !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview-expand {
+  margin-left: -1vw !important;
+}
 /* Summary first, technical details after it. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailSection > * {
   order: 2;
@@ -295,7 +307,7 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .itemBackdrop {
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile {
   display: block !important;
   position: absolute !important;
-  top: -9vw;
+  top: 8.5vw;
   right: 4vw;
   left: auto;
   width: 20vw;
@@ -328,4 +340,25 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secon
   color: #b3b3b3;
   font-size: 1.05vw !important;
   line-height: 1.45;
+}
+
+/* ---- Player: no heart in the video controls ---- */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .btnUserRating {
+  display: none;
+}
+
+/* ---- Player: the focused button is white, as in the full version ---- */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button:focus,
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button.show-focus:focus {
+  border-radius: 50%;
+  background: #fff !important;
+  color: #141414 !important;
+  outline: 0 !important;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button:focus .material-icons {
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .osdPositionSlider:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 0.45vw rgba(255, 255, 255, 0.45) !important;
 }

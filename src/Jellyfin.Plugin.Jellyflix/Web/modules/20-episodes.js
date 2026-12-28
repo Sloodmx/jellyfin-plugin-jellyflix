@@ -15,18 +15,18 @@
     fr: { epTitle: '\u00c9pisodes', epLabel: '\u00c9pisode {0}', epSpecial: 'Sp\u00e9cial', epCount: '{0} \u00e9pisodes', epCount1: '1 \u00e9pisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue', epSeasonDone: 'Saison vue', epOf: '{0} vus',
       epRetry: 'R\u00e9essayer', epEmpty: 'Aucun \u00e9pisode.', epLoadFail: 'Impossible de charger les \u00e9pisodes.', epSeasonError: 'Impossible de mettre \u00e0 jour l\u2019\u00e9tat de visionnage.', epWatchError: 'Impossible de mettre \u00e0 jour l\u2019\u00e9pisode.',
       epSeasonConfirmOn: 'Marquer tous les \u00e9pisodes de cette saison comme vus ?', epSeasonConfirmOff: 'Marquer tous les \u00e9pisodes de cette saison comme non vus ?',
-      epAirs: 'Airs - {0}', epUpcoming: '\u00c0 VENIR', epInDay: 'dans 1 jour', epInDays: 'dans {0} jours', epAirsToday: 'diffus\u00e9 aujourd\u2019hui', epAired: 'diffus\u00e9', epTba: 'TBA',
-      epAiredOn: 'Diffus\u00e9 - {0}', epMissing: 'MANQUANT', epMissingCount: '{0} \u00e9pisodes manquants', epRequest: 'Demander', epRequesting: 'Demande en cours\u2026', epRequested: 'Demand\u00e9', epRequestOk: 'Demande envoy\u00e9e', epRequestFail: '\u00c9chec de la demande. R\u00e9essayez.', epFold: 'Replier', epExpand: 'D\u00e9velopper' },
+      epAirs: 'Diffusion le {0}', epUpcoming: '\u00c0 VENIR', epInDay: 'dans 1 jour', epInDays: 'dans {0} jours', epAirsToday: 'diffusion aujourd\u2019hui', epAired: 'diffus\u00e9', epTba: '\u00c0 annoncer',
+      epAiredOn: 'Diffus\u00e9 le {0}', epMissing: 'MANQUANT', epMissingCount: '{0} \u00e9pisodes manquants', epRequest: 'Demander', epRequesting: 'Demande en cours\u2026', epRequested: 'Demand\u00e9', epRequestOk: 'Demande envoy\u00e9e', epRequestFail: '\u00c9chec de la demande. R\u00e9essayez.', epFold: 'Replier', epExpand: 'D\u00e9velopper' },
     de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren', epSeasonDone: 'Staffel gesehen', epOf: '{0} gesehen',
       epRetry: 'Erneut versuchen', epEmpty: 'Keine Folgen.', epLoadFail: 'Die Folgen konnten nicht geladen werden.', epSeasonError: 'Der Wiedergabestatus konnte nicht aktualisiert werden.', epWatchError: 'Die Folge konnte nicht aktualisiert werden.',
       epSeasonConfirmOn: 'Alle Folgen dieser Staffel als gesehen markieren?', epSeasonConfirmOff: 'Alle Folgen dieser Staffel als ungesehen markieren?',
-      epAirs: 'Sendet - {0}', epUpcoming: 'DEMN\u00c4CHST', epInDay: 'in 1 Tag', epInDays: 'in {0} Tagen', epAirsToday: 'sendet heute', epAired: 'gesendet', epTba: 'TBA',
-      epAiredOn: 'Ausgestrahlt - {0}', epMissing: 'FEHLEND', epMissingCount: '{0} fehlende Folgen', epRequest: 'Anfragen', epRequesting: 'Wird angefragt\u2026', epRequested: 'Angefragt', epRequestOk: 'Anfrage gesendet', epRequestFail: 'Anfrage fehlgeschlagen. Bitte erneut versuchen.', epFold: 'Einklappen', epExpand: 'Ausklappen' },
+      epAirs: 'Ausstrahlung am {0}', epUpcoming: 'DEMN\u00c4CHST', epInDay: 'in 1 Tag', epInDays: 'in {0} Tagen', epAirsToday: 'Ausstrahlung heute', epAired: 'ausgestrahlt', epTba: 'Noch offen',
+      epAiredOn: 'Ausgestrahlt am {0}', epMissing: 'FEHLEND', epMissingCount: '{0} fehlende Folgen', epRequest: 'Anfragen', epRequesting: 'Wird angefragt\u2026', epRequested: 'Angefragt', epRequestOk: 'Anfrage gesendet', epRequestFail: 'Anfrage fehlgeschlagen. Bitte erneut versuchen.', epFold: 'Einklappen', epExpand: 'Ausklappen' },
     es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista', epSeasonDone: 'Temporada vista', epOf: '{0} vistos',
       epRetry: 'Reintentar', epEmpty: 'No hay episodios.', epLoadFail: 'No se pudieron cargar los episodios.', epSeasonError: 'No se pudo actualizar el estado de visualizaci\u00f3n.', epWatchError: 'No se pudo actualizar el episodio.',
       epSeasonConfirmOn: '\u00bfMarcar todos los episodios de esta temporada como vistos?', epSeasonConfirmOff: '\u00bfMarcar todos los episodios de esta temporada como no vistos?',
-      epAirs: 'Emite - {0}', epUpcoming: 'PR\u00d3XIMAMENTE', epInDay: 'en 1 d\u00eda', epInDays: 'en {0} d\u00edas', epAirsToday: 'se emite hoy', epAired: 'emitido', epTba: 'TBA',
-      epAiredOn: 'Emitido - {0}', epMissing: 'FALTA', epMissingCount: '{0} episodios faltantes', epRequest: 'Solicitar', epRequesting: 'Solicitando\u2026', epRequested: 'Solicitado', epRequestOk: 'Solicitud enviada', epRequestFail: 'No se pudo enviar la solicitud. Int\u00e9ntalo de nuevo.', epFold: 'Plegar', epExpand: 'Desplegar' }
+      epAirs: 'Se emite el {0}', epUpcoming: 'PR\u00d3XIMAMENTE', epInDay: 'en 1 d\u00eda', epInDays: 'en {0} d\u00edas', epAirsToday: 'se emite hoy', epAired: 'emitido', epTba: 'Por anunciar',
+      epAiredOn: 'Emitido el {0}', epMissing: 'FALTA', epMissingCount: '{0} episodios faltantes', epRequest: 'Solicitar', epRequesting: 'Solicitando\u2026', epRequested: 'Solicitado', epRequestOk: 'Solicitud enviada', epRequestFail: 'No se pudo enviar la solicitud. Int\u00e9ntalo de nuevo.', epFold: 'Plegar', epExpand: 'Desplegar' }
   });
 
   var root = document.documentElement;
@@ -35,6 +35,7 @@
   var CACHE_MAX = 20;
   var RETRY_BASE = 2000;
   var RETRY_CAP = 30000;
+  var UPCOMING_GRACE = 400;
 
   function now() { return Date.now(); }
   function api() { return A.api ? A.api() : null; }
@@ -128,10 +129,20 @@
     return c;
   }
 
+  /* An air date is a calendar day that Jellyfin sends as midnight UTC: read
+     as an instant it falls on the day before anywhere west of UTC. A value
+     with a real time stays an instant, shown in local time. */
+  function airDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.0+)?(?:Z|\+00:00)?)?$/.exec(String(iso || ''));
+    var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso || NaN);
+    return isNaN(d) ? null : d;
+  }
+  A.airDate = airDate;
+
   function fmtDate(iso) {
     try {
-      var d = new Date(iso);
-      if (isNaN(d)) { return ''; }
+      var d = airDate(iso);
+      if (!d) { return ''; }
       return d.toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     } catch (e) { return ''; }
   }
@@ -222,8 +233,7 @@
       var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(ep.AirDate));
       if (m) { return new Date(+m[1], +m[2] - 1, +m[3]); }
     }
-    var d = ep && ep.PremiereDate ? new Date(ep.PremiereDate) : null;
-    return d && !isNaN(d) ? d : null;
+    return ep && ep.PremiereDate ? airDate(ep.PremiereDate) : null;
   }
 
   function fmtUpcomingDate(ep) {
@@ -260,16 +270,6 @@
     return A.t('epAired');
   }
 
-  function fmtShortDate(iso) {
-    try {
-      var d = new Date(iso);
-      if (isNaN(d)) { return ''; }
-      return d.toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-    } catch (e) {
-      return '';
-    }
-  }
-
   function pad2(n) {
     return String(n).padStart(2, '0');
   }
@@ -279,7 +279,7 @@
     var s = ep.ParentIndexNumber;
     var e = ep.IndexNumber;
     if (e == null && ep.PremiereDate) {
-      var ds = fmtShortDate(ep.PremiereDate);
+      var ds = fmtDate(ep.PremiereDate);
       if (ds) { return ds; }
     }
     if (s != null && e != null) {
@@ -489,7 +489,7 @@
 
   function freshSeries() {
     return {
-      id: null, node: null, show: null, seasons: null, cur: null, nextId: null,
+      id: null, node: null, show: null, seasons: null, cur: null, shown: null, nextId: null,
       upcoming: [], reqs: {}, controlsBuilt: false, failures: 0, seasonFails: {},
       listTimer: null, reloadTimer: null, msgTimer: null, seq: 0, stale: false
     };
@@ -516,6 +516,34 @@
     var b = box.querySelector('.amb-eps-select');
     if (b) { b.setAttribute('aria-expanded', 'false'); }
   }
+
+  /* Open the season list where there is room: the free space stops at the
+     fixed top bar and at the phone tab bar. */
+  function placeMenu(btn, menu) {
+    var r = btn.getBoundingClientRect();
+    var top = 0;
+    var bottom = window.innerHeight || root.clientHeight;
+    var limit = bottom * 0.6;
+    document.querySelectorAll('.MuiAppBar-root, .skinHeader, .nf-tv-nav, .nf-tabbar').forEach(function (bar) {
+      var b = bar.getBoundingClientRect();
+      if (!b.height || window.getComputedStyle(bar).visibility === 'hidden') { return; }
+      if (bar.classList.contains('nf-tabbar')) {
+        bottom = Math.min(bottom, b.top);
+      } else if (b.top <= 0) {
+        top = Math.max(top, b.bottom);
+      }
+    });
+    var above = r.top - top - 12;
+    var below = bottom - r.bottom - 12;
+    var up = below < Math.min(limit, menu.scrollHeight) && above > below;
+    menu.classList.toggle('is-up', up);
+    menu.style.maxHeight = Math.round(Math.max(96, Math.min(limit, up ? above : below))) + 'px';
+  }
+
+  window.addEventListener('resize', function () {
+    var menu = document.querySelector('.amb-eps-menu:not([hidden])');
+    if (menu && menu.previousElementSibling) { placeMenu(menu.previousElementSibling, menu); }
+  });
 
   /* ---- watched counts: "3/8" on the picker, in its list and by the title ---- */
   function countOf(s) {
@@ -615,7 +643,7 @@
     var menu = A.el('div', 'amb-eps-menu');
     menu.setAttribute('role', 'listbox');
     menu.hidden = true;
-    series.seasons.forEach(function (s) {
+    function addOption(s) {
       var o = A.el('button', 'amb-eps-opt focusable');
       o.type = 'button';
       o.setAttribute('role', 'option');
@@ -640,7 +668,13 @@
         btn.focus();
       });
       menu.appendChild(o);
-    });
+    }
+    /* Called again when seasons that only have upcoming episodes arrive. */
+    wrap._fill = function () {
+      series.seasons.slice(menu.children.length).forEach(addOption);
+      wrap.classList.toggle('is-single', series.seasons.length < 2);
+    };
+    wrap._fill();
     function isCloseKey(e) {
       return e.key === 'Escape' || e.key === 'Esc' || e.key === 'Backspace'
         || e.keyCode === 27 || e.keyCode === 8 || e.keyCode === 461 || e.keyCode === 10009;
@@ -671,6 +705,7 @@
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
       if (open) {
+        placeMenu(btn, menu);
         var sel = menu.querySelector('.is-on') || menu.firstChild;
         if (sel) { sel.focus(); }
       }
@@ -693,7 +728,6 @@
     });
     wrap.appendChild(btn);
     wrap.appendChild(menu);
-    if (series.seasons.length < 2) { wrap.classList.add('is-single'); }
     return wrap;
   }
 
@@ -882,6 +916,14 @@
     return b;
   }
 
+  /* A remote only scrolls to what it can focus: on a TV a row without any
+     control is a stop of its own, with nothing to press. */
+  function remoteStop(row) {
+    if (!A.isTv()) { return; }
+    row.tabIndex = 0;
+    row.classList.add('focusable');
+  }
+
   /* Upcoming (unaired/metadata-only) episode: not playable, no watched
      toggle; shows its air date and how many days remain, like a release
      schedule. */
@@ -889,6 +931,7 @@
     var row = A.el('div', 'amb-eps-row is-upcoming');
     row.setAttribute('data-id', ep.Id || '');
     row.setAttribute('data-season-id', ep.SeasonId || '');
+    row.setAttribute('role', 'group');
     var code = episodeLabelCode(ep);
     var title = (ep.Name || '').trim() || A.t('epTba');
     var titleText = (code ? code + ' \u00b7 ' : '') + title;
@@ -902,10 +945,10 @@
     row.title = titleText;
     row.appendChild(A.el('div', 'amb-eps-idx', ep.IndexNumber != null ? String(ep.IndexNumber) : ''));
     var th = A.el('div', 'amb-eps-thumb amb-eps-up-thumb');
-    if (airText) {
+    if (ds) {
       var pill = A.el('span', 'amb-eps-air-pill');
       pill.appendChild(A.icon('event'));
-      pill.appendChild(A.el('span', null, airText));
+      pill.appendChild(A.el('span', null, ds));
       th.appendChild(pill);
     } else {
       th.appendChild(A.el('span', 'amb-eps-up-tba', A.t('epTba')));
@@ -922,6 +965,7 @@
     if (rel) { status.appendChild(A.el('span', 'amb-eps-up-in', rel)); }
     body.appendChild(status);
     row.appendChild(body);
+    remoteStop(row);
     return row;
   }
 
@@ -1038,6 +1082,7 @@
     var row = A.el('div', 'amb-eps-row is-missing');
     row.setAttribute('data-id', ep.Id || '');
     row.setAttribute('data-season-id', ep.SeasonId || '');
+    row.setAttribute('role', 'group');
     var code = episodeLabelCode(ep);
     var title = (ep.Name || '').trim() || A.t('epTba');
     var titleText = (code ? code + ' \u00b7 ' : '') + title;
@@ -1052,10 +1097,10 @@
     row.title = titleText;
     row.appendChild(A.el('div', 'amb-eps-idx', ep.IndexNumber != null ? String(ep.IndexNumber) : ''));
     var th = A.el('div', 'amb-eps-thumb amb-eps-up-thumb amb-eps-missing-thumb');
-    if (airedText) {
+    if (ds) {
       var pill = A.el('span', 'amb-eps-air-pill amb-eps-missing-pill');
       pill.appendChild(A.icon('event'));
-      pill.appendChild(A.el('span', null, airedText));
+      pill.appendChild(A.el('span', null, ds));
       th.appendChild(pill);
     } else {
       th.appendChild(A.el('span', 'amb-eps-up-tba', A.t('epTba')));
@@ -1076,6 +1121,7 @@
     }
     body.appendChild(status);
     row.appendChild(body);
+    if (!row.querySelector('button')) { remoteStop(row); }
     return row;
   }
 
@@ -1287,11 +1333,37 @@
     });
   }
 
+  /* Placeholder rows; the list keeps the height it had, so the page does not
+     move while a season loads. */
+  function showLoading(list) {
+    list.setAttribute('aria-busy', 'true');
+    if (list.querySelector('.amb-eps-skel')) { return; }
+    var n = Math.min(4, list.querySelectorAll('.amb-eps-row:not([hidden])').length) || 3;
+    list.style.minHeight = list.offsetHeight + 'px';
+    list.textContent = '';
+    while (n--) {
+      var row = A.el('div', 'amb-eps-skel');
+      row.setAttribute('aria-hidden', 'true');
+      row.appendChild(A.el('div', 'amb-eps-skel-thumb amb-skeleton'));
+      var body = A.el('div', 'amb-eps-skel-body');
+      body.appendChild(A.el('div', 'amb-skeleton'));
+      body.appendChild(A.el('div', 'amb-skeleton'));
+      row.appendChild(body);
+      list.appendChild(row);
+    }
+  }
+
+  function clearList(list) {
+    list.removeAttribute('aria-busy');
+    list.style.minHeight = '';
+    list.textContent = '';
+  }
+
   function renderListError(box, show, st, seasonId, message) {
     var list = box.querySelector('.amb-eps-list');
     if (!list) { return; }
-    list.removeAttribute('aria-busy');
-    list.textContent = '';
+    clearList(list);
+    st.shown = null;
     var err = A.el('div', 'amb-eps-err');
     err.setAttribute('role', 'alert');
     err.appendChild(A.el('span', 'amb-eps-err-txt', message || A.t('epLoadFail')));
@@ -1393,9 +1465,10 @@
       scheduleSeasonRetry(box, show, st, seasonId);
       return;
     }
-    removeEpsOn(box);
-    list.textContent = '';
-    list.setAttribute('aria-busy', 'true');
+    /* The native sections stay hidden meanwhile: they are far taller than one
+       season and showing them for a moment threw the page to its end. The same
+       season again (watched state) keeps its rows until the new ones are in. */
+    if (st.shown !== seasonId || !list.querySelector('.amb-eps-row')) { showLoading(list); }
     var uid = c.getCurrentUserId();
     var virtualOnly = !!(s && s.VirtualUpcoming);
     var req = st.reqs[seasonId];
@@ -1415,8 +1488,9 @@
     Promise.resolve(req).then(function (r) {
       if (series !== st || st.node !== box || !box.isConnected || st.cur !== seasonId || token !== st.seq) { return; }
       var items = mergeSeasonEpisodes((r && r.Items) || [], st.upcoming, seasonId, s);
-      list.removeAttribute('aria-busy');
-      list.textContent = '';
+      var top = box.getBoundingClientRect().top;
+      clearList(list);
+      st.shown = items.length ? seasonId : null;
       if (!items.length) {
         delete st.reqs[seasonId];
         st.seasonFails[seasonId] = 0;
@@ -1433,6 +1507,13 @@
       list.appendChild(frag);
       var p = pageOf(box) || page();
       if (p && box.isConnected) { p.classList.add('amb-eps-on'); }
+      /* A shorter season can shorten the page past the scroll position: keep
+         just enough room for the block to stay where it was. */
+      var moved = Math.ceil(box.getBoundingClientRect().top - top);
+      if (moved > 1) {
+        list.style.minHeight = list.offsetHeight + moved + 'px';
+        window.scrollBy(0, moved);
+      }
       st.seasonFails[seasonId] = 0;
       st.failures = 0;
       syncSeasonBtn(box);
@@ -1443,6 +1524,52 @@
       syncSeasonBtn(box);
       scheduleSeasonRetry(box, show, st, seasonId);
     });
+  }
+
+  /* Upcoming and missing episodes came after the first paint: add them around
+     the rows already on screen, which keep their state and the focus. */
+  function addUpcoming(box, show, st, eps) {
+    if (series !== st || st.node !== box || !box.isConnected || !eps.length || !st.seasons) { return; }
+    st.upcoming = eps;
+    st.seasons = mergeSeasons(st.seasons, eps);
+    var pick = box.querySelector('.amb-eps-pick');
+    if (pick && pick._fill) { pick._fill(); }
+    paintCounts(box);
+    var list = box.querySelector('.amb-eps-list');
+    var id = st.cur;
+    if (!list || list.querySelector('.amb-eps-skel')) { return; }
+    if (st.shown !== id) {
+      if (list.querySelector('.amb-eps-empty')) { showSeason(box, show, id, { page: pageOf(box) }); }
+      return;
+    }
+    var token = st.seq;
+    Promise.resolve(st.reqs[id]).then(function (r) {
+      if (!r || series !== st || !box.isConnected || st.shown !== id || token !== st.seq) { return; }
+      var s = st.seasons.filter(function (x) { return x.Id === id; })[0];
+      var frag = document.createDocumentFragment();
+      appendEpisodeGroups(frag, mergeSeasonEpisodes(r.Items || [], eps, id, s), show);
+      patchRows(list, frag);
+      syncSeasonBtn(box);
+    }, function () { /* the list has its own error state */ });
+  }
+
+  function patchRows(list, frag) {
+    function own(row) { return !row.classList.contains('is-upcoming') && !row.classList.contains('is-missing'); }
+    var kept = {};
+    Array.prototype.slice.call(list.children).forEach(function (row) {
+      if (own(row)) { kept[row.getAttribute('data-id')] = row; } else { row.remove(); }
+    });
+    var at = list.firstChild;
+    Array.prototype.slice.call(frag.childNodes).forEach(function (row) {
+      var id = row.getAttribute('data-id');
+      if (own(row) && kept[id]) {
+        at = kept[id].nextSibling;
+        delete kept[id];
+      } else {
+        list.insertBefore(row, at);
+      }
+    });
+    Object.keys(kept).forEach(function (id) { kept[id].remove(); });
   }
 
   /* Warm-up from the hover preview: only the season list and Next Up.
@@ -1521,8 +1648,7 @@
     removeEpsOn(box);
     var list = box.querySelector('.amb-eps-list');
     if (list) {
-      list.removeAttribute('aria-busy');
-      list.textContent = '';
+      clearList(list);
       var err = A.el('div', 'amb-eps-err');
       err.setAttribute('role', 'alert');
       err.appendChild(A.el('span', 'amb-eps-err-txt', A.t('epLoadFail')));
@@ -1553,8 +1679,7 @@
     removeEpsOn(box);
     var list = box.querySelector('.amb-eps-list');
     if (!list) { return; }
-    list.removeAttribute('aria-busy');
-    list.textContent = '';
+    clearList(list);
     var empty = A.el('div', 'amb-eps-empty');
     empty.setAttribute('role', 'status');
     empty.textContent = A.t('epEmpty');
@@ -1568,7 +1693,7 @@
     var list = box.querySelector('.amb-eps-list');
     if (list) {
       list.setAttribute('aria-busy', 'true');
-      if (manual) { list.textContent = ''; }
+      if (manual || !list.firstChild) { showLoading(list); }
     }
     if (!c || !c.getCurrentUserId()) {
       renderSeriesError(box, show, st, p);
@@ -1596,11 +1721,22 @@
     var seasonsReq = warm && warm.seasons ? Promise.resolve(warm.seasons).catch(freshSeasons) : freshSeasons();
     var nextReq = warm && warm.next ? Promise.resolve(warm.next).catch(freshNext) : freshNext();
     var upcomingReq = freshUpcoming();
-    Promise.all([seasonsReq, nextReq, upcomingReq]).then(function (res) {
+    /* The upcoming list can wait for TMDb: past a short grace period the
+       episodes are shown without it and it is added when it comes. */
+    var graceReq = new Promise(function (resolve) {
+      upcomingReq.then(resolve);
+      setTimeout(function () { resolve(null); }, UPCOMING_GRACE);
+    });
+    Promise.all([seasonsReq, nextReq, graceReq]).then(function (res) {
+      /* Nothing in the library yet: only the upcoming list can fill the page. */
+      if (res[2] || ((res[0] && res[0].Items) || []).length) { return res; }
+      return upcomingReq.then(function (up) { return [res[0], res[1], up]; });
+    }).then(function (res) {
       if (series !== st || st.node !== box || !box.isConnected || st.id !== show.Id) { return; }
       st.upcoming = res[2] || [];
       var seasons = mergeSeasons((res[0] && res[0].Items) || [], st.upcoming);
       st.seasons = seasons;
+      if (!res[2]) { upcomingReq.then(function (up) { addUpcoming(box, show, st, up); }); }
       if (!seasons.length) {
         if (list) { list.removeAttribute('aria-busy'); }
         renderSeriesEmpty(box, st);
@@ -1645,19 +1781,17 @@
     return box;
   }
 
-  /* The episode the Play button will start: an unfinished one first (as
-     "Resume S1:E2" does), else the server's Next Up. */
+  /* The episode the Play button starts. The web client asks the server's Next
+     Up for a series, and so does the label of the button (smartPlayLabel): the
+     highlighted row must not follow another rule. */
   function nextUp(show) {
     var c = api();
     if (!c || !show || !show.Id) { return Promise.resolve(null); }
     var uid = c.getCurrentUserId();
     if (!uid) { return Promise.resolve(null); }
     var first = function (r) { return (r && r.Items && r.Items[0]) || null; };
-    var resume = c.getResumableItems ? Promise.resolve(c.getResumableItems(uid, { ParentId: show.Id, IncludeItemTypes: 'Episode', Recursive: true, Limit: 1, Fields: 'SeasonId', EnableImages: false })).then(first, function () { return null; }) : Promise.resolve(null);
-    return resume.then(function (ep) {
-      if (ep || !c.getNextUpEpisodes) { return ep; }
-      return Promise.resolve(c.getNextUpEpisodes({ SeriesId: show.Id, UserId: uid, Limit: 1, Fields: 'SeasonId' })).then(first, function () { return null; });
-    });
+    if (!c.getNextUpEpisodes) { return Promise.resolve(null); }
+    return Promise.resolve(c.getNextUpEpisodes({ SeriesId: show.Id, UserId: uid, Limit: 1, Fields: 'SeasonId' })).then(first, function () { return null; });
   }
 
   /* Back from the player: new Next Up row and fresh progress bars. */

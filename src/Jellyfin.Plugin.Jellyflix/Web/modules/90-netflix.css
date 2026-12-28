@@ -3,6 +3,13 @@
    hero billboard, Top 10 row, buttons. No blur, no glass, no glow.
    Adapted from StreamFlix (GPLv3). */
 
+/* Side gutters of the header, the billboard and the home rows: clear of a
+   notch in landscape. */
+html.jellyflix {
+  --nf-gutter-l: calc(4% + env(safe-area-inset-left, 0px));
+  --nf-gutter-r: calc(4% + env(safe-area-inset-right, 0px));
+}
+
 /* ---------- global ---------- */
 html.jellyflix,
 html.jellyflix body,
@@ -48,10 +55,11 @@ html.jellyflix.nf-scrolled .MuiAppBar-root {
 /* Our bar */
 html.jellyflix.nf-chrome .MuiAppBar-root > .MuiToolbar-root:first-child {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0;
   min-height: 54px;
-  padding: 0 4%;
+  padding: 0 var(--nf-gutter-r) 0 var(--nf-gutter-l);
 }
 html.jellyflix.nf-chrome .MuiAppBar-root > .MuiToolbar-root:first-child > :not(.nf-brand):not(.nf-back):not(.nf-nav):not(.amb-search):not(.nf-profile) {
   display: none !important;
@@ -121,10 +129,25 @@ html.jellyflix .nf-nav {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  scroll-padding: 0 44px;
   -webkit-overflow-scrolling: touch;
 }
 html.jellyflix .nf-nav::-webkit-scrollbar {
   display: none;
+}
+/* More links on a side (95-mobile.js sets the classes): that edge fades. */
+html.jellyflix .nf-nav.has-more-before,
+html.jellyflix .nf-nav.has-more-after {
+  --nf-fade-l: 0px;
+  --nf-fade-r: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--nf-fade-l), #000 calc(100% - var(--nf-fade-r)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--nf-fade-l), #000 calc(100% - var(--nf-fade-r)), transparent 100%);
+}
+html.jellyflix .nf-nav.has-more-before {
+  --nf-fade-l: 44px;
+}
+html.jellyflix .nf-nav.has-more-after {
+  --nf-fade-r: 44px;
 }
 html.jellyflix .nf-nav-link {
   flex: none;
@@ -214,6 +237,10 @@ html.jellyflix .nf-profile {
   position: relative;
   flex: none;
   margin-left: 6px;
+}
+/* The search box pushes the avatar to the right; without it, the avatar does. */
+html.jellyflix .MuiToolbar-root:not(:has(> .amb-search)) > .nf-profile {
+  margin-left: auto;
 }
 html.jellyflix .nf-profile-btn {
   display: flex;
@@ -445,14 +472,22 @@ html.jellyflix .amb-icon-btn:focus-visible {
   outline-offset: 3px;
 }
 
-/* ---------- hero billboard ---------- */
+/* ---------- hero billboard ----------
+   The first row climbs over the bottom of the billboard by --amb-hero-lap:
+   10vw at most, and never up to the buttons. The text block (--amb-hero-text
+   is its tallest height) is centred 4% of itself below the middle. */
+html.jellyflix .homePage {
+  --amb-hero-h: clamp(580px, 88vh, 940px);
+  --amb-hero-text: calc(270px + min(11vw, 170px));
+  --amb-hero-lap: min(10vw, calc(var(--amb-hero-h) / 2 - 0.54 * var(--amb-hero-text) + 4px));
+}
 html.jellyflix .amb-hero {
   container-type: size;
   position: relative;
   margin-top: calc(-1 * var(--amb-top-px, 54px));
-  margin-bottom: clamp(-120px, -8vw, -40px);
+  margin-bottom: calc(-1 * min(clamp(40px, 8vw, 120px), var(--amb-hero-lap, 40px)));
   height: auto;
-  min-height: clamp(580px, 88vh, 940px);
+  min-height: var(--amb-hero-h, clamp(580px, 88vh, 940px));
   max-height: none;
   padding: clamp(130px, 14vw, 168px) 4% clamp(110px, 10.5vw, 160px) 4%;
   display: flex;
@@ -701,7 +736,8 @@ html.jellyflix .amb-hero-actions {
 html.jellyflix .amb-hero-side {
   position: absolute;
   right: 4%;
-  bottom: clamp(110px, 10.5vw, 160px);
+  /* always above the first row, which would take the clicks */
+  bottom: max(clamp(110px, 10.5vw, 160px), calc(var(--amb-hero-lap, 0px) + 4px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -818,11 +854,11 @@ html.jellyflix.nf-home .homePage .homeSectionsContainer:has(~ .nf-rows) {
 }
 html.jellyflix .homePage.amb-with-hero .amb-hero + .amb-top10,
 html.jellyflix .homePage.amb-with-hero .amb-hero + .homeSectionsContainer {
-  margin-top: -10vw;
+  margin-top: calc(-1 * var(--amb-hero-lap, 10vw));
 }
 html.jellyflix.nf-home .homePage.amb-with-hero .amb-hero + .homeSectionsContainer:has(~ .nf-rows) + .nf-rows,
 html.jellyflix.nf-home .homePage.amb-with-hero .amb-hero + .amb-top10[hidden] + .homeSectionsContainer + .nf-rows {
-  margin-top: -10vw;
+  margin-top: calc(-1 * var(--amb-hero-lap, 10vw));
 }
 html.jellyflix.nf-home .homePage:not(.amb-with-hero) .nf-rows {
   padding-top: 0;
@@ -851,7 +887,7 @@ html.jellyflix .amb-top10 {
 
 html.jellyflix .amb-top10-title {
   margin: 0 0 6px;
-  padding: 0 4%;
+  padding: 0 var(--nf-gutter-r) 0 var(--nf-gutter-l);
   color: #fff;
   font-size: clamp(1.1rem, 1.35vw, 1.4rem);
   font-weight: 700;
@@ -864,8 +900,8 @@ html.jellyflix .amb-top10-track {
   overflow-y: hidden;
   scrollbar-width: none;
   scroll-snap-type: x mandatory;
-  scroll-padding: 0 4%;
-  padding: 14px 4% 26px;
+  scroll-padding: 0 var(--nf-gutter-r) 0 var(--nf-gutter-l);
+  padding: 14px var(--nf-gutter-r) 26px var(--nf-gutter-l);
   margin: -14px 0 -18px;
 }
 html.jellyflix .amb-top10-track::-webkit-scrollbar {
@@ -966,8 +1002,11 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
 
 /* ---------- Responsive hero ---------- */
 @media (max-width: 860px) {
+  html.jellyflix .homePage {
+    --amb-hero-h: max(520px, 78vh);
+  }
   html.jellyflix .amb-hero {
-    min-height: max(520px, 78vh);
+    min-height: var(--amb-hero-h, max(520px, 78vh));
     height: auto;
     padding-top: clamp(130px, 14vw, 168px);
   }
@@ -1004,8 +1043,6 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     box-sizing: border-box;
     min-height: calc(56px + env(safe-area-inset-top, 0px));
     padding-top: env(safe-area-inset-top, 0px);
-    padding-left: calc(4% + env(safe-area-inset-left, 0px));
-    padding-right: calc(4% + env(safe-area-inset-right, 0px));
   }
   html.jellyflix.nf-chrome .MuiAppBar-root .nf-nav,
   html.jellyflix.nf-chrome .MuiAppBar-root .amb-search,
@@ -1088,6 +1125,23 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Enlarged system text: the label grows, the icon keeps its size, so both
+     still fit in the 56px bar. */
+  html.jellyflix .nf-tab {
+    min-width: 0;
+    line-height: 1.15;
+  }
+  html.jellyflix .nf-tab > span:last-child:not(.material-icons):not(.nf-avatar) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html.jellyflix .nf-tab .material-icons,
+  html.jellyflix .nf-tab .nf-avatar {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   html.jellyflix .nf-tab .material-icons {
     font-size: 24px;
   }
@@ -1133,13 +1187,18 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
   }
 
   /* Phone hero: poster card */
+  html.jellyflix .homePage {
+    --amb-hero-lap: 0px;
+  }
+  /* Never taller than the room between the header (with its library chips)
+     and the tab bar: Play stays on the first screen. */
   html.jellyflix .amb-hero {
     height: auto;
     min-height: 0;
-    max-height: none;
+    max-height: calc(100vh - 184px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100svh - 184px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     aspect-ratio: 4 / 5;
-    margin: 4px 4% 28px;
-    margin-top: 6px;
+    margin: 6px var(--nf-gutter-r) 28px var(--nf-gutter-l);
     border-radius: 12px;
     overflow: hidden;
     padding: 0;
@@ -1207,7 +1266,7 @@ html.jellyflix.layout-tv .amb-top10-item:focus {
     font-weight: 700;
   }
   html.jellyflix .amb-top10-track {
-    padding: 8px 4%;
+    padding: 8px var(--nf-gutter-r) 8px var(--nf-gutter-l);
     margin: -8px 0;
   }
   html.jellyflix .amb-top10-num {
@@ -1308,6 +1367,8 @@ html.jellyflix .amb-hero-title {
   line-height: 0.98;
   letter-spacing: -0.022em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 html.jellyflix .amb-hero-body .amb-meta {
   margin: 0 0 14px;
@@ -1347,6 +1408,7 @@ html.jellyflix .amb-hero-progress {
   margin: 16px 0 0;
 }
 html.jellyflix .amb-hero-progress-track {
+  position: relative;
   flex: 1 1 auto;
   height: 3px;
   border-radius: 2px;
@@ -1376,6 +1438,8 @@ html.jellyflix .amb-hero-actions .amb-btn {
   box-shadow: none;
 }
 html.jellyflix .amb-hero-actions .amb-hero-round {
+  flex: none;
+  justify-content: center;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -1525,7 +1589,7 @@ html.jellyflix .amb-top10-rank {
     --nf-gap: 8px;
   }
   html.jellyflix .amb-hero-actions .amb-hero-round {
-    flex: 0 0 44px;
+    flex: none;
     width: 44px;
   }
   html.jellyflix .amb-hero-badges,
@@ -1674,7 +1738,7 @@ html.jellyflix .amb-login-card .emby-input:focus {
     position: static !important;
     width: auto !important;
     height: auto !important;
-    overflow: visible !important;
+    overflow: hidden !important;
     clip: auto !important;
     clip-path: none !important;
     white-space: normal !important;
@@ -1689,10 +1753,11 @@ html.jellyflix .amb-login-card .emby-input:focus {
     display: block;
   }
   html.jellyflix .amb-hero-slide .amb-hero-title {
-    display: block !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 3;
     margin: 0 0 6px;
     font-size: clamp(24px, 8vw, 34px);
-    line-height: 1.02;
+    line-height: 1.1;
     text-align: center;
   }
   html.jellyflix .amb-hero-actions {
@@ -1936,7 +2001,7 @@ html.jellyflix .nf-card:has(.nf-card-sub) .nf-card-title {
     right: 4px;
     font-size: 10px;
     letter-spacing: -0.01em;
-    text-overflow: clip;
+    white-space: normal;
   }
 }
 
@@ -2264,14 +2329,14 @@ html.jellyflix .nf-back .material-icons {
 html.jellyflix body .amb-mylist-btn.is-on,
 html.jellyflix body .amb-nf-round.is-on,
 html.jellyflix body .amb-hero-round.is-on {
-  background: #fff !important;
-  border-color: #fff !important;
-  color: #141414 !important;
+  background: var(--amb-on-bg, #fff) !important;
+  border-color: var(--amb-on-line, #fff) !important;
+  color: var(--amb-on-ink, #141414) !important;
 }
 html.jellyflix body .amb-mylist-btn.is-on .material-icons,
 html.jellyflix body .amb-nf-round.is-on .material-icons,
 html.jellyflix body .amb-hero-round.is-on .material-icons {
-  color: #141414 !important;
+  color: var(--amb-on-ink, #141414) !important;
 }
 
 /* Hover preview, Continue Watching (6 buttons): round Play, tighter gaps. */
@@ -2313,7 +2378,7 @@ html.jellyflix body .je-reco-heading {
 }
 html.jellyflix body .je-recommendations-title.je-reco-header {
   position: static !important;
-  margin-top: 74px !important;
+  margin-top: var(--nf-je-top, 74px) !important;
   justify-content: flex-end !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -2423,6 +2488,36 @@ html.jellyflix body .jellyseerr-details-section .itemsContainer {
   }
 }
 
+/* Phones: the page already starts under the bar and its chips, requests are
+   made with a thumb, and a low screen keeps the seasons in view. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.nf-chrome {
+    --nf-je-top: 0px;
+  }
+  html.jellyflix body .jellyseerr-card .jellyseerr-request-button {
+    min-height: 44px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.nf-has-tabbar.nf-chrome :is(#je-recommendations-container, #je-recommendations-container-tab, #je-recommendations-category-container) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-season-content {
+    max-height: 94vh;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-season-header {
+    min-height: 0;
+    padding: 12px 24px;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-modal-body {
+    padding: 12px 24px;
+  }
+  html.jellyflix body .jellyseerr-season-modal .jellyseerr-modal-footer {
+    padding: 10px 24px;
+  }
+}
+
 /* "Recently Added" / "New Episode" ribbons sit at the bottom left of every
    poster (home rows, libraries, search...), clear of the watched check and
    the episodes-left bubble in the top right corner. */
@@ -2444,9 +2539,9 @@ html.jellyflix body .nf-ribbon {
 @media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix .amb-hero {
     aspect-ratio: auto !important;
-    height: min(96vh, 460px) !important;
-    height: min(96svh, 460px) !important;
-    min-height: 0 !important;
+    height: calc(100vh - 184px - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100svh - 184px - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 150px !important;
     max-height: none !important;
     margin: 0 0 16px !important;
     border-radius: 0 !important;
@@ -2459,10 +2554,11 @@ html.jellyflix body .nf-ribbon {
     width: auto !important;
     max-width: none !important;
     transform: none !important;
-    padding: 0 18px 12px !important;
+    padding: 0 calc(18px + env(safe-area-inset-right, 0px)) 12px calc(18px + env(safe-area-inset-left, 0px)) !important;
   }
   html.jellyflix .amb-hero-slide .amb-hero-title {
-    font-size: clamp(22px, 5vw, 32px);
+    -webkit-line-clamp: 2;
+    font-size: clamp(22px, 4vw, 28px);
   }
   html.jellyflix .nf-rows {
     --nf-per: 4.2;
@@ -2489,4 +2585,177 @@ html.jellyflix:not(.layout-tv).amb-size-large .nf-rows {
 @media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
   html.jellyflix:not(.layout-tv).amb-size-small .nf-rows { --nf-per: 3.3; --nf-gap: 8px; }
   html.jellyflix:not(.layout-tv).amb-size-large .nf-rows { --nf-per: 2.3; --nf-gap: 8px; }
+}
+
+/* ---------- low windows: shorter billboard text, clear of the header ---- */
+@media (min-width: 801px) and (max-height: 699px) {
+  html.jellyflix:not(.layout-tv) .homePage {
+    --amb-hero-text: 356px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-hero-slide .amb-hero-logo {
+    max-height: 100px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-hero-title {
+    font-size: clamp(28px, 3.6vw, 48px);
+  }
+  html.jellyflix:not(.layout-tv) .amb-hero-overview {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* ---------- card badges on home rows ----------
+   Ribbon, date and typed title are stacked from the bottom of the card, so
+   none covers another whatever the language or the card size. */
+html.jellyflix .nf-card {
+  container-type: inline-size;
+}
+html.jellyflix .nf-card .nf-card-art {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 10px;
+}
+html.jellyflix body .nf-ribbon {
+  box-sizing: border-box;
+  max-width: calc(100% - 20px);
+  line-height: 1.25;
+  white-space: normal;
+}
+html.jellyflix body .nf-card-art > .nf-ribbon {
+  position: relative;
+  flex: none;
+  order: 3;
+  bottom: 0 !important;
+  left: 0 !important;
+  max-width: 100%;
+}
+html.jellyflix .nf-card-art:has(> .nf-ribbon) > .nf-card-title {
+  position: relative;
+  flex: none;
+  order: 1;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+}
+/* Date at the top left: room for the episode count or the watched check. */
+html.jellyflix .nf-card-art:has(> .nf-count) > .nf-next-badge {
+  max-width: calc(100% - 52px);
+}
+html.jellyflix .nf-card-art:has(> .amb-played) > .nf-next-badge {
+  max-width: calc(100% - 38px);
+}
+/* No room for both on one line: the date joins the stack. */
+@container (max-width: 139px) {
+  html.jellyflix .nf-card .nf-card-art {
+    padding: 6px;
+  }
+  html.jellyflix body .nf-card-art > .nf-ribbon {
+    padding: 2px 5px;
+    font-size: 9px;
+  }
+  html.jellyflix .nf-card-art > .nf-next-badge,
+  html.jellyflix .nf-card-art:has(> .nf-count) > .nf-next-badge,
+  html.jellyflix .nf-card-art:has(> .amb-played) > .nf-next-badge {
+    position: relative;
+    flex: none;
+    order: 2;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  html.jellyflix .nf-card-art:has(> .nf-next-badge) > .nf-card-title {
+    position: relative;
+    flex: none;
+    order: 1;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+  }
+}
+
+/* Smallest cards: the date needs the whole width. */
+@container (max-width: 99px) {
+  html.jellyflix .nf-card-art > .nf-next-badge {
+    padding: 1px 4px;
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+  html.jellyflix .nf-card-art > .nf-next-badge > .material-icons {
+    display: none;
+  }
+}
+
+/* ---------- home with nothing to show ---------- */
+html.jellyflix .nf-home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 50vh;
+  padding: 24px var(--nf-gutter-r) 24px var(--nf-gutter-l);
+  text-align: center;
+}
+html.jellyflix .nf-home-empty-title {
+  margin: 0 0 8px;
+  color: #fff;
+  font-size: clamp(20px, 1.8vw, 32px);
+  font-weight: 700;
+}
+html.jellyflix .nf-home-empty-text {
+  max-width: 32em;
+  margin: 0;
+  color: #b3b3b3;
+  font-size: clamp(15px, 1.1vw, 20px);
+  line-height: 1.5;
+}
+/* TV: the rows are parked below the billboard, which is not there. */
+html.jellyflix.nf-tvhome body .homePage .nf-rows:has(> .nf-home-empty) {
+  transform: none !important;
+}
+html.jellyflix.nf-tvhome .nf-home-empty {
+  min-height: 100vh;
+}
+html.jellyflix .amb-hero:not(.amb-skeleton) ~ .nf-rows > .nf-home-empty {
+  display: none;
+}
+/* The core asks for the billboard again on every pass: no blank block. */
+html.jellyflix .amb-hero.amb-skeleton:has(~ .nf-rows > .nf-home-empty) {
+  display: none;
+}
+
+/* ---------- row that could not be loaded ---------- */
+html.jellyflix .nf-row-fail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px var(--nf-gutter-r) 12px var(--nf-gutter-l);
+  color: #b3b3b3;
+  font-size: 15px;
+}
+html.jellyflix .nf-row-fail-btn {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(109, 109, 110, 0.7);
+  color: #fff;
+  font: 700 15px var(--amb-font);
+  cursor: pointer;
+}
+html.jellyflix .nf-row-fail-btn:hover {
+  background: rgba(109, 109, 110, 0.4);
+}
+html.jellyflix .nf-row-fail-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }

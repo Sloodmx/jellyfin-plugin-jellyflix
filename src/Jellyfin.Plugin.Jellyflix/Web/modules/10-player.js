@@ -5,10 +5,10 @@
   if (!A) { return; }
 
   A.addStrings({
-    en: { close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused', plNextKicker: 'Up next', plNextAir: 'Airs {0}', plNextIn: 'Playing in {0}s', plNextCancel: 'Cancel', plQualityLowered: 'Quality lowered to prevent buffering', plQualityRestore: 'Restore quality', plQualityLimited: 'Quality limited after buffering' },
-    fr: { close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause', plNextKicker: '\u00c0 suivre', plNextAir: 'Diffusion {0}', plNextIn: 'Lecture dans {0}s', plNextCancel: 'Annuler', plQualityLowered: 'Qualit\u00e9 r\u00e9duite pour \u00e9viter le buffering', plQualityRestore: 'R\u00e9tablir', plQualityLimited: 'Qualit\u00e9 limit\u00e9e suite au buffering' },
-    de: { close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert', plNextKicker: 'Als N\u00e4chstes', plNextAir: 'Ausstrahlung {0}', plNextIn: 'Wiedergabe in {0}s', plNextCancel: 'Abbrechen', plQualityLowered: 'Qualit\u00e4t reduziert, um Puffern zu vermeiden', plQualityRestore: 'Qualit\u00e4t wiederherstellen', plQualityLimited: 'Qualit\u00e4t nach Puffern begrenzt' },
-    es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa', plNextKicker: 'A continuaci\u00f3n', plNextAir: 'Emisi\u00f3n {0}', plNextIn: 'Reproducci\u00f3n en {0}s', plNextCancel: 'Cancelar', plQualityLowered: 'Calidad reducida para evitar el buffering', plQualityRestore: 'Restaurar calidad', plQualityLimited: 'Calidad limitada tras el buffering' }
+    en: { close: 'Close', plWatching: 'You\u2019re watching', plUpNext: 'Next Episode', plPlayNow: 'Play', plEp: 'S{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Season {0}: Ep. {1}', plPaused: 'Paused', plNextKicker: 'Up next', plNextAir: 'Airs {0}', plNextIn: 'Playing in {0}s', plNextCancel: 'Watch credits', plSettings: 'Settings', plQualityLowered: 'Quality lowered to prevent buffering', plQualityRestore: 'Restore quality', plQualityLimited: 'Quality limited after buffering' },
+    fr: { close: 'Fermer', plWatching: 'Vous regardez', plUpNext: '\u00c9pisode suivant', plPlayNow: 'Lecture', plEp: 'S{0}:E{1}', plE: '\u00c9{0}', plSeasonEp: 'Saison {0} : \u00e9p. {1}', plPaused: 'En pause', plNextKicker: '\u00c0 suivre', plNextAir: 'Diffusion {0}', plNextIn: 'Lecture dans {0}s', plNextCancel: 'Voir le g\u00e9n\u00e9rique', plSettings: 'Param\u00e8tres', plQualityLowered: 'Qualit\u00e9 r\u00e9duite pour \u00e9viter le buffering', plQualityRestore: 'R\u00e9tablir', plQualityLimited: 'Qualit\u00e9 limit\u00e9e suite au buffering' },
+    de: { close: 'Schlie\u00dfen', plWatching: 'Sie sehen gerade', plUpNext: 'N\u00e4chste Folge', plPlayNow: 'Abspielen', plEp: 'S{0}:F{1}', plE: 'F{0}', plSeasonEp: 'Staffel {0}: F. {1}', plPaused: 'Pausiert', plNextKicker: 'Als N\u00e4chstes', plNextAir: 'Ausstrahlung {0}', plNextIn: 'Wiedergabe in {0}s', plNextCancel: 'Abspann ansehen', plSettings: 'Einstellungen', plQualityLowered: 'Qualit\u00e4t reduziert, um Puffern zu vermeiden', plQualityRestore: 'Qualit\u00e4t wiederherstellen', plQualityLimited: 'Qualit\u00e4t nach Puffern begrenzt' },
+    es: { close: 'Cerrar', plWatching: 'Est\u00e1s viendo', plUpNext: 'Siguiente episodio', plPlayNow: 'Reproducir', plEp: 'T{0}:E{1}', plE: 'E{0}', plSeasonEp: 'Temporada {0}: ep. {1}', plPaused: 'En pausa', plNextKicker: 'A continuaci\u00f3n', plNextAir: 'Emisi\u00f3n {0}', plNextIn: 'Reproducci\u00f3n en {0}s', plNextCancel: 'Ver los cr\u00e9ditos', plSettings: 'Configuraci\u00f3n', plQualityLowered: 'Calidad reducida para evitar el buffering', plQualityRestore: 'Restaurar calidad', plQualityLimited: 'Calidad limitada tras el buffering' }
   });
 
   /* Jellyfin's own translation when available, else our module string. */
@@ -29,6 +29,7 @@
     next: null,
     timer: null,
     pause: null,
+    end: null,
     countMax: 0
   };
 
@@ -54,8 +55,6 @@
     token: 0
   };
   var playbackManager = null;
-  var pmLoading = false;
-  var pmQueue = [];
   var itemLoadGen = 0;
   var itemPendingId = null;
   var itemLastId = null;
@@ -259,13 +258,11 @@
       box.appendChild(A.el('span', 'amb-osd-title'));
       box.appendChild(A.el('span', 'amb-osd-sub'));
     }
-    /* Sit in the control row as the flexible middle cell so the title can
-       never run under the right-hand buttons; ellipsis when tight. */
-    var spacer = page.querySelector('.videoOsdBottom .buttons .osdTimeText');
-    if (spacer && spacer.nextSibling !== box) {
-      spacer.parentNode.insertBefore(box, spacer.nextSibling);
-    } else if (!spacer && !box.parentNode) {
+    /* Our own node over the header, next to the back arrow: the header itself
+       is rendered by React and must not get foreign children. */
+    if (box.parentNode !== page) {
       page.appendChild(box);
+      placeOsdInfo();
     }
     var item = state.item;
     var key = item ? item.Id : '';
@@ -277,6 +274,18 @@
       sub = (item.IndexNumber != null ? A.t('plE', item.IndexNumber) + ' ' : '') + (item.Name || '');
     }
     box.querySelector('.amb-osd-sub').textContent = sub;
+  }
+
+  /* The title stops before the first button on the right of the header. */
+  function placeOsdInfo() {
+    var box = document.querySelector('#videoOsdPage .amb-osd-info');
+    if (!box) { return; }
+    var edge = window.innerWidth;
+    document.querySelectorAll('.MuiAppBar-root button, .skinHeader button, .skinHeader .headerClock').forEach(function (b) {
+      var rect = b.getBoundingClientRect();
+      if (rect.width && rect.left > window.innerWidth / 2) { edge = Math.min(edge, rect.left); }
+    });
+    box.style.right = (window.innerWidth - edge + 8) + 'px';
   }
 
   /* ---------------- Up Next ---------------- */
@@ -372,6 +381,34 @@
     var btn = dlg.querySelector(selector);
     if (!btn) { return; }
     try { btn.click(); } catch (e) { /* ignore */ }
+    if (selector !== '.btnHide') { return; }
+    /* The client ends the hiding (and gives the controls back) on
+       "transitionend", which never comes for a card we keep invisible. */
+    setTimeout(function () {
+      if (dlg.isConnected && dlg.classList.contains('upNextDialog-hidden') && !dlg.classList.contains('hide')) {
+        dlg.dispatchEvent(new Event('transitionend'));
+      }
+    }, 400);
+  }
+
+  /* Seconds left, null when unknown (live). */
+  function timeLeft() {
+    var v = state.video;
+    return v && v.duration && isFinite(v.duration) ? v.duration - v.currentTime : null;
+  }
+
+  /* Seconds left at which Playing Next starts: the client's own rule (30 to
+     40 s by length), or earlier when the end credits opened it. */
+  function endZone(left) {
+    var d = state.video.duration;
+    var lead = d >= 3000 ? 40 : (d >= 2400 ? 35 : 30);
+    return Math.max(lead, Math.min(left, d * 0.2));
+  }
+
+  function dismissNext() {
+    state.end = null;
+    clickNativeUpNext('.btnHide');
+    hideNextScreen();
   }
 
   function formatAirDate(value) {
@@ -401,6 +438,13 @@
       }
     } catch (e) { url = null; }
     return url;
+  }
+
+  function focusOverlayButton(btn) {
+    if (!btn) { return; }
+    try { btn.focus({ preventScroll: true }); } catch (e) {
+      try { btn.focus(); } catch (e2) { /* ignore */ }
+    }
   }
 
   function buildNextScreen() {
@@ -449,27 +493,36 @@
       clickNativeUpNext('.btnStartNow');
     });
     cancel.addEventListener('click', function () {
-      clickNativeUpNext('.btnHide');
+      dismissNext();
     });
-    function focusOverlayButton(btn) {
-      if (!btn) { return; }
-      try { btn.focus({ preventScroll: true }); } catch (e) {
-        try { btn.focus(); } catch (e2) { /* ignore */ }
-      }
-    }
     var keyHandler = function (e) {
+      /* A panel or a menu above keeps its own keys. */
+      if (menuOpen()) { return; }
       var key = e.key;
       var code = e.keyCode;
       var buttons = [play, cancel];
       if (key === 'Escape' || key === 'Esc' || code === 27 || code === 461 || code === 10009) {
-        var dlg = document.querySelector('#videoOsdPage .upNextDialog');
-        var hide = dlg && dlg.querySelector('.btnHide');
         e.preventDefault();
         e.stopPropagation();
         if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
-        if (hide) {
-          try { hide.click(); } catch (err) { /* ignore */ }
-        }
+        dismissNext();
+        return;
+      }
+      /* Enter is ours too: the client may answer it by showing its controls
+         and moving the focus there. Up and Down have nowhere to go. */
+      if (key === 'Enter' || code === 13) {
+        var active = buttons.indexOf(document.activeElement);
+        if (active < 0) { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
+        if (!e.repeat) { buttons[active].click(); }
+        return;
+      }
+      if (key === 'ArrowUp' || key === 'ArrowDown' || code === 38 || code === 40) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) { e.stopImmediatePropagation(); }
         return;
       }
       if (key === 'Tab' || code === 9) {
@@ -540,10 +593,12 @@
     ui.desc.style.display = overview ? '' : 'none';
   }
 
-  function updateNextCountdown(ui, dlg) {
-    var cd = dlg.querySelector('.upNextDialog-countdownText');
+  function updateNextCountdown(ui, dlg, left) {
+    var cd = dlg && dlg.querySelector('.upNextDialog-countdownText');
     var secs = null;
-    if (cd) {
+    if (left != null) {
+      secs = Math.max(0, Math.round(left));
+    } else if (cd) {
       var digits = (cd.textContent || '').replace(/[^0-9]/g, '');
       if (digits) { secs = parseInt(digits, 10); }
     }
@@ -568,7 +623,23 @@
     var dlg = document.querySelector('#videoOsdPage .upNextDialog');
     var next = state.next;
     var visible = !!(dlg && dlg.isConnected && !dlg.classList.contains('hide') && !dlg.classList.contains('upNextDialog-hidden'));
-    if (!next || !visible) {
+    var left = timeLeft();
+    if (state.end && state.end.id !== state.itemId) { state.end = null; }
+    if (visible && next && left != null && !state.end) {
+      state.end = { id: state.itemId, zone: endZone(left), back: false };
+    }
+    var end = state.end;
+    if (end && visible) { end.count = !!dlg.querySelector('.upNextDialog-countdownText'); }
+    if (visible && end && left > end.zone + 2) {
+      /* Moved back out of the ending. The client shows its card only once per
+         episode, so from here on the screen follows the time left. */
+      end.back = true;
+      hideNextScreen();
+      clickNativeUpNext('.btnHide');
+      return;
+    }
+    var again = !visible && !!end && end.back && left != null && left <= end.zone && !state.video.ended;
+    if (!next || (!visible && !again)) {
       hideNextScreen();
       return;
     }
@@ -582,17 +653,13 @@
     }
     var ui = nextScreen;
     fillNextScreen(ui, next);
-    updateNextCountdown(ui, dlg);
-    if (!root.classList.contains('amb-next-open')) {
-      root.classList.add('amb-next-open');
-      var ae = document.activeElement;
-      var typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable));
-      if (!typing) {
-        try { ui.play.focus({ preventScroll: true }); } catch (e) {
-          try { ui.play.focus(); } catch (e2) { /* ignore */ }
-        }
-      }
-    }
+    updateNextCountdown(ui, dlg, again && end.count ? left : null);
+    root.classList.add('amb-next-open');
+    /* Checked on every tick: the client also moves the focus when its own card
+       or controls appear, and a panel above gives it back when it closes. */
+    var ae = document.activeElement;
+    var typing = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable));
+    if (!ui.el.contains(ae) && !(typing && ae.type !== 'range') && !menuOpen()) { focusOverlayButton(ui.play); }
   }
 
   /* ---------------- Audio / subtitle sheets ----------------
@@ -620,9 +687,9 @@
     return src ? A.trackLabels(src, type) : {};
   }
 
-  function decorateSheet(kind) {
-    var sheet = document.querySelector('.actionSheet.opened');
-    if (!sheet || sheet.getAttribute('data-amb-sheet')) { return !!sheet; }
+  function decorateSheet(kind, title) {
+    var sheet = document.querySelector('.actionSheet.opened:not([data-amb-sheet])');
+    if (!sheet) { return false; }
     sheet.setAttribute('data-amb-sheet', kind);
     sheet.classList.add('amb-sheet', 'amb-sheet-' + kind);
     // Visible close button: same as a click outside the panel, which the
@@ -641,6 +708,15 @@
       });
       sheet.appendChild(x);
     }
+    var content = sheet.querySelector('.actionSheetContent');
+    if (title && content && !content.querySelector('.actionSheetTitle')) {
+      content.insertBefore(A.el('h1', 'actionSheetTitle', title), content.firstChild);
+      /* The client placed the sheet before it grew (offsetHeight: the opening
+         animation still scales it). */
+      var top = parseFloat(sheet.style.top);
+      var max = window.innerHeight - sheet.offsetHeight - 10;
+      if (top > max) { sheet.style.top = Math.max(10, max) + 'px'; }
+    }
     if (kind === 'audio' || kind === 'subs') {
       var names = playingLabels(kind === 'audio' ? 'Audio' : 'Subtitle');
       sheet.querySelectorAll('.actionSheetItemText').forEach(function (t) {
@@ -653,11 +729,11 @@
     return true;
   }
 
-  function watchSheet(kind) {
+  function watchSheet(kind, title) {
     stopSheetWatch();
     var n = 0;
     sheetWatch = setInterval(function () {
-      if (decorateSheet(kind) || ++n > 40) {
+      if (decorateSheet(kind, title) || ++n > 40) {
         stopSheetWatch();
       }
     }, 50);
@@ -665,11 +741,17 @@
 
   document.addEventListener('click', function (e) {
     if (!enabled() || !on(cfg().PlayerSkin) || !inPlayer() || !e.target || !e.target.closest) { return; }
+    var row = e.target.closest('.actionSheet.amb-sheet-settings .actionSheetMenuItem');
+    if (row) {
+      var name = row.querySelector('.actionSheetItemText');
+      watchSheet('option', name ? name.textContent.trim() : '');
+      return;
+    }
     var b = e.target.closest('.videoOsdBottom button');
     if (!b) { return; }
     if (b.classList.contains('btnSubtitles')) { watchSheet('subs'); }
     else if (b.classList.contains('btnAudio')) { watchSheet('audio'); }
-    else if (b.classList.contains('btnVideoOsdSettings')) { watchSheet('settings'); }
+    else if (b.classList.contains('btnVideoOsdSettings')) { watchSheet('settings', tr('Settings', 'plSettings')); }
   }, true);
 
   /* ---------------- Pause screen ---------------- */
@@ -689,6 +771,7 @@
 
   function hidePause() {
     clearTimer();
+    root.classList.remove('amb-pause-on');
     if (state.pause) {
       state.pause.classList.remove('is-on');
     }
@@ -703,7 +786,8 @@
     state.timer = setTimeout(function () {
       state.timer = null;
       var vv = state.video;
-      if (!vv || !vv.paused || vv.seeking || vv.ended || !inPlayer() || !enabled() || menuOpen() || !on(cfg().PauseScreen)) { return; }
+      if (!vv || !vv.paused || vv.seeking || vv.ended || !inPlayer() || !enabled() || !on(cfg().PauseScreen)) { return; }
+      if (menuOpen()) { armPause(); return; }
       showPause();
     }, Math.max(1, d) * 1000);
   }
@@ -781,6 +865,7 @@
     state.pause = ov;
     fillPause(ov);
     ov.classList.add('is-on');
+    root.classList.add('amb-pause-on');
   }
 
   function onInteract() {
@@ -836,6 +921,8 @@
     listen(v, 'pause', abortBufStall);
     listen(v, 'ended', abortBufStall);
     listen(v, 'emptied', onBufEmptied);
+    /* Usually already playing by the time we find it. */
+    if (!v.paused && v.readyState > 2) { onBufPlaying(); }
   }
 
   /* ---------------- Buffering-aware quality fallback ----------------
@@ -929,7 +1016,7 @@
     finishBufStall();
     if (first && !buf.learnedChecked) {
       buf.learnedChecked = true;
-      maybeApplyLearnedLimit();
+      announceLearnedLimit();
     }
   }
 
@@ -964,46 +1051,36 @@
     return target < cur ? target : 0;
   }
 
-  function withPlaybackManager(cb) {
-    if (playbackManager) {
-      try { cb(playbackManager); } catch (e) { /* ignore */ }
-      return;
-    }
-    var direct = window.playbackManager;
-    if (direct && typeof direct.setMaxStreamingBitrate === 'function') {
-      playbackManager = direct;
-      try { cb(direct); } catch (e2) { /* ignore */ }
-      return;
-    }
-    var req = window.require || window.requirejs;
-    if (typeof req !== 'function') { return; }
-    pmQueue.push(cb);
-    if (pmLoading) { return; }
-    pmLoading = true;
+  /* Jellyfin 12.4 has neither window.playbackManager nor require(). The
+     webpack runtime hands its loader to any chunk that asks for it, and the
+     manager's module is always loaded while something plays: find it by the
+     methods it defines. Anything unexpected means no manager and no fallback. */
+  function isManager(o) {
+    return !!o && typeof o.getMaxStreamingBitrate === 'function' && typeof o.setMaxStreamingBitrate === 'function' &&
+      typeof o.enableAutomaticBitrateDetection === 'function' && typeof o.getCurrentPlayer === 'function';
+  }
+
+  function findPlaybackManager() {
+    if (playbackManager) { return playbackManager; }
+    if (isManager(window.playbackManager)) { return (playbackManager = window.playbackManager); }
+    var chunks = window.webpackChunk;
+    if (!chunks || typeof chunks.push !== 'function' || chunks.push === Array.prototype.push) { return null; }
     try {
-      req(['playbackManager'], function (mod) {
-        pmLoading = false;
-        var pm = null;
-        if (mod && typeof mod.setMaxStreamingBitrate === 'function') { pm = mod; }
-        else if (mod && mod.default && typeof mod.default.setMaxStreamingBitrate === 'function') { pm = mod.default; }
-        if (!pm && window.playbackManager && typeof window.playbackManager.setMaxStreamingBitrate === 'function') {
-          pm = window.playbackManager;
-        }
-        var q = pmQueue;
-        pmQueue = [];
-        if (!pm) { return; }
-        playbackManager = pm;
-        q.forEach(function (fn) {
-          try { fn(pm); } catch (e) { /* ignore */ }
+      var load = null;
+      chunks.push([['jellyflix-' + Date.now()], {}, function (r) { load = r; }]);
+      if (!load || !load.m) { return null; }
+      Object.keys(load.m).some(function (id) {
+        var src = Function.prototype.toString.call(load.m[id]);
+        if (!/\.setMaxStreamingBitrate\s*=/.test(src) || !/\.enableAutomaticBitrateDetection\s*=/.test(src)) { return false; }
+        var mod = load(id);
+        return Object.keys(mod || {}).some(function (k) {
+          if (!isManager(mod[k])) { return false; }
+          playbackManager = mod[k];
+          return true;
         });
-      }, function () {
-        pmLoading = false;
-        pmQueue = [];
       });
-    } catch (e3) {
-      pmLoading = false;
-      pmQueue = [];
-    }
+    } catch (e) { /* no manager */ }
+    return playbackManager;
   }
 
   function setMaxBitrate(pm, options) {
@@ -1018,14 +1095,9 @@
     } catch (e) { /* ignore */ }
   }
 
+  /* '' until the client has signed in. */
   function bufferUserId() {
-    try {
-      var api = A.api();
-      if (api && typeof api.getCurrentUserId === 'function') { return api.getCurrentUserId() || ''; }
-    } catch (e) { /* ignore */ }
-    try {
-      return typeof A.userKey === 'function' ? (A.userKey() || '') : '';
-    } catch (e2) { return ''; }
+    try { return A.api().getCurrentUserId() || ''; } catch (e) { return ''; }
   }
 
   function readBufferLimit() {
@@ -1034,34 +1106,57 @@
       if (!raw) { return null; }
       var rec = JSON.parse(raw);
       if (!rec || typeof rec.bitrate !== 'number' || !(rec.bitrate > 0)) { return null; }
-      if (!rec.until || rec.until <= Date.now()) {
-        window.localStorage.removeItem(BUFFER_LIMIT_KEY);
-        return null;
-      }
       return rec;
     } catch (e) { return null; }
   }
 
-  function activeBufferLimit() {
-    var rec = readBufferLimit();
-    if (!rec) { return null; }
-    var uid = bufferUserId();
-    if ((rec.userId || '') !== (uid || '')) { return null; }
-    return rec;
+  /* Jellyfin saves a bitrate choice in this browser: automatic mode off plus
+     the rate. Without care our temporary limit would last forever. */
+  function savedQuality(net) {
+    return { auto: 'enableautobitratebitrate-Video-' + net, max: 'maxbitrate-Video-' + net };
+  }
+
+  /* Is the saved quality still the one we set? If not, the viewer chose
+     another one since and it is not ours to change. */
+  function limitInPlace(rec) {
+    try {
+      var k = savedQuality(rec.net);
+      return window.localStorage.getItem(k.auto) === 'false' && Number(window.localStorage.getItem(k.max)) === rec.bitrate;
+    } catch (e) { return false; }
   }
 
   function storeBufferLimit(bitrate) {
     try {
+      var net = String((A.api().getSavedEndpointInfo() || {}).IsInNetwork);
       window.localStorage.setItem(BUFFER_LIMIT_KEY, JSON.stringify({
         userId: bufferUserId(),
         bitrate: bitrate,
+        net: net,
+        prev: window.localStorage.getItem(savedQuality(net).max),
         until: Date.now() + BUFFER_LIMIT_TTL
       }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* Forget the limit and put the saved quality back to automatic. */
+  function clearBufferLimit() {
+    var rec = readBufferLimit();
+    if (!rec) { return; }
+    try {
+      window.localStorage.removeItem(BUFFER_LIMIT_KEY);
+      if (!limitInPlace(rec)) { return; }
+      var k = savedQuality(rec.net);
+      window.localStorage.setItem(k.auto, 'true');
+      if (rec.prev) { window.localStorage.setItem(k.max, rec.prev); }
     } catch (e) { /* ignore */ }
   }
 
-  function clearBufferLimit() {
-    try { window.localStorage.removeItem(BUFFER_LIMIT_KEY); } catch (e) { /* ignore */ }
+  /* Expired, or another account signed in. */
+  function dropStaleLimit() {
+    var rec = readBufferLimit();
+    var uid = rec && bufferUserId();
+    if (rec && (!(rec.until > Date.now()) || (uid && rec.userId !== uid))) { clearBufferLimit(); }
   }
 
   function playerToast(message, actionLabel, onAction) {
@@ -1124,21 +1219,19 @@
     playerToast(message, label, opts.onAction);
   }
 
-  function restoreQuality(pm, fallbackBitrate) {
+  function restoreQuality() {
     clearBufferLimit();
-    var apply = function (p) {
-      if (!p || typeof p.setMaxStreamingBitrate !== 'function') { return; }
-      var bitrate = fallbackBitrate;
-      if (!(bitrate > 0) && typeof p.getMaxStreamingBitrate === 'function') {
-        bitrate = toBitrate(p.getMaxStreamingBitrate());
-      }
-      setMaxBitrate(p, { enableAutomaticBitrateDetection: true, maxBitrate: bitrate || 0 });
-    };
-    if (pm) {
-      apply(pm);
-      return;
-    }
-    withPlaybackManager(apply);
+    var pm = inPlayer() && findPlaybackManager();
+    if (pm) { setMaxBitrate(pm, { enableAutomaticBitrateDetection: true, maxBitrate: 0 }); }
+  }
+
+  /* What the stream really needs: a limit above the file's own bitrate would
+     only reload the same direct-play stream. */
+  function streamBitrate(pm) {
+    var cur = toBitrate(pm.getMaxStreamingBitrate());
+    var src = null;
+    try { src = pm.currentMediaSource(pm.getCurrentPlayer()); } catch (e) { /* unknown */ }
+    return src && src.Bitrate > 0 ? Math.min(cur, src.Bitrate) : cur;
   }
 
   function tryTriggerQuality() {
@@ -1147,37 +1240,40 @@
     if (!v || v.paused || v.ended) { return; }
     buf.triggered = true;
     var token = buf.token;
-    withPlaybackManager(function (pm) {
-      if (token !== buf.token || !inPlayer() || !enabled()) { return; }
-      if (!pm || typeof pm.getMaxStreamingBitrate !== 'function' || typeof pm.setMaxStreamingBitrate !== 'function') { return; }
-      var auto = typeof pm.enableAutomaticBitrateDetection === 'function' ? pm.enableAutomaticBitrateDetection() : true;
-      if (auto === false) { return; }
-      var cur = toBitrate(pm.getMaxStreamingBitrate());
-      if (!(cur > 800000)) { return; }
-      var target = lowerBitrate(cur);
-      if (!(target > 0) || target >= cur) { return; }
-      setMaxBitrate(pm, { enableAutomaticBitrateDetection: false, maxBitrate: target });
-      storeBufferLimit(target);
-      notifyQuality('plQualityLowered', function () { restoreQuality(pm, cur); });
-    });
+    var pm = findPlaybackManager();
+    var target = 0;
+    try {
+      if (!pm || !pm.enableAutomaticBitrateDetection()) { return; }
+      target = lowerBitrate(streamBitrate(pm));
+      if (!(target > 0)) { return; }
+      /* Below the file's bitrate the server has to transcode. Same condition
+         as the client's own quality menu: without the right, the player would
+         stop with an error. */
+      A.api().getCurrentUser().then(function (user) {
+        if (token !== buf.token || !inPlayer() || !enabled() || !pm.enableAutomaticBitrateDetection()) { return; }
+        if (!user || !user.Policy || !user.Policy.EnableVideoPlaybackTranscoding) { return; }
+        if (!storeBufferLimit(target)) { return; }
+        setMaxBitrate(pm, { enableAutomaticBitrateDetection: false, maxBitrate: target });
+        notifyQuality('plQualityLowered', restoreQuality);
+      }).catch(function () { /* keep the current quality */ });
+    } catch (e) { /* keep the current quality */ }
   }
 
-  function maybeApplyLearnedLimit() {
+  /* A limit set earlier is still the saved quality, so this playback already
+     uses it: only say so, and offer the way back. */
+  function announceLearnedLimit() {
     if (!enabled() || !inPlayer()) { return; }
-    var rec = activeBufferLimit();
-    if (!rec || !(rec.bitrate > 0)) { return; }
-    var token = buf.token;
-    withPlaybackManager(function (pm) {
-      if (token !== buf.token || !inPlayer() || !enabled()) { return; }
-      if (!pm || typeof pm.getMaxStreamingBitrate !== 'function' || typeof pm.setMaxStreamingBitrate !== 'function') { return; }
-      var again = activeBufferLimit();
-      if (!again || !(again.bitrate > 0)) { return; }
-      var auto = typeof pm.enableAutomaticBitrateDetection === 'function' ? pm.enableAutomaticBitrateDetection() : true;
-      if (auto === false) { return; }
-      setMaxBitrate(pm, { enableAutomaticBitrateDetection: false, maxBitrate: again.bitrate });
-      buf.triggered = true;
-      notifyQuality('plQualityLimited', function () { restoreQuality(pm, 0); });
-    });
+    dropStaleLimit();
+    var rec = readBufferLimit();
+    if (!rec) { return; }
+    if (!limitInPlace(rec)) { clearBufferLimit(); return; }
+    buf.triggered = true;
+    var pm = findPlaybackManager();
+    try {
+      var src = pm && pm.currentMediaSource(pm.getCurrentPlayer());
+      if (src && src.Bitrate > 0 && src.Bitrate <= rec.bitrate) { return; }
+    } catch (e) { /* unknown bitrate */ }
+    notifyQuality('plQualityLimited', restoreQuality);
   }
 
   ['mousemove', 'pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(function (ev) {
@@ -1192,7 +1288,10 @@
 
   function syncOsd() {
     var b = osdNode;
-    root.classList.toggle('amb-osd-up', !!(enabled() && on(cfg().PlayerSkin) && b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide')));
+    var was = root.classList.contains('amb-osd-up');
+    var up = !!(enabled() && on(cfg().PlayerSkin) && b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide'));
+    root.classList.toggle('amb-osd-up', up);
+    if (up && !was) { placeOsdInfo(); }
   }
 
   function watchOsd() {
@@ -1215,8 +1314,7 @@
      "1080p - 8 Mbps". Audio options have no maxHeight and use rates that
      are not in the video ladder, so they are left untouched. */
   var LADDER = [[20000000, 2160], [10000000, 1440], [6000000, 1080], [1500000, 720], [720000, 480], [0, 360]];
-  /* Jellyfin 12.4 qualityOptions bitrate ladders, used when the web client
-     module cannot be loaded through AMD require(). */
+  /* Bitrate ladders of the Jellyfin 12.4 client (qualityOptions). */
   var VIDEO_OPTIONS = [
     [120000000, 2160], [80000000, 2160], [60000000, 2160], [40000000, 2160],
     [20000000, 2160], [15000000, 1440], [10000000, 1440], [8000000, 1080],
@@ -1224,38 +1322,6 @@
     [720000, 480], [420000, 360]
   ];
   var AUDIO_OPTIONS = [2000000, 1500000, 1000000, 320000, 256000, 192000, 128000, 96000, 64000];
-  var qualInfo = null;
-  var qualLoading = false;
-
-  function loadQualityOptions() {
-    if (qualLoading || qualInfo) { return; }
-    qualLoading = true;
-    qualInfo = { video: null, audio: null };
-    try {
-      var req = window.require || window.requirejs;
-      if (typeof req !== 'function') {
-        qualLoading = false;
-        qualInfo = null;
-        return;
-      }
-      req(['qualityOptions'], function (q) {
-        try {
-          var mod = q && q.getVideoQualityOptions ? q : (q && q.default) || q;
-          var v = mod && mod.getVideoQualityOptions ? mod.getVideoQualityOptions({ enableAuto: true }) : null;
-          var a = mod && mod.getAudioQualityOptions ? mod.getAudioQualityOptions({ enableAuto: true }) : null;
-          if (Array.isArray(v)) {
-            qualInfo.video = v.filter(function (o) { return o && isFinite(o.bitrate) && o.bitrate > 0; })
-              .map(function (o) { return { bitrate: Number(o.bitrate), maxHeight: Number(o.maxHeight) || 0 }; });
-          }
-          if (Array.isArray(a)) {
-            qualInfo.audio = a.filter(function (o) { return o && isFinite(o.bitrate); })
-              .map(function (o) { return Number(o.bitrate); });
-          }
-          if (inPlayer() && enabled() && on(cfg().PlayerSkin)) { labelQualityMenu(); }
-        } catch (e) { qualInfo = { video: null, audio: null }; }
-      }, function () { qualInfo = { video: null, audio: null }; });
-    } catch (e) { qualInfo = { video: null, audio: null }; }
-  }
 
   function nearRate(rate, target) {
     return Math.abs(rate - target) <= 1;
@@ -1271,18 +1337,8 @@
   function isVideoQualityMenu(rates) {
     var videoMap = {};
     var audioMap = {};
-    var v = qualInfo && qualInfo.video && qualInfo.video.length ? qualInfo.video : null;
-    var a = qualInfo && qualInfo.audio && qualInfo.audio.length ? qualInfo.audio : null;
-    if (v) {
-      v.forEach(function (o) { videoMap[o.bitrate] = o.maxHeight || 0; });
-    } else {
-      VIDEO_OPTIONS.forEach(function (pair) { videoMap[pair[0]] = pair[1]; });
-    }
-    if (a) {
-      a.forEach(function (r) { audioMap[r] = 1; });
-    } else {
-      AUDIO_OPTIONS.forEach(function (r) { audioMap[r] = 1; });
-    }
+    VIDEO_OPTIONS.forEach(function (pair) { videoMap[pair[0]] = pair[1]; });
+    AUDIO_OPTIONS.forEach(function (r) { audioMap[r] = 1; });
     var videoOnly = false;
     for (var i = 0; i < rates.length; i++) {
       if (!inRates(videoMap, rates[i])) { return false; }
@@ -1292,12 +1348,6 @@
   }
 
   function videoHeightFor(bps) {
-    var v = qualInfo && qualInfo.video && qualInfo.video.length ? qualInfo.video : null;
-    if (v) {
-      for (var j = 0; j < v.length; j++) {
-        if (nearRate(v[j].bitrate, bps) && v[j].maxHeight > 0) { return v[j].maxHeight; }
-      }
-    }
     for (var k = 0; k < VIDEO_OPTIONS.length; k++) {
       if (nearRate(VIDEO_OPTIONS[k][0], bps)) { return VIDEO_OPTIONS[k][1]; }
     }
@@ -1370,6 +1420,7 @@
     state.item = null;
     state.nextFor = null;
     state.next = null;
+    state.end = null;
     state.countMax = 0;
   }
 
@@ -1379,7 +1430,10 @@
     route: function () {
       root.classList.toggle('amb-in-player', enabled() && inPlayer());
       watchOsd();
-      if (!inPlayer()) { resetPlayer(); }
+      if (!inPlayer()) {
+        resetPlayer();
+        dropStaleLimit();
+      }
     },
     run: function () {
       var c = cfg();
@@ -1394,7 +1448,6 @@
         return;
       }
       if (inPlayer()) {
-        loadQualityOptions();
         if (on(c.PlayerSkin)) { labelQualityMenu(); }
       }
       watchOsd();

@@ -72,8 +72,8 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 ### Lecteur
 - Commandes repensées, bouton Passer, chapitres et carte du prochain épisode.
 - Menu qualité avec la résolution à côté du débit (« 1080p · 8 Mbps »), plafonné à la résolution source, et pistes audio correctement étiquetées (plus de mauvais libellé audio).
-- Qualité réactive au buffering : après des blocages significatifs répétés (ou un seul blocage long) en lecture automatique, le lecteur baisse le débit et affiche une action **Rétablir**. La limite temporaire est mémorisée par utilisateur jusqu'à 2 heures et peut être rétablie à tout moment.
-- Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Annuler.
+- Qualité réactive au buffering : après des blocages significatifs répétés (ou un seul blocage long) en lecture automatique, le lecteur baisse le débit et affiche une action **Rétablir**. La limite temporaire est mémorisée par utilisateur jusqu'à 2 heures et peut être rétablie à tout moment. Elle ne remplace jamais une qualité choisie à la main et demande un compte autorisé à transcoder la vidéo.
+- Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Voir le générique.
 - Les doublages français sont distingués quand les fichiers le permettent : « French (VFQ) », « French (VFF) », « French (VFI) ».
 - Écran de pause avec le logo du titre, le résumé et l'heure de fin.
 
@@ -146,7 +146,7 @@ Le catalogue de plugins Jellyfin ne suit que les versions stables. Jellyflix pro
 3. Cliquez sur **Check for updates**, puis **Install update** lorsqu'une build est proposée.
 4. Redémarrez Jellyfin pour charger la nouvelle DLL du plugin.
 
-Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (le numéro de version peut rester identique ; le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
+Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (affichée `v1.4.0.3-dev`, alors qu'une version stable est `v1.4.0.3` ; la page des plugins de Jellyfin ne montre que le numéro. Le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
 
 ## Applications TV (Samsung Tizen)
 
@@ -169,7 +169,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | **Marque** | | |
 | Nom de la marque | vide | Texte affiché en haut à gauche et sur la page de connexion. Vide = nom du serveur. |
 | URL du logo | vide | Image optionnelle (https://... ou /chemin) affichée à la place du nom. Les URL http(s) absolues sont récupérées et mises en cache côté serveur par le plugin (voir [Confidentialité](#confidentialité)). |
-| Hauteur du logo (px) | `44` | Hauteur du logo dans la barre du haut ; la page de connexion l'affiche deux fois plus grand. |
+| Hauteur du logo (px) | `44` | Hauteur du logo dans la barre du haut et sur la page de connexion (plafonnée sur téléphone). |
 | Couleur d'accent | `#e50914` | Couleur d'accent utilisée partout : boutons, barres de progression, focus, surbrillances. |
 | Taille des affiches | Moyenne | Taille des cartes dans les rangées et les bibliothèques. |
 | **Accueil** | | |
@@ -180,7 +180,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | Secondes par titre | `9` | Délai avant de passer au titre suivant. |
 | Lire les bandes-annonces dans le bandeau (`HeroTrailers`) | **désactivé** | Bande-annonce YouTube muette optionnelle (`youtube-nocookie.com`), ordinateur uniquement, jamais avec animations réduites. Transmet l'IP du visiteur et le domaine de votre serveur à YouTube - voir [Confidentialité](#confidentialité). |
 | Rangées façon streaming | activé | Remplace les sections d'accueil d'origine par des rangées pleine largeur. |
-| Masquer les grandes tuiles de bibliothèques | activé | Le menu du haut liste déjà les bibliothèques. |
+| Masquer les grandes tuiles de bibliothèques | activé | Le menu du haut liste déjà les bibliothèques. Ne s'applique que si les rangées façon streaming sont désactivées. |
 | Aperçu au survol | activé | Ordinateur uniquement : survoler une carte ouvre l'aperçu avec détails et actions rapides. |
 | Boutons Ma liste | activé | Ajoute les boutons + / ✓ sur le bandeau, dans les aperçus et dans les titres similaires. Désactivé = masqués partout. |
 | Durée du badge NOUVEAU (jours) | `7` | Les titres ajoutés depuis N jours ont un ruban. 0 le désactive. |
@@ -203,7 +203,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | Version audio par défaut | Automatique | Français québécois (VFQ), français de France (VFF) ou version originale pour les utilisateurs qui n'ont pas choisi. Chacun peut changer la sienne dans le menu du profil. |
 | **Connexion** | | |
 | Arrière-plan | Jellyfin par défaut | Écran de démarrage Jellyfin, arrière-plan uni ou mur d'affiches (affiches aléatoires, notes supérieures à 13 exclues). |
-| Bibliothèques du mur d'affiches (`PosterWallLibraryIds`) | vide (aucune affiche) | Bibliothèques dont les affiches peuvent apparaître sur le mur d'affiches optionnel de la page de connexion. Vide = aucune affiche (défaut sûr) ; sélectionnez au moins une bibliothèque pour activer le mur. |
+| Bibliothèques du mur d'affiches (`PosterWallLibraryIds`) | vide (aucune affiche) | Bibliothèques dont les affiches peuvent apparaître sur le mur d'affiches optionnel de la page de connexion. Vide = aucune affiche (défaut sûr) ; sélectionnez au moins une bibliothèque pour activer le mur. Saisissez les identifiants séparés par des virgules : ouvrez une bibliothèque, son identifiant est la valeur `topParentId` ou `parentId` dans la barre d'adresse. |
 | Lien « Mot de passe oublié » | vide | Page https:// optionnelle (par exemple un portail LDAP en libre-service). Vide = procédure Jellyfin d'origine. |
 | Afficher les tuiles de comptes (« Qui regarde ? ») | désactivé | Désactivé : demande toujours identifiant et mot de passe. Activé : les utilisateurs non masqués de l'écran de connexion apparaissent en tuiles. |
 | Masquer le bouton de photo de profil | désactivé | Masque les boutons d'image du profil et fait refuser par le serveur les envois/suppressions des non-administrateurs. |
@@ -230,7 +230,7 @@ Jellyflix n'utilise **aucune analyse, télémétrie, publicité ni suivi**, et n
 - **Liste des comptes masquée par défaut.** La page de connexion demande toujours identifiant et mot de passe, sauf si **Afficher les tuiles de comptes** est activé.
 - **Points d'accès anonymes** limités à ce dont une page déconnectée ou une application TV a besoin : `GET /Jellyflix/Config` (réglages d'affichage uniquement - jamais la clé API TMDb ni aucun autre secret), `/Jellyflix/jellyflix.css`, `/Jellyflix/jellyflix.js`, `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`, `/Jellyflix/BrandLogo` (logo configuré uniquement) et `/Jellyflix/LoginBackdrops` (vide sauf si le mur d'affiches est activé).
 - **Points d'accès authentifiés** : `GET /Jellyflix/Top10`, `GET /Jellyflix/Upcoming/{seriesId}`, `GET /Jellyflix/Calendar` et `GET /Jellyflix/NextEpisodes` exigent un utilisateur connecté ; le navigateur charge ensuite les éléments correspondants avec le jeton Jellyfin de cet utilisateur, donc les permissions Jellyfin s'appliquent. `GET`/`POST /Jellyflix/Me` exige un utilisateur connecté et ne lit/modifie que le choix de version audio de cet utilisateur. `GET /Jellyflix/Update/Check` et `POST /Jellyflix/Update/Install` exigent en plus un administrateur Jellyfin.
-- **Limite de qualité après buffering** : stockée uniquement dans le `localStorage` du navigateur (`jellyflix-buffer-limit-v1`) avec l'identifiant utilisateur, le débit cible et une expiration de 2 heures ; aucune donnée personnelle ni jeton.
+- **Limite de qualité après buffering** : stockée uniquement dans le `localStorage` du navigateur (`jellyflix-buffer-limit-v1`) avec l'identifiant utilisateur, le débit cible, le débit précédent, le type de réseau (local ou distant) et une expiration de 2 heures ; aucune donnée personnelle ni jeton. Pendant ce temps, le réglage de qualité enregistré par Jellyfin dans ce navigateur contient le débit limité ; il repasse en automatique quand la limite est levée ou expire.
 - **Données par utilisateur** : le choix de version audio est stocké dans `DataPath/jellyflix/users.json` sur le serveur (pas dans le navigateur, pas dans un fichier partagé) et les caches sont isolés par utilisateur. Aucun mot de passe ni jeton n'y est stocké.
 - **Photos de profil** : avec **Masquer le bouton de photo de profil**, le serveur refuse les envois/suppressions d'image des non-administrateurs même si le bouton était contourné.
 - **Journaux** : le plugin ne journalise ni jeton, ni mot de passe, ni clé API TMDb.

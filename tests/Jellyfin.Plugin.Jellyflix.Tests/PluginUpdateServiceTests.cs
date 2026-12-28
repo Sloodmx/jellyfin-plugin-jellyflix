@@ -289,6 +289,16 @@ public class PluginUpdateServiceTests
     }
 
     [Theory]
+    [InlineData("1.4.0.3-dev", "v1.4.0.3-dev")]
+    [InlineData("1.4.0.3", "v1.4.0.3")]
+    [InlineData(null, "v1.4.0.3")]
+    public void VersionName_MarksOnlyDevBuilds(string? informationalVersion, string expected)
+    {
+        var channel = PluginUpdateService.ChannelOfBuild(informationalVersion);
+        Assert.Equal(expected, PluginUpdateService.FormatVersionName("1.4.0.3", channel));
+    }
+
+    [Theory]
     [InlineData("latest", "latest", true)]
     [InlineData("LATEST", "latest", true)]
     [InlineData(" dev ", "dev", true)]
@@ -451,6 +461,7 @@ public class PluginUpdateServiceTests
 
         Assert.Equal("latest", status.Channel);
         Assert.Equal("1.3.2.6", status.CurrentVersion);
+        Assert.Equal("v" + status.RemoteVersion + (status.Channel == "dev" ? "-dev" : string.Empty), status.RemoteVersionName);
         Assert.Equal(new string('f', 64), status.CurrentDllSha256);
         Assert.Equal("1.3.2.7", status.RemoteVersion);
         Assert.Equal(Commit, status.RemoteCommit);

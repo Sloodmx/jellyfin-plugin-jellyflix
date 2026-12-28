@@ -34,7 +34,7 @@ html.jellyflix .amb-login-wall span {
 }
 html.jellyflix #loginPage {
   padding: 100px 0 60px !important;
-  font-family: 'Netflix Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--amb-font);
 }
 /* Card */
 html.jellyflix .amb-login-card {
@@ -55,6 +55,7 @@ html.jellyflix .amb-login-brand {
   position: fixed;
   top: 24px;
   left: 3.5vw;
+  max-width: 93vw;
   margin: 0;
   z-index: 5;
 }
@@ -154,7 +155,7 @@ html.jellyflix .amb-login-card .button-submit:hover {
   filter: brightness(0.85);
 }
 html.jellyflix .amb-login-card .button-submit:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid #fff !important; /* .emby-button removes it with !important */
   outline-offset: 2px;
 }
 /* Remember me: keep the DOM/tab order (title, fields, remember me, sign in)
@@ -238,6 +239,13 @@ html.jellyflix .amb-login-card.amb-login-profiles {
   padding: 0 !important;
   background: transparent;
 }
+/* Larger screens draw a glass panel behind the tiles: keep them off its edge. */
+@media (min-width: 801px) and (min-height: 501px), (min-width: 801px) and (pointer: fine) {
+  html.jellyflix .amb-login-card.amb-login-profiles {
+    width: min(966px, calc(100vw - 32px)); /* 900px of tiles */
+    padding: 44px 32px 32px !important;
+  }
+}
 html.jellyflix .amb-login-profiles .amb-who {
   font-size: 3.5vw !important;
   font-weight: 700 !important;
@@ -250,6 +258,7 @@ html.jellyflix .amb-login-profiles #divUsers {
 html.jellyflix .amb-login-profiles #divUsers .card {
   width: max(84px, 10vw) !important;
   max-width: 200px;
+  contain: layout style; /* paint containment cut the focus ring off */
 }
 html.jellyflix .amb-login-profiles #divUsers .cardScalable,
 html.jellyflix .amb-login-profiles #divUsers .cardImageContainer {
@@ -358,12 +367,14 @@ html.jellyflix.layout-tv .amb-login-brand .amb-login-name {
   html.jellyflix .amb-login-card {
     width: 100%;
     max-width: none;
+    margin: 0 auto !important;
     box-sizing: border-box;
     padding: 0 calc(24px + env(safe-area-inset-right, 0px)) 0 calc(24px + env(safe-area-inset-left, 0px)) !important;
     background: transparent;
   }
   html.jellyflix .amb-login-brand {
     position: absolute;
+    max-width: none;
     top: calc(env(safe-area-inset-top, 0px) + 48px);
     left: calc(24px + env(safe-area-inset-left, 0px));
     right: calc(24px + env(safe-area-inset-right, 0px));
@@ -377,9 +388,9 @@ html.jellyflix.layout-tv .amb-login-brand .amb-login-name {
   html.jellyflix .amb-login-name {
     font-size: 24px;
   }
-  html.jellyflix .amb-login-default {
-    width: 110px;
-    height: 32px;
+  html.jellyflix body .amb-login-default {
+    width: calc(min(var(--nf-logo-h, 44px), 44px) * 3.444);
+    height: min(var(--nf-logo-h, 44px), 44px);
   }
   html.jellyflix .amb-login-profiles .amb-who {
     font-size: 24px !important;
