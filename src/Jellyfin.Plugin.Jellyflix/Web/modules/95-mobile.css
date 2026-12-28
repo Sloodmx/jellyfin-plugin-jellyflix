@@ -283,3 +283,73 @@ html.jellyflix .jf-dskel-line.short {
     justify-content: center;
   }
 }
+
+/* ---------- phone watched toggles: the poster mark, as a button ----------
+   Episode stills, season picker and watch history. The button is
+   a transparent touch area; ::after draws the small disc behind the check.
+   Watched = white check, not watched = empty ring (grey check for a whole
+   season). The long selector list outranks the per-state rules of
+   20-episodes.css and 44-panels.css. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check) {
+    --seen-pad: 10px;
+    width: 44px;
+    height: 44px;
+    padding: var(--seen-pad);
+    border: 0;
+    border-radius: 0; /* a round box would lose the corners of the target */
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    outline: 0;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-season-seen, .nf-hi-check) {
+    position: relative;
+    z-index: 0;
+  }
+  /* Same centre line as the chevron of the grouped episodes. */
+  html.jellyflix:not(.layout-tv) .nf-hi-check {
+    margin-right: -2px;
+  }
+  /* The disc, not its margin, ends on the edge of the list. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-seen {
+    margin: 0 -10px 0 -6px;
+  }
+  /* Landscape phones are wider than the 800px rule that hides it. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-lbl {
+    display: none;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check)::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--seen-pad);
+    box-sizing: border-box;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 50%;
+    background: rgba(16, 16, 18, 0.72);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-seen, .amb-eps-season-seen, .nf-hi-check) .material-icons {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-seen, .nf-hi-check):not(.is-on) .material-icons {
+    visibility: hidden;
+  }
+  /* Alone next to the picker, an empty ring would not say what it does. */
+  html.jellyflix:not(.layout-tv) .amb-eps-season-seen:not(.is-on) .material-icons {
+    color: rgba(255, 255, 255, 0.5);
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-eps-row .amb-eps-thumb .amb-eps-seen, .amb-eps-season-seen, .nf-hi-check):focus-visible::after {
+    box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff;
+  }
+  /* On the still the disc sits in the corner. Browsers snap a tap to a button
+     a few px away: 36px wide keeps the whole play circle for playing. */
+  html.jellyflix:not(.layout-tv) .amb-eps-row .amb-eps-thumb .amb-eps-seen {
+    --seen-pad: 5px 5px 17px 9px;
+    width: 36px;
+    min-width: 0;
+  }
+}
