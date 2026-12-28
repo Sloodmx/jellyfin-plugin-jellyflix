@@ -15,6 +15,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Home: the progress of a started title no longer covers the billboard in a red block that also blocked Resume. Rows that fail to load are retried, an empty home says so instead of staying black, **See all** in Coming Soon reacts to the mouse, the billboard stays clear of the first row and keeps its pause, and badges no longer overlap.
 - Header: one line between 801 and 1100 px with many libraries, and the first click on the avatar no longer closes the menu that hovering just opened.
 - Hover preview: keyboard users can tab from card to card without being trapped; long titles and French buttons fit.
+- Hover preview: no more thin line under the title when the display is scaled (110, 125 or 150 %).
+- Lists such as a genre page: the poster grid is centred again, and posters no longer show the watched, favorite and menu buttons after a click; the hover preview has them.
 - Series and details: changing season no longer throws the page to its end, air dates are right west of UTC, the highlighted episode is the one Play launches, a slow Upcoming request no longer holds back the list, and pickers stay on screen and answer the arrow keys.
 - My List and libraries: empty states, a correct title count, one progress colour, and old `#/home?tab=1` links work on a cold start.
 - Player: all buttons fit on portrait tablets, Playing Next closes when seeking back and no longer loses the remote focus, subtitles are hidden behind the pause screen, the pause screen returns after a menu, the title shows on phones, and menus are readable.

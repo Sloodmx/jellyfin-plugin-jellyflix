@@ -245,6 +245,15 @@ html.jellyflix .libraryPage .itemsContainer.vertical-wrap,
 html.jellyflix.amb-r-library .itemsContainer.vertical-wrap {
   padding-right: var(--amb-gutter) !important;
 }
+/* List page (#/list, e.g. a genre): the wrapper already has side padding, so
+   the grid adds none, and the room Jellyfin keeps for the hidden alphabet
+   picker goes back to the grid. Otherwise the page sits left of centre. */
+html.jellyflix .libraryPage .padded-left.padded-right > .itemsContainer.vertical-wrap:not(.padded-left) {
+  padding-right: 0 !important;
+}
+html.jellyflix .libraryPage .padded-left.padded-right.padded-right-withalphapicker:not(.itemsContainer) {
+  padding-right: calc(3.3% + env(safe-area-inset-right, 0px)) !important;
+}
 
 /* Netflix-style cards on library and search pages */
 html.jellyflix.amb-r-library .cardBox,
@@ -1244,16 +1253,18 @@ html.jellyflix .card .cardOverlayContainer .MuiIconButton-root:has([data-testid=
 }
 
 /* Library and search grids, mouse users: no watched / favorite / menu
-   buttons over the poster; the hover preview has them (menu: admins). */
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .MuiIconButton-root,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer .cardOverlayButton-br,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not(:focus-within) .cardOverlayContainer button[data-action] {
+   buttons over the poster, even on a card that kept the focus after a click;
+   the preview (hover or keyboard focus) has them. */
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .MuiIconButton-root,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card .cardOverlayContainer button[data-action] {
   display: none !important;
 }
-/* Keyboard focus reveals the card actions again (mouse users keep the clean poster). */
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .MuiIconButton-root:not(.cardOverlayFab-primary):not(:has([data-testid="PlayArrowIcon"])),
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer .cardOverlayButton-br,
-html.jellyflix.amb-mouse:not(.amb-no-preview) .card:focus-within .cardOverlayContainer button[data-action]:not([data-action="play"]):not([data-action="resume"]) {
+/* Types without a preview (TYPES in 50-nf-preview.js): keyboard focus
+   reveals the card actions, a mouse click does not. */
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer .MuiIconButton-root:not(.cardOverlayFab-primary):not(:has([data-testid="PlayArrowIcon"])),
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer .cardOverlayButton-br,
+html.jellyflix.amb-mouse:not(.amb-no-preview) .card:not([data-type="Movie"], [data-type="Series"], [data-type="Episode"], [data-type="Season"], [data-type="BoxSet"], [data-type="MusicVideo"], [data-type="Video"]):is(:focus-visible, :has(:focus-visible)) .cardOverlayContainer button[data-action]:not([data-action="play"]):not([data-action="resume"]) {
   display: inline-flex !important;
 }
 

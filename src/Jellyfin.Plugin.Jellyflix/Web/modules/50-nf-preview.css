@@ -72,8 +72,14 @@ html.jellyflix .amb-nfp-name {
 }
 
 /* ---- Body ---- */
+/* Overlaps the image by 2px: its height is fractional (16:9), so the scrim can
+   miss the last pixel row and leave a line across the card. */
 html.jellyflix .amb-nfp-body {
-  padding: 14px 14px 16px;
+  position: relative;
+  z-index: 1;
+  margin-top: -2px;
+  padding: 16px 14px 16px;
+  background: #1b1b20;
   display: flex;
   flex-direction: column;
   gap: 10px;
