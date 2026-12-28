@@ -73,7 +73,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - Commandes repensées, bouton Passer, chapitres et carte du prochain épisode.
 - Menu qualité avec la résolution à côté du débit (« 1080p · 8 Mbps »), plafonné à la résolution source, et pistes audio correctement étiquetées (plus de mauvais libellé audio).
 - Qualité réactive au buffering : après des blocages significatifs répétés (ou un seul blocage long) en lecture automatique, le lecteur baisse le débit et affiche une action **Rétablir**. La limite temporaire est mémorisée par utilisateur jusqu'à 2 heures et peut être rétablie à tout moment. Elle ne remplace jamais une qualité choisie à la main et demande un compte autorisé à transcoder la vidéo.
-- Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Annuler.
+- Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Voir le générique.
 - Les doublages français sont distingués quand les fichiers le permettent : « French (VFQ) », « French (VFF) », « French (VFI) ».
 - Écran de pause avec le logo du titre, le résumé et l'heure de fin.
 

@@ -73,7 +73,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - Restyled controls, skip button, chapters and next-episode card.
 - Quality menu with the resolution next to each bitrate ("1080p · 8 Mbps"), capped at the source resolution, with audio tracks labelled correctly (no mismatched audio labels).
 - Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time. It never overrides a quality you picked yourself, and needs an account allowed to transcode video.
-- Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Cancel.
+- Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Watch credits.
 - French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
 - Pause screen with the title logo, summary and end time.
 
