@@ -98,8 +98,7 @@ public class CalendarEndpointsTests
     [InlineData("unknown", "following")]
     [InlineData("all", "all")]
     [InlineData(" ALL ", "all")]
-    [InlineData("trending", "trending")]
-    [InlineData(" TRENDING ", "trending")]
+    [InlineData("trending", "following")]
     public void ParseCalendarFilter_NormalizesKnownValues(string? raw, string expected)
     {
         Assert.Equal(expected, JellyflixCalendarController.ParseCalendarFilter(raw));
@@ -301,5 +300,13 @@ public class CalendarEndpointsTests
 
         Assert.Null(JellyflixCalendarController.SelectNextLocalEpisode([future, physical], "123", today.AddDays(10)));
         Assert.Null(JellyflixCalendarController.SelectNextLocalEpisode([], null, today));
+    }
+
+    [Fact]
+    public void ParseRequests_KeepsWellFormedTitlesOnly()
+    {
+        Assert.Equal([(true, "12"), (false, "34")], JellyflixCalendarController.ParseRequests("movie:12, tv:34,movie:12,person:5,movie:,movie:1x,tv:1:2,../x").Order().Reverse());
+        Assert.Empty(JellyflixCalendarController.ParseRequests(null));
+        Assert.Equal(200, JellyflixCalendarController.ParseRequests(string.Join(',', Enumerable.Range(1, 500).Select(i => "tv:" + i))).Count);
     }
 }

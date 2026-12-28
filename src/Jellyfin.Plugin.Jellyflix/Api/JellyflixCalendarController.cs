@@ -40,6 +40,7 @@ public class JellyflixCalendarController : ControllerBase
     private const int DefaultCalendarDays = 7;
     private const int MaxFollowedSeries = 60;
     private const int MaxRecentEpisodes = 300;
+    private const int MaxRequests = 200;
     private const int MaxPosterBytes = 2 * 1024 * 1024;
     private const int MaxSeriesIds = 30;
     private const int MaxTmdbLookupsPerRequest = 12;
@@ -91,20 +92,20 @@ public class JellyflixCalendarController : ControllerBase
     /// date window. The default window starts on the Monday of the current week
     /// and spans 7 days. <c>filter=all</c> includes every series visible to the
     /// user, plus the movies and popular series TMDb announces for the window even
-    /// when they are not in the library (not for accounts with parental controls,
-    /// nor with <c>library</c>); <c>filter=following</c> (the default)
-    /// limits episodes to favorite series and series the user has been watching;
-    /// <c>filter=trending</c> limits them to series trending this week on TMDb.
-    /// <c>filter=following</c> and <c>filter=all</c> fill gaps from TMDb when
-    /// configured; <c>filter=trending</c> uses the TMDb trend list as its scope.
-    /// <c>library</c>, when set, restricts the feed to that library.
+    /// when they are not in the library, and the titles in <c>requests</c> (not
+    /// for accounts with parental controls); <c>filter=following</c> (the default)
+    /// limits episodes to favorite series and series the user has been watching.
+    /// Both fill gaps from TMDb when configured.
+    /// <c>library</c>, when set, restricts the feed to the series of that library;
+    /// for a movie library, to movies.
     /// </summary>
     /// <param name="start">Window start as <c>yyyy-MM-dd</c>; defaults to the Monday of the current week.</param>
     /// <param name="days">Number of days, clamped between 1 and 14; defaults to 7.</param>
-    /// <param name="filter"><c>following</c> (default), <c>trending</c> or <c>all</c>.</param>
+    /// <param name="filter"><c>following</c> (default) or <c>all</c>.</param>
     /// <param name="library">Optional library (collection folder) id to restrict events to.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, calendar dates and today are computed in the client timezone; otherwise the server timezone is used.</param>
+    /// <param name="requests">Titles the user has requested, as <c>movie:123,tv:456</c> with TMDb ids; used with <c>filter=all</c>.</param>
     /// <returns>Calendar events by date, the library first. Partial while TMDb is still being read: ask again for the rest.</returns>
     [HttpGet("Calendar")]
     [Produces(MediaTypeNames.Application.Json)]
@@ -117,7 +118,8 @@ public class JellyflixCalendarController : ControllerBase
         [FromQuery] string? filter,
         [FromQuery] string? library,
         CancellationToken cancellationToken,
-        [FromQuery] int? tzOffset = null)
+        [FromQuery] int? tzOffset = null,
+        [FromQuery] string? requests = null)
     {
         Response.Headers.CacheControl = "private, no-cache";
         var info = await _auth.GetAuthorizationInfo(HttpContext).ConfigureAwait(false);
@@ -143,20 +145,10 @@ public class JellyflixCalendarController : ControllerBase
         var filterMode = ParseCalendarFilter(filter);
         var allSeries = filterMode == "all";
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
-        var trending = filterMode == "trending"
-            ? await GetTrendingSeriesAsync(user, apiKey, cancellationToken).ConfigureAwait(false)
-            : null;
         var followed = filterMode == "following" || (allSeries && apiKey.Length > 0) ? GetFollowedSeries(user) : [];
         var wholeLibrary = allSeries && apiKey.Length > 0 ? GetLibrarySeries(user) : [];
-        HashSet<Guid>? allowedIds = filterMode switch
-        {
-            "all" => null,
-            "trending" => trending!.Select(s => s.Id).ToHashSet(),
-            _ => followed.Select(s => s.Id).ToHashSet()
-        };
-        var remoteSource = filterMode == "trending"
-            ? trending!
-            : (apiKey.Length > 0 ? followed : []);
+        var allowedIds = allSeries ? null : followed.Select(s => s.Id).ToHashSet();
+        var remoteSource = apiKey.Length > 0 ? followed : [];
         if (allSeries)
         {
             // Followed series first: they are the ones to have when time runs out.
@@ -171,8 +163,27 @@ public class JellyflixCalendarController : ControllerBase
         budget.CancelAfter(allSeries ? TmdbLibraryBudget : TmdbRequestBudget);
         var partial = false;
         TmdbReleasesService.Releases? releases = null;
-        if (allSeries && apiKey.Length > 0 && !libraryId.HasValue && !IsRestricted(user))
+        var requested = allSeries ? ParseRequests(requests) : [];
+        var region = _serverConfig.Configuration.MetadataCountryCode;
+        var requestedMovies = new List<TmdbReleasesService.Title>();
+        var requestedShows = new List<TmdbReleasesService.Title>();
+
+        // An upcoming movie is in no library yet: a movie library stands for all of them.
+        var moviesOnly = libraryId.HasValue;
+        var outside = allSeries && apiKey.Length > 0 && !IsRestricted(user)
+            && (!libraryId.HasValue || _libraryManager.GetItemById(libraryId.Value) is ICollectionFolder { CollectionType: null or CollectionType.movies });
+        if (outside)
         {
+            var lookups = requested
+                .Where(r => r.Movie || !moviesOnly)
+                .Select(r => (r.Movie, Title: TmdbReleasesService.GetTitleAsync(
+                    _httpClientFactory,
+                    apiKey,
+                    r.TmdbId,
+                    r.Movie,
+                    region,
+                    _serverConfig.Configuration.PreferredMetadataLanguage)))
+                .ToList();
             try
             {
                 releases = await TmdbReleasesService.GetAsync(
@@ -180,16 +191,24 @@ public class JellyflixCalendarController : ControllerBase
                     apiKey,
                     windowStart,
                     dayCount,
-                    _serverConfig.Configuration.MetadataCountryCode,
+                    region,
                     _serverConfig.Configuration.PreferredMetadataLanguage,
                     budget.Token).ConfigureAwait(false);
+                await Task.WhenAll(lookups.Select(l => l.Title)).WaitAsync(budget.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 partial = true;
             }
-        }
 
+            foreach (var (movie, lookup) in lookups)
+            {
+                if (lookup.IsCompletedSuccessfully && await lookup.ConfigureAwait(false) is { } title)
+                {
+                    (movie ? requestedMovies : requestedShows).Add(title);
+                }
+            }
+        }
 
         var events = new List<CalendarEpisodeDto>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -276,14 +295,22 @@ public class JellyflixCalendarController : ControllerBase
                 targets.Add((tmdbId, LanguageOr(series.GetPreferredMetadataLanguage()), series, null));
             }
 
-            if (releases is not null)
+            if (outside)
             {
                 // Ended series included: one that is back is still in the library.
                 var owned = wholeLibrary.Concat(followed).Select(GetTmdbId).ToHashSet(StringComparer.Ordinal);
-                targets.AddRange(releases.Shows
+                targets.AddRange(requestedShows
+                    .Select(show => new TmdbReleasesService.Show(show.TmdbId, show.Name, show.Poster))
+                    .Concat(moviesOnly ? [] : releases?.Shows ?? [])
+                    .DistinctBy(show => show.TmdbId)
                     .Where(show => !owned.Contains(show.TmdbId))
                     .Select(show => (show.TmdbId, LanguageOr(_serverConfig.Configuration.PreferredMetadataLanguage), (Series?)null, (TmdbReleasesService.Show?)show)));
-                AddMovies(user, releases.Movies, events, tagCache);
+                var movies = requestedMovies
+                    .SelectMany(movie => TmdbReleasesService.ReleasesOf(movie, region, windowStart, dayCount))
+                    .Concat(releases?.Movies ?? [])
+                    .DistinctBy(movie => (movie.TmdbId, movie.Home))
+                    .ToList();
+                AddMovies(user, movies, events, tagCache);
             }
 
             var (remoteResults, late) = await FetchTmdbUpcomingBoundedAsync(
@@ -330,9 +357,14 @@ public class JellyflixCalendarController : ControllerBase
             }
         }
 
+        foreach (var item in events)
+        {
+            item.Requested = item.TmdbId is { } id && requested.Contains((item.Type == "movie", id));
+        }
+
         var ordered = events
             .OrderBy(e => e.Date, StringComparer.Ordinal)
-            .ThenBy(e => e.SeriesId.Length == 0)
+            .ThenBy(e => e.SeriesId.Length == 0 && !e.Requested)
             .ThenBy(e => e.SeriesName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(e => e.SeasonNumber ?? int.MaxValue)
             .ThenBy(e => e.EpisodeNumber ?? int.MaxValue)
@@ -623,7 +655,7 @@ public class JellyflixCalendarController : ControllerBase
 
     /// <summary>
     /// Parses the calendar <c>filter</c> query parameter into one of
-    /// <c>following</c>, <c>trending</c> or <c>all</c>. Unknown values default
+    /// <c>following</c> or <c>all</c>. Unknown values default
     /// to <c>following</c>.
     /// </summary>
     /// <param name="raw">Raw query parameter.</param>
@@ -634,11 +666,6 @@ public class JellyflixCalendarController : ControllerBase
         if (string.Equals(value, "all", StringComparison.OrdinalIgnoreCase))
         {
             return "all";
-        }
-
-        if (string.Equals(value, "trending", StringComparison.OrdinalIgnoreCase))
-        {
-            return "trending";
         }
 
         return "following";
@@ -948,34 +975,6 @@ public class JellyflixCalendarController : ControllerBase
         return followed;
     }
 
-    private async Task<List<Series>> GetTrendingSeriesAsync(User user, string apiKey, CancellationToken cancellationToken)
-    {
-        var result = new List<Series>();
-        if (apiKey.Length == 0)
-        {
-            return result;
-        }
-
-        var ids = await TrendingService
-            .GetIdsAsync(_libraryManager, _httpClientFactory, _logger, apiKey, cancellationToken)
-            .ConfigureAwait(false);
-        foreach (var candidate in ids)
-        {
-            if (!Guid.TryParse(candidate, out var id))
-            {
-                continue;
-            }
-
-            var series = _libraryManager.GetItemById<Series>(id, user);
-            if (series is not null && series.IsVisibleStandalone(user))
-            {
-                result.Add(series);
-            }
-        }
-
-        return result;
-    }
-
     /// <summary>
     /// Whether the account has parental controls. TMDb titles outside the library
     /// have no rating Jellyfin could check, so such accounts only see the library.
@@ -985,6 +984,24 @@ public class JellyflixCalendarController : ControllerBase
             || user.GetPreference(PreferenceKind.BlockedTags).Length > 0
             || user.GetPreference(PreferenceKind.AllowedTags).Length > 0
             || user.GetPreference(PreferenceKind.BlockUnratedItems).Length > 0;
+
+    /// <summary>
+    /// Reads the requested titles of a calendar query. Anything malformed is ignored.
+    /// </summary>
+    /// <param name="value"><c>movie:123,tv:456</c>.</param>
+    /// <returns>At most 200 titles.</returns>
+    internal static HashSet<(bool Movie, string TmdbId)> ParseRequests(string? value)
+        => (value ?? string.Empty)
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(entry => entry.Split(':'))
+            .Where(part => part.Length == 2
+                && part[0] is "movie" or "tv"
+                && part[1].Length is > 0 and < 10
+                && part[1].All(char.IsAsciiDigit))
+            .Select(part => (part[0] == "movie", part[1]))
+            .Distinct()
+            .Take(MaxRequests)
+            .ToHashSet();
 
     private static string LanguageOr(string? language)
         => string.IsNullOrWhiteSpace(language) ? "en-US" : language;
@@ -1177,6 +1194,9 @@ public class CalendarEpisodeDto
 
     /// <summary>Gets or sets where a movie comes out: <c>cinema</c> or <c>home</c>.</summary>
     public string? Release { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the title is one of the <c>requests</c> given.</summary>
+    public bool Requested { get; set; }
 
     /// <summary>Gets or sets the poster file for <c>CalendarPoster</c>, when the title is not in the library.</summary>
     public string? Poster { get; set; }
