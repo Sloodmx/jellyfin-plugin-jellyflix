@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "1.4.0.6",
+        "changelog": "### Changed\n- Seerr Recommendations (Jellyfin Enhanced tab or Custom Tabs): the lists and first posters load in the background once the home page is idle, so the tab opens at once instead of waiting for Seerr. Off on TV and with the browser's data saver.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.4.0.6/jellyflix_1.4.0.6.zip",
+        "checksum": "033df66dfbade40a2e5f0fe1dccd4710",
+        "timestamp": "2026-12-28T06:17:36Z"
+      },
+      {
         "version": "1.4.0.5",
         "changelog": "### Changed\n- Player: audio and subtitles moved from the control bar to the settings menu, with the current track next to each. The repeat mode is gone from that menu.\n- Player on phones: rewind, play and fast-forward are large buttons in the middle of the picture, and the next episode button has its name.\n- Quality menu: one entry per resolution (1080p, 720p, 480p) instead of several bitrates for the same one. Each picks the highest bitrate of that resolution.\n- Player: turning the volume up or down with a mouse or keyboard no longer opens a volume box over the picture.\n\n### Removed\n- Player: the chapter list and the previous and next chapter buttons. The chapter marks on the seek bar stay.\n\n### Fixed\n- Quality menu: the option in use shows the resolution actually playing. A 1080p film with a low bitrate was listed as 720p. The other entries are estimated with the scale of the Jellyfin 12.4 server.",
         "targetAbi": "12.4.0.0",
