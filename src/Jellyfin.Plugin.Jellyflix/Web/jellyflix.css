@@ -1686,12 +1686,13 @@ html.jellyflix.amb-hide-avatar-edit #userProfilePage .imagePlaceHolder {
   pointer-events: none;
 }
 
-/* Phone profile sheet: transparent layer just under the menu (z-index 1200).
-   The sheet's own shadow does the dimming. */
+/* Phone profile sheet: transparent layer over the page, under the header and
+   the bottom tabs (z-index 1100) so a tab still answers the first tap. The
+   sheet's own shadow does the dimming. */
 .nf-menu-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1199;
+  z-index: 1099;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

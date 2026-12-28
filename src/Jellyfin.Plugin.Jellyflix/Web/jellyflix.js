@@ -3095,7 +3095,8 @@
       }
       items = items || [];
       if (items.length < 5) {
-        row.remove();
+        // Stays hidden: removing it would only make the next pass add it again.
+        row.classList.add('is-empty');
         return;
       }
       row.appendChild(el('h2', 'amb-top10-title', brandName() ? t('top10', brandName()) : t('top10Plain')));
@@ -3123,11 +3124,18 @@
         return it.Id;
       });
       refreshHeroBadges();
+      row.classList.remove('is-empty');
       row.hidden = false;
     }).catch(function () {
-      if (row.isConnected) {
-        row.remove();
-      }
+      // Keep the hidden row and ask again later, less and less often.
+      var tries = (row._ambTries || 0) + 1;
+      row._ambTries = tries;
+      row.classList.add('is-empty');
+      setTimeout(function () {
+        if (row.isConnected && userKey() === uk) {
+          loadTop10(row);
+        }
+      }, Math.min(300000, 5000 * Math.pow(2, tries - 1)));
     });
   }
 

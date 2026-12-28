@@ -1942,7 +1942,7 @@
     }
     // First answer still on its way. Later on the core asks again on every
     // pass: the message then stays.
-    if (box || host.parentNode.querySelector(':scope > .amb-hero.amb-skeleton, :scope > .amb-top10[hidden]')) {
+    if (box || host.parentNode.querySelector(':scope > .amb-hero.amb-skeleton, :scope > .amb-top10[hidden]:not(.is-empty)')) {
       return;
     }
     box = A.el('div', 'nf-home-empty');
