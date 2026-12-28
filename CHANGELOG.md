@@ -6,6 +6,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 
 ### Changed
 - Player: audio and subtitles moved from the control bar to the settings menu, with the current track next to each. The repeat mode is gone from that menu.
+- Player on phones: rewind, play and fast-forward are large buttons in the middle of the picture, and the next episode button has its name.
 - Quality menu: one entry per resolution (1080p, 720p, 480p) instead of several bitrates for the same one. Each picks the highest bitrate of that resolution.
 - Player: turning the volume up or down with a mouse or keyboard no longer opens a volume box over the picture.
 

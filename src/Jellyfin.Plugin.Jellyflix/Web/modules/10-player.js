@@ -274,6 +274,12 @@
       sub = (item.IndexNumber != null ? A.t('plE', item.IndexNumber) + ' ' : '') + (item.Name || '');
     }
     box.querySelector('.amb-osd-sub').textContent = sub;
+    // Phones have room for its name (10-player.css).
+    var next = page.querySelector('.videoOsdBottom .btnNextTrack');
+    if (next) {
+      if (item && item.Type === 'Episode') { next.setAttribute('data-amb-label', tr('NextEpisode', 'plUpNext')); }
+      else { next.removeAttribute('data-amb-label'); }
+    }
   }
 
   /* The title stops before the first button on the right of the header. */
