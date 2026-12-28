@@ -25,17 +25,7 @@ https://openfontlicense.org/
 The Inter font is bundled unmodified and is not sold on its own.
 
 
-2. StreamFlix for Jellyfin
---------------------------
-
-https://github.com/streamflix-dev/jellyfin-streamflix
-
-Jellyflix's visual language and parts of its modules are adapted from StreamFlix
-for Jellyfin, which is distributed under the GNU General Public License,
-version 3 (GPL-3.0). Jellyflix itself is distributed under GPL-3.0 (see LICENSE).
-
-
-3. Jellyfin
+2. Jellyfin
 -----------
 
 https://jellyfin.org/
@@ -46,7 +36,7 @@ independent project and is not affiliated with or endorsed by the Jellyfin
 project. Jellyfin's own license and notices apply to Jellyfin itself.
 
 
-4. The Movie Database (TMDb)
+3. The Movie Database (TMDb)
 ----------------------------
 
 https://www.themoviedb.org/
@@ -61,7 +51,7 @@ TMDb logo and name are trademarks of TMDb. Use of the TMDb API is subject to
 TMDb's terms of use: https://www.themoviedb.org/documentation/api/terms-of-use
 
 
-5. YouTube embedded trailers (optional, off by default)
+4. YouTube embedded trailers (optional, off by default)
 -------------------------------------------------------
 
 When an administrator enables "Play trailers in the billboard" (HeroTrailers),
@@ -74,7 +64,7 @@ YouTube is a trademark of Google LLC. Jellyflix is not affiliated with YouTube
 or Google.
 
 
-6. Jellyfin web client and other plugins
+5. Jellyfin web client and other plugins
 ----------------------------------------
 
 Jellyflix injects a stylesheet and a script into the Jellyfin web client served
@@ -87,7 +77,7 @@ Jellyfin Enhanced) only interact with those plugins when they are installed;
 those plugins are not bundled with Jellyflix.
 
 
-7. Build and test tools (not distributed)
+6. Build and test tools (not distributed)
 -----------------------------------------
 
 The build and test toolchain (.NET SDK, Node.js, Playwright, sharp/pngjs/
