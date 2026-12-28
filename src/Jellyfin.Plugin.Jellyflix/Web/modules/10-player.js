@@ -705,6 +705,14 @@
     } catch (e) { return ''; }
   }
 
+  /* Same as a click outside the panel, which the web client's dialog helper
+     treats as "close". */
+  function dismissSheet(sheet) {
+    ['mousedown', 'click'].forEach(function (type) {
+      sheet.parentNode.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    });
+  }
+
   function addTrackRows(sheet) {
     var first = sheet.querySelector('.actionSheetMenuItem');
     var settings = document.querySelector('#videoOsdPage .btnVideoOsdSettings');
@@ -722,13 +730,15 @@
       row.appendChild(body);
       var now = currentTrack(d[0]);
       if (now) { row.appendChild(A.el('div', 'listItemAside actionSheetItemAsideText', now)); }
-      // The web client closes the sheet on any row; ours opens the next one.
-      row.addEventListener('click', function () {
+      // The web client does not know this row: it must not see the click.
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
         sheet.addEventListener('close', function () {
           // A hidden button has no position: the sheet opens where this one was.
           btn.getBoundingClientRect = function () { return settings.getBoundingClientRect(); };
           setTimeout(function () { btn.click(); }, 0);
         }, { once: true });
+        dismissSheet(sheet);
       });
       first.parentNode.insertBefore(row, first);
       added.push(row);
@@ -741,8 +751,6 @@
     if (!sheet) { return false; }
     sheet.setAttribute('data-amb-sheet', kind);
     sheet.classList.add('amb-sheet', 'amb-sheet-' + kind);
-    // Visible close button: same as a click outside the panel, which the
-    // web client's dialog helper treats as "close".
     var container = sheet.parentNode;
     if (container && container.classList.contains('dialogContainer') && !sheet.querySelector('.jf-sheet-close')) {
       var x = A.el('button', 'jf-sheet-close');
@@ -752,8 +760,7 @@
       x.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        container.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-        container.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        dismissSheet(sheet);
       });
       sheet.appendChild(x);
     }
