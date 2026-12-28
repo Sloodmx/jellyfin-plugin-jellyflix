@@ -1689,8 +1689,8 @@ async function panelsTest(page, tracker, ids) {
         libHidden: !!(document.querySelector('.nf-cal-library') || {}).hidden,
         allVisible: document.querySelectorAll('.nf-cal-ev').length
       }));
-      check(calInfo.chips.map((c) => c.text).join('|') === 'Following|Trending|All', `calendar filter chips wrong: ${calInfo.chips.map((c) => c.text).join('|')}`);
-      check(calInfo.chips[0].pressed === 'true' && calInfo.chips[1].pressed === 'false', 'Following should be the default calendar filter');
+      check(calInfo.chips.map((c) => c.text).join('|') === 'All|Series|Movies|Following|Trending', `calendar filter chips wrong: ${calInfo.chips.map((c) => c.text).join('|')}`);
+      check(calInfo.chips[0].pressed === 'true' && calInfo.chips[1].pressed === 'false', 'All should be the default calendar filter');
       const mondayDay = calInfo.days.find((d) => /Monday/i.test(d.label || ''));
       const tuesdayDay = calInfo.days.find((d) => /Tuesday/i.test(d.label || ''));
       check(mondayDay && mondayDay.events.some((e) => new RegExp(ids.series[0].name).test(e.text) && /S02E05/.test(e.text) && /The Next Chapter/.test(e.text)),
@@ -1700,7 +1700,7 @@ async function panelsTest(page, tracker, ids) {
       check(calInfo.days.every((d) => (d.events[0] || { href: '#' }).href.includes('#/details?id=') || !d.events.length),
         'calendar event cards should link to series details');
       check(!calInfo.libHidden && calInfo.libOptions.length >= 2, `calendar library selector missing options: ${JSON.stringify(calInfo.libOptions)}`);
-      check(calUrls.some((u) => /filter=following/.test(u) && /days=7/.test(u)), `calendar did not request filter=following: ${calUrls.join(', ')}`);
+      check(calUrls.some((u) => /filter=all/.test(u) && /days=7/.test(u)), `calendar did not request filter=all: ${calUrls.join(', ')}`);
       await cal.locator('.nf-cal-chip').filter({ hasText: /^Trending$/ }).click();
       await poll(async () => calUrls.some((u) => /filter=trending/.test(u)), { timeout: 5000, interval: 100, message: 'Trending filter did not request filter=trending' });
       const libValue = calInfo.libOptions.find((o) => o.value).value;

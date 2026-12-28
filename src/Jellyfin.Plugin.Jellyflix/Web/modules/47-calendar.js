@@ -1,6 +1,6 @@
 /* Jellyflix module: calendar
-   A week of episodes airing for followed series (or everything in the
-   library), grouped Monday to Sunday in the full-screen panel shared by the
+   Everything that comes out in a week: episodes of the library's series, movies
+   and popular series that are not in it yet, grouped Monday to Sunday in the full-screen panel shared by the
    other Jellyflix panels (40-me.js). Dates are local calendar dates, so no
    UTC shift can move an episode to the previous day. */
 (function () {
@@ -11,31 +11,35 @@
   if (typeof A.addStrings === 'function') {
     A.addStrings({
       en: {
+        calShows: 'Series', calMovies: 'Movies', calCinema: 'Cinema', calHome: 'Digital', calMovie: 'Movie', calEpisodes: '{0} episodes', calOutside: 'Not on this server yet', calMore: 'Still looking for more\u2026', calEmpty: 'Nothing scheduled this week.', calMoviesOff: 'Movies need a TMDb API key in the Jellyflix settings.',
         calTitle: 'Calendar', calMenu: 'Calendar', calPrev: 'Previous week', calNext: 'Next week',
         calToday: 'Today', calFollowing: 'Following', calTrending: 'Trending', calAll: 'All',
         calLibrary: 'Library', calAllLibraries: 'All libraries',
-        calEmpty: 'No episodes scheduled this week.', calTrendingOff: 'Trending needs a TMDb API key in the Jellyflix settings. Showing local suggestions instead.', calError: 'Could not load the calendar.',
+        calTrendingOff: 'Trending needs a TMDb API key in the Jellyflix settings. Showing local suggestions instead.', calError: 'Could not load the calendar.',
         calRetry: 'Retry', calLoading: 'Loading\u2026', calTba: 'TBA'
       },
       fr: {
+        calShows: 'S\u00e9ries', calMovies: 'Films', calCinema: 'Cin\u00e9ma', calHome: 'Num\u00e9rique', calMovie: 'Film', calEpisodes: '{0} \u00e9pisodes', calOutside: 'Pas encore sur ce serveur', calMore: 'Recherche d\u2019autres titres\u2026', calEmpty: 'Rien de pr\u00e9vu cette semaine.', calMoviesOff: 'Les films n\u00e9cessitent une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.',
         calTitle: 'Calendrier', calMenu: 'Calendrier', calPrev: 'Semaine pr\u00e9c\u00e9dente', calNext: 'Semaine suivante',
         calToday: 'Aujourd\u2019hui', calFollowing: 'Abonnements', calTrending: 'Tendances', calAll: 'Tout',
         calLibrary: 'Biblioth\u00e8que', calAllLibraries: 'Toutes les biblioth\u00e8ques',
-        calEmpty: 'Aucun \u00e9pisode pr\u00e9vu cette semaine.', calTrendingOff: 'Tendances n\u00e9cessite une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.', calError: 'Impossible de charger le calendrier.',
+        calTrendingOff: 'Tendances n\u00e9cessite une cl\u00e9 API TMDb dans les param\u00e8tres Jellyflix.', calError: 'Impossible de charger le calendrier.',
         calRetry: 'R\u00e9essayer', calLoading: 'Chargement\u2026', calTba: '\u00c0 annoncer'
       },
       de: {
+        calShows: 'Serien', calMovies: 'Filme', calCinema: 'Kino', calHome: 'Digital', calMovie: 'Film', calEpisodes: '{0} Folgen', calOutside: 'Noch nicht auf diesem Server', calMore: 'Weitere Titel werden gesucht\u2026', calEmpty: 'Diese Woche ist nichts geplant.', calMoviesOff: 'Filme ben\u00f6tigen einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.',
         calTitle: 'Kalender', calMenu: 'Kalender', calPrev: 'Vorherige Woche', calNext: 'N\u00e4chste Woche',
         calToday: 'Heute', calFollowing: 'Abonniert', calTrending: 'Im Trend', calAll: 'Alle',
         calLibrary: 'Mediathek', calAllLibraries: 'Alle Mediatheken',
-        calEmpty: 'Diese Woche sind keine Folgen geplant.', calTrendingOff: 'Im Trend ben\u00f6tigt einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.', calError: 'Der Kalender konnte nicht geladen werden.',
+        calTrendingOff: 'Im Trend ben\u00f6tigt einen TMDb-API-Schl\u00fcssel in den Jellyflix-Einstellungen.', calError: 'Der Kalender konnte nicht geladen werden.',
         calRetry: 'Erneut versuchen', calLoading: 'Wird geladen\u2026', calTba: 'Noch offen'
       },
       es: {
+        calShows: 'Series', calMovies: 'Pel\u00edculas', calCinema: 'Cine', calHome: 'Digital', calMovie: 'Pel\u00edcula', calEpisodes: '{0} episodios', calOutside: 'A\u00fan no est\u00e1 en este servidor', calMore: 'Buscando m\u00e1s t\u00edtulos\u2026', calEmpty: 'No hay nada programado esta semana.', calMoviesOff: 'Las pel\u00edculas necesitan una clave API de TMDb en los ajustes de Jellyflix.',
         calTitle: 'Calendario', calMenu: 'Calendario', calPrev: 'Semana anterior', calNext: 'Semana siguiente',
         calToday: 'Hoy', calFollowing: 'Siguiendo', calTrending: 'Tendencias', calAll: 'Todo',
         calLibrary: 'Biblioteca', calAllLibraries: 'Todas las bibliotecas',
-        calEmpty: 'No hay episodios programados esta semana.', calTrendingOff: 'Tendencias necesita una clave API de TMDb en los ajustes de Jellyflix.', calError: 'No se pudo cargar el calendario.',
+        calTrendingOff: 'Tendencias necesita una clave API de TMDb en los ajustes de Jellyflix.', calError: 'No se pudo cargar el calendario.',
         calRetry: 'Reintentar', calLoading: 'Cargando\u2026', calTba: 'Por anunciar'
       }
     });
@@ -108,7 +112,7 @@
     if (typeof A.panelOpen === 'function' && A.panelOpen() && typeof A.closePanel === 'function') {
       try { A.closePanel(true); } catch (e) { /* ignore */ }
     }
-    var state = { start: mondayOf(new Date()), filter: 'following', library: '', gen: 0, closed: false, timer: null };
+    var state = { start: mondayOf(new Date()), filter: 'all', library: '', gen: 0, closed: false, timer: null, events: null };
     A.panel({
       cls: 'nf-cal-panel',
       title: A.t('calTitle'),
@@ -160,15 +164,27 @@
     filters.setAttribute('role', 'group');
     var tmdbAvailable = !(A.cfg && A.cfg.HasTmdb === false);
 
+    /* Series and Movies are parts of the "All" answer. */
+    function source(filter) {
+      return filter === 'shows' || filter === 'movies' ? 'all' : filter;
+    }
+
     function chip(filter, label) {
       var b = A.el('button', 'nf-cal-chip', label);
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.filter === filter));
+      b.setAttribute('data-filter', filter);
       b.addEventListener('click', function () {
         if (state.filter === filter || state.closed || !node.isConnected) { return; }
+        var same = source(filter) === source(state.filter);
         state.filter = filter;
+        // The libraries listed hold series: neither goes with the other.
+        if (filter === 'movies' && state.library) {
+          state.library = library.value = '';
+          same = false;
+        }
         paintFilters();
-        load();
+        if (same && state.events) { showEvents(true); } else { load(); }
       });
       return b;
     }
@@ -180,9 +196,11 @@
       trending.setAttribute('aria-description', A.t('calTrendingOff'));
     }
     var all = chip('all', A.t('calAll'));
+    filters.appendChild(all);
+    filters.appendChild(chip('shows', A.t('calShows')));
+    filters.appendChild(chip('movies', A.t('calMovies')));
     filters.appendChild(follow);
     filters.appendChild(trending);
-    filters.appendChild(all);
 
     var library = A.el('select', 'nf-cal-library');
     library.setAttribute('aria-label', A.t('calLibrary'));
@@ -194,6 +212,10 @@
     library.addEventListener('change', function () {
       if (state.closed || !node.isConnected) { return; }
       state.library = library.value || '';
+      if (state.library && state.filter === 'movies') {
+        state.filter = 'shows';
+        paintFilters();
+      }
       load();
     });
 
@@ -241,15 +263,17 @@
     root.appendChild(empty);
     root.appendChild(error);
     root.appendChild(grid);
+    var more = A.el('p', 'nf-cal-more', A.t('calMore'));
+    more.setAttribute('role', 'status');
+    more.hidden = true;
+    root.appendChild(more);
     body.appendChild(root);
 
     var days = [];
 
     function paintFilters() {
-      var map = { following: follow, trending: trending, all: all };
       Array.prototype.forEach.call(filters.children, function (b) {
-        var on = b === (map[state.filter] || follow);
-        b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-filter') === state.filter));
       });
     }
 
@@ -319,30 +343,76 @@
       }
     }
 
+    /* A title that is not in the library: its Seerr page in Jellyfin Enhanced,
+       where it can be requested, else its TMDb page. */
+    function outsideCard(ev) {
+      var kind = ev.Type === 'movie' ? 'movie' : 'tv';
+      var id = Number(ev.TmdbId);
+      var je = window.JellyfinEnhanced || {};
+      var seerr = je.pluginConfig && je.pluginConfig.JellyseerrEnabled && je.jellyseerrMoreInfo;
+      if (id && seerr && typeof seerr.open === 'function') {
+        var b = A.el('button', 'nf-cal-ev');
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          A.leavePanel(function () { seerr.open(id, kind); });
+        });
+        return b;
+      }
+      if (!id || A.isTv()) {
+        var box = A.el('div', 'nf-cal-ev');
+        box.tabIndex = 0; // the remote scrolls by moving from card to card
+        return box;
+      }
+      var link = A.el('a', 'nf-cal-ev');
+      link.href = 'https://www.themoviedb.org/' + kind + '/' + id;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      return link;
+    }
+
+    function posterUrl(ev) {
+      try {
+        if (ev.SeriesId) {
+          return ev.SeriesPrimaryImageTag ? A.imageUrl(ev.SeriesId, 'Primary', ev.SeriesPrimaryImageTag, 240) : null;
+        }
+        return ev.Poster ? A.api().getUrl('Jellyflix/CalendarPoster/' + encodeURIComponent(ev.Poster)) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
     function eventCard(ev) {
       var sid = ev.SeriesId || '';
+      var movie = ev.Type === 'movie';
       var seriesName = ev.SeriesName || '';
-      var code = epCode(ev);
+      var code = movie ? A.t(ev.Release === 'home' ? 'calHome' : 'calCinema') : epCode(ev);
       var epName = String(ev.EpisodeName || '').trim();
-      if (!epName || epName === 'TBA') { epName = A.t('calTba'); }
-      var tag = ev.SeriesPrimaryImageTag || '';
-      var card = A.el(sid ? 'a' : 'div', 'nf-cal-ev');
+      if (movie) {
+        epName = A.t('calMovie');
+      } else if (ev.last) {
+        code += '\u2013E' + pad2(ev.last);
+        epName = A.t('calEpisodes').replace('{0}', ev.count);
+      } else if (!epName || epName === 'TBA') {
+        epName = A.t('calTba');
+      }
+      var card = sid ? A.el('a', 'nf-cal-ev') : outsideCard(ev);
       if (sid) {
         card.href = '#/details?id=' + sid + '&serverId=' + serverId();
       }
+      card.classList.toggle('is-outside', !sid);
+      card.setAttribute('data-key', [ev.Type, sid || ev.TmdbId, ev.Date, code].join('|'));
       var bits = [];
       if (seriesName) { bits.push(seriesName); }
       if (code) { bits.push(code); }
       bits.push(epName);
+      if (!sid) { bits.push(A.t('calOutside')); }
       var label = bits.join(' \u2014 ');
       card.setAttribute('aria-label', label);
       card.title = label;
 
       var poster = A.el('span', 'nf-cal-poster');
-      var url = null;
-      if (tag && sid && typeof A.imageUrl === 'function') {
-        try { url = A.imageUrl(sid, 'Primary', tag, 240); } catch (e) { url = null; }
-      }
+      var url = posterUrl(ev);
+      var fallback = movie ? 'movie' : 'tv';
       if (url) {
         var img = A.el('img', 'nf-cal-poster-img');
         img.alt = '';
@@ -352,12 +422,12 @@
         img.addEventListener('error', function () {
           if (img.parentNode === poster) {
             poster.removeChild(img);
-            poster.appendChild(A.icon('tv'));
+            poster.appendChild(A.icon(fallback));
           }
         });
         poster.appendChild(img);
       } else {
-        poster.appendChild(A.icon('tv'));
+        poster.appendChild(A.icon(fallback));
       }
       card.appendChild(poster);
 
@@ -371,7 +441,27 @@
       return card;
     }
 
+    /* Several episodes of a season on the same day (a whole season at once): one card. */
+    function group(events) {
+      var out = [];
+      var by = {};
+      events.forEach(function (ev) {
+        var key = [ev.SeriesId || ev.TmdbId, ev.SeasonNumber].join('|');
+        var first = ev.Type !== 'movie' && ev.EpisodeNumber && ev.SeasonNumber ? by[key] : null;
+        if (first && ev.EpisodeNumber === (first.last || first.EpisodeNumber) + 1) {
+          first.last = ev.EpisodeNumber;
+          first.count = (first.count || 1) + 1;
+          return;
+        }
+        var copy = Object.assign({}, ev);
+        by[key] = copy;
+        out.push(copy);
+      });
+      return out;
+    }
+
     function showLoading() {
+      more.hidden = true;
       retry.hidden = true;
       empty.hidden = true;
       error.hidden = true;
@@ -382,6 +472,7 @@
     }
 
     function showError() {
+      more.hidden = true;
       loading.hidden = true;
       empty.hidden = true;
       error.hidden = false;
@@ -391,7 +482,13 @@
       retry.hidden = false;
     }
 
-    function showEvents(events) {
+    /* keep: same week drawn again, stay where the user is */
+    function showEvents(keep) {
+      var events = state.events.filter(function (ev) {
+        return ev && typeof ev === 'object' && (state.filter === 'shows' ? ev.Type !== 'movie' : state.filter !== 'movies' || ev.Type === 'movie');
+      });
+      var scroll = body.scrollTop;
+      var active = grid.contains(document.activeElement) ? document.activeElement.getAttribute('data-key') : null;
       loading.hidden = true;
       error.hidden = true;
       retry.hidden = true;
@@ -400,7 +497,6 @@
 
       var byDay = {};
       events.forEach(function (ev) {
-        if (!ev || typeof ev !== 'object') { return; }
         var key = String(ev.Date || '').slice(0, 10);
         if (!key) { return; }
         if (!byDay[key]) { byDay[key] = []; }
@@ -410,7 +506,7 @@
       renderDays();
       var total = 0;
       days.forEach(function (day) {
-        var evs = byDay[day.date] || [];
+        var evs = group(byDay[day.date] || []);
         if (!evs.length) {
           var none = A.el('span', 'nf-cal-day-none', '\u2014');
           none.setAttribute('aria-hidden', 'true');
@@ -425,15 +521,22 @@
       });
 
       if (!total) {
-        empty.textContent = state.filter === 'trending' && !tmdbAvailable
-          ? A.t('calTrendingOff')
-          : A.t('calEmpty');
+        empty.textContent = tmdbAvailable || (state.filter !== 'trending' && state.filter !== 'movies')
+          ? A.t('calEmpty')
+          : A.t(state.filter === 'movies' ? 'calMoviesOff' : 'calTrendingOff');
         grid.hidden = true;
-        empty.hidden = false;
+        empty.hidden = !more.hidden;
       } else {
         grid.hidden = false;
         empty.hidden = true;
-        showToday();
+        if (!keep) { showToday(); } else { body.scrollTop = scroll; }
+        if (active) {
+          Array.prototype.some.call(grid.querySelectorAll('.nf-cal-ev'), function (n) {
+            if (n.getAttribute('data-key') !== active) { return false; }
+            n.focus({ preventScroll: true });
+            return true;
+          });
+        }
       }
     }
 
@@ -447,13 +550,24 @@
       if (r.top < top || r.bottom > box.bottom) { body.scrollTop += r.top - top - 8; }
     }
 
-    function load() {
+    /* The server answers with what it has and says when more is on its way. */
+    var AGAIN_MS = 4000;
+    var MAX_AGAIN = 30;
+
+    function load(again) {
       if (state.closed || !node.isConnected) { return; }
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
       state.gen++;
       var gen = state.gen;
       var start = localISO(state.start);
-      var filter = state.filter;
-      showLoading();
+      var filter = source(state.filter);
+      if (!again) {
+        state.events = null;
+        showLoading();
+      }
       var c = A.api();
       if (!c || typeof c.getJSON !== 'function' || typeof c.getUrl !== 'function') {
         showError();
@@ -473,9 +587,18 @@
         var list = Array.isArray(data)
           ? data
           : (data && Array.isArray(data.Items) ? data.Items : (data && Array.isArray(data.Events) ? data.Events : []));
-        showEvents(list);
+        var changed = !again || JSON.stringify(list) !== JSON.stringify(state.events);
+        var partial = !!(data && data.Partial) && (again || 0) < MAX_AGAIN;
+        changed = changed || more.hidden === partial;
+        more.hidden = !partial;
+        state.events = list;
+        if (changed) { showEvents(!!again); }
+        if (partial) {
+          state.timer = setTimeout(function () { load((again || 0) + 1); }, AGAIN_MS);
+        }
       }, function () {
         if (state.closed || gen !== state.gen || !node.isConnected) { return; }
+        if (again) { more.hidden = true; return; }
         showError();
       });
     }

@@ -94,7 +94,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - **Audio version:** Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too. A server-side default can be set for users who have not chosen a version.
 - **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
 - **Watch history** by day, with a check to take a title out or put it back.
-- **Calendar**: a full-screen week view (Monday to Sunday) of upcoming episodes grouped by day, with previous/next week, Today, Following / Trending / All filters and a library selector. **See all** from the Coming Soon home row opens it.
+- **Calendar**: a full-screen week view (Monday to Sunday) of everything coming out, grouped by day: episodes of every series in your library, plus the movies (cinema and digital releases, for the country set in Jellyfin) and popular series TMDb announces that week, outlined when they are not on your server yet. Filters: All / Series / Movies / Following / Trending, and a library selector. A title that is not on the server opens its request page when Jellyfin Enhanced/Seerr is installed, else its TMDb page. Movies and most upcoming episodes need a TMDb API key; accounts with parental controls only see titles from the library. **See all** from the Coming Soon home row opens it.
 - **Taste Seed**: "Refine my recommendations" in the profile menu lets you pick at least 3 titles you like; they are saved as Jellyfin thumbs up to seed your recommendations.
 - **Welcome guide**: pages you write yourself (install the phone app, where to request a movie...) shown the first time each user signs in.
 - **Are you still watching?** after 3 episodes without input, adjustable or off.
@@ -274,7 +274,7 @@ endpoint it adds.
 - **Account list hidden by default.** The sign-in page always asks for a
   username and password unless **Show account tiles** is enabled.
 - **Anonymous endpoints** are limited to what a signed-out page or a TV app
-  needs: `GET /Jellyflix/Config` (display settings only - never the TMDb API key
+  needs: `GET /Jellyflix/CalendarPoster/{file}` (posters of the titles shown in the calendar only), `GET /Jellyflix/Config` (display settings only - never the TMDb API key
   or any other secret), `/Jellyflix/jellyflix.css`, `/Jellyflix/jellyflix.js`,
   `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`,
   `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`

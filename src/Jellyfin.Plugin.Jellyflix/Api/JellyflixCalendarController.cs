@@ -8,9 +8,11 @@ using System.Net.Mime;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
+using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Drawing;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
@@ -18,6 +20,7 @@ using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Querying;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -35,7 +38,9 @@ public class JellyflixCalendarController : ControllerBase
 {
     private const int MaxCalendarDays = 14;
     private const int DefaultCalendarDays = 7;
-    private const int MaxFollowedSeries = 12;
+    private const int MaxFollowedSeries = 60;
+    private const int MaxRecentEpisodes = 300;
+    private const int MaxPosterBytes = 2 * 1024 * 1024;
     private const int MaxSeriesIds = 30;
     private const int MaxTmdbLookupsPerRequest = 12;
     private const int MaxConcurrentTmdbFetches = 4;
@@ -43,10 +48,17 @@ public class JellyflixCalendarController : ControllerBase
     private const int MaxTzOffsetMinutes = 840;
     private static readonly TimeSpan TmdbRequestBudget = TimeSpan.FromSeconds(12);
 
+    // Shorter for the whole library: the page asks again until everything is read.
+    private static readonly TimeSpan TmdbLibraryBudget = TimeSpan.FromSeconds(4);
+
+    // Shared by every request, to stay under TMDb's rate limit.
+    private static readonly SemaphoreSlim TmdbGate = new(MaxConcurrentTmdbFetches, MaxConcurrentTmdbFetches);
+
     private readonly ILibraryManager _libraryManager;
     private readonly IAuthorizationContext _auth;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IImageProcessor _imageProcessor;
+    private readonly IServerConfigurationManager _serverConfig;
     private readonly ILogger<JellyflixCalendarController> _logger;
 
     /// <summary>
@@ -56,27 +68,32 @@ public class JellyflixCalendarController : ControllerBase
     /// <param name="auth">Authorization context used to resolve the signed-in user.</param>
     /// <param name="httpClientFactory">HTTP client factory for the TMDb fallback.</param>
     /// <param name="imageProcessor">Image processor used to compute primary image cache tags.</param>
+    /// <param name="serverConfig">Server configuration: country and language of the releases.</param>
     /// <param name="logger">Logger.</param>
     public JellyflixCalendarController(
         ILibraryManager libraryManager,
         IAuthorizationContext auth,
         IHttpClientFactory httpClientFactory,
         IImageProcessor imageProcessor,
+        IServerConfigurationManager serverConfig,
         ILogger<JellyflixCalendarController> logger)
     {
         _libraryManager = libraryManager;
         _auth = auth;
         _httpClientFactory = httpClientFactory;
         _imageProcessor = imageProcessor;
+        _serverConfig = serverConfig;
         _logger = logger;
     }
 
     /// <summary>
     /// Gets upcoming episodes whose local premiere date falls in the requested
     /// date window. The default window starts on the Monday of the current week
-    /// and spans 7 days. <c>filter=all</c> includes virtual episodes from every
-    /// library visible to the user; <c>filter=following</c> (the default)
-    /// limits episodes to favorite series and series with resumable episodes;
+    /// and spans 7 days. <c>filter=all</c> includes every series visible to the
+    /// user, plus the movies and popular series TMDb announces for the window even
+    /// when they are not in the library (not for accounts with parental controls,
+    /// nor with <c>library</c>); <c>filter=following</c> (the default)
+    /// limits episodes to favorite series and series the user has been watching;
     /// <c>filter=trending</c> limits them to series trending this week on TMDb.
     /// <c>filter=following</c> and <c>filter=all</c> fill gaps from TMDb when
     /// configured; <c>filter=trending</c> uses the TMDb trend list as its scope.
@@ -88,13 +105,13 @@ public class JellyflixCalendarController : ControllerBase
     /// <param name="library">Optional library (collection folder) id to restrict events to.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <param name="tzOffset">Optional client timezone offset in minutes as returned by JavaScript <c>getTimezoneOffset()</c> (UTC minus local), clamped to [-840, 840]. When set, calendar dates and today are computed in the client timezone; otherwise the server timezone is used.</param>
-    /// <returns>Calendar events sorted by date, series, season and episode.</returns>
+    /// <returns>Calendar events by date, the library first. Partial while TMDb is still being read: ask again for the rest.</returns>
     [HttpGet("Calendar")]
     [Produces(MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IReadOnlyList<CalendarEpisodeDto>>> GetCalendar(
+    public async Task<ActionResult<CalendarDto>> GetCalendar(
         [FromQuery] string? start,
         [FromQuery] string? days,
         [FromQuery] string? filter,
@@ -129,8 +146,8 @@ public class JellyflixCalendarController : ControllerBase
         var trending = filterMode == "trending"
             ? await GetTrendingSeriesAsync(user, apiKey, cancellationToken).ConfigureAwait(false)
             : null;
-        var needFollowed = filterMode == "following" || (allSeries && apiKey.Length > 0);
-        var followed = needFollowed ? GetFollowedSeries(user) : [];
+        var followed = filterMode == "following" || (allSeries && apiKey.Length > 0) ? GetFollowedSeries(user) : [];
+        var wholeLibrary = allSeries && apiKey.Length > 0 ? GetLibrarySeries(user) : [];
         HashSet<Guid>? allowedIds = filterMode switch
         {
             "all" => null,
@@ -140,6 +157,39 @@ public class JellyflixCalendarController : ControllerBase
         var remoteSource = filterMode == "trending"
             ? trending!
             : (apiKey.Length > 0 ? followed : []);
+        if (allSeries)
+        {
+            // Followed series first: they are the ones to have when time runs out.
+            // Ended ones have nothing left to announce.
+            remoteSource = remoteSource
+                .Concat(wholeLibrary.Where(s => s.Status != SeriesStatus.Ended))
+                .DistinctBy(s => s.Id)
+                .ToList();
+        }
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(allSeries ? TmdbLibraryBudget : TmdbRequestBudget);
+        var partial = false;
+        TmdbReleasesService.Releases? releases = null;
+        if (allSeries && apiKey.Length > 0 && !libraryId.HasValue && !IsRestricted(user))
+        {
+            try
+            {
+                releases = await TmdbReleasesService.GetAsync(
+                    _httpClientFactory,
+                    apiKey,
+                    windowStart,
+                    dayCount,
+                    _serverConfig.Configuration.MetadataCountryCode,
+                    _serverConfig.Configuration.PreferredMetadataLanguage,
+                    budget.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                partial = true;
+            }
+        }
+
 
         var events = new List<CalendarEpisodeDto>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -186,7 +236,7 @@ public class JellyflixCalendarController : ControllerBase
                 continue;
             }
 
-            if (libraryId.HasValue && !IsSeriesInLibrary(series, libraryId.Value))
+            if (libraryId.HasValue && !IsInLibrary(series, libraryId.Value))
             {
                 continue;
             }
@@ -212,90 +262,118 @@ public class JellyflixCalendarController : ControllerBase
             });
         }
 
-        if (apiKey.Length > 0 && remoteSource.Count > 0)
+        if (apiKey.Length > 0)
         {
-            var targets = new List<(Series Series, string TmdbId, string Language)>();
+            var targets = new List<(string TmdbId, string Language, Series? Series, TmdbReleasesService.Show? Show)>();
             foreach (var series in remoteSource)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (libraryId.HasValue && !IsSeriesInLibrary(series, libraryId.Value))
+                if (GetTmdbId(series) is not { } tmdbId || (libraryId.HasValue && !IsInLibrary(series, libraryId.Value)))
                 {
                     continue;
                 }
 
-                var tmdbId = GetTmdbId(series);
-                if (tmdbId is null)
-                {
-                    continue;
-                }
-
-                var language = series.GetPreferredMetadataLanguage();
-                if (string.IsNullOrWhiteSpace(language))
-                {
-                    language = "en-US";
-                }
-
-                targets.Add((series, tmdbId, language));
+                targets.Add((tmdbId, LanguageOr(series.GetPreferredMetadataLanguage()), series, null));
             }
 
-            if (targets.Count > 0)
+            if (releases is not null)
             {
-                var remoteResults = await FetchTmdbUpcomingBoundedAsync(
-                    targets.Select(t => (TmdbId: t.TmdbId, Language: t.Language)).ToList(),
-                    apiKey,
-                    today,
-                    "Calendar",
-                    cancellationToken).ConfigureAwait(false);
+                // Ended series included: one that is back is still in the library.
+                var owned = wholeLibrary.Concat(followed).Select(GetTmdbId).ToHashSet(StringComparer.Ordinal);
+                targets.AddRange(releases.Shows
+                    .Where(show => !owned.Contains(show.TmdbId))
+                    .Select(show => (show.TmdbId, LanguageOr(_serverConfig.Configuration.PreferredMetadataLanguage), (Series?)null, (TmdbReleasesService.Show?)show)));
+                AddMovies(user, releases.Movies, events, tagCache);
+            }
 
-                for (var i = 0; i < targets.Count; i++)
+            var (remoteResults, late) = await FetchTmdbUpcomingBoundedAsync(
+                targets.Select(t => (t.TmdbId, t.Language)).ToList(),
+                apiKey,
+                today,
+                "Calendar",
+                budget.Token,
+                cancellationToken).ConfigureAwait(false);
+            partial |= late;
+
+            for (var i = 0; i < targets.Count; i++)
+            {
+                var (tmdbId, _, series, show) = targets[i];
+                var seriesIdText = series?.Id.ToString("N", CultureInfo.InvariantCulture) ?? string.Empty;
+                foreach (var dto in remoteResults[i] ?? [])
                 {
-                    var remote = remoteResults[i];
-                    if (remote is null)
+                    if (!dto.IsUpcoming || !IsIsoDateInWindow(dto.AirDate, windowStart, dayCount))
                     {
                         continue;
                     }
 
-                    var (series, tmdbId, _) = targets[i];
-                    var seriesIdText = series.Id.ToString("N", CultureInfo.InvariantCulture);
-                    foreach (var dto in remote)
+                    var key = CalendarKey(series is null ? "tmdb" + tmdbId : seriesIdText, dto.ParentIndexNumber, dto.IndexNumber);
+                    if (!keys.Add(key))
                     {
-                        if (!dto.IsUpcoming || !IsIsoDateInWindow(dto.AirDate, windowStart, dayCount))
-                        {
-                            continue;
-                        }
-
-                        var key = CalendarKey(seriesIdText, dto.ParentIndexNumber, dto.IndexNumber);
-                        if (!keys.Add(key))
-                        {
-                            continue;
-                        }
-
-                        events.Add(new CalendarEpisodeDto
-                        {
-                            Date = dto.AirDate!,
-                            SeriesId = seriesIdText,
-                            SeriesName = series.Name ?? string.Empty,
-                            SeriesPrimaryImageTag = GetPrimaryImageTag(series, tagCache),
-                            SeasonNumber = dto.ParentIndexNumber,
-                            EpisodeNumber = dto.IndexNumber,
-                            EpisodeName = dto.Name ?? string.Empty,
-                            Overview = dto.Overview ?? string.Empty,
-                            IsMissing = false,
-                            TmdbId = tmdbId
-                        });
+                        continue;
                     }
+
+                    events.Add(new CalendarEpisodeDto
+                    {
+                        Date = dto.AirDate!,
+                        SeriesId = seriesIdText,
+                        SeriesName = series?.Name ?? show?.Title ?? string.Empty,
+                        SeriesPrimaryImageTag = series is null ? null : GetPrimaryImageTag(series, tagCache),
+                        Poster = show?.Poster,
+                        SeasonNumber = dto.ParentIndexNumber,
+                        EpisodeNumber = dto.IndexNumber,
+                        EpisodeName = dto.Name ?? string.Empty,
+                        Overview = dto.Overview ?? string.Empty,
+                        IsMissing = false,
+                        TmdbId = tmdbId
+                    });
                 }
             }
         }
 
         var ordered = events
             .OrderBy(e => e.Date, StringComparer.Ordinal)
+            .ThenBy(e => e.SeriesId.Length == 0)
             .ThenBy(e => e.SeriesName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(e => e.SeasonNumber ?? int.MaxValue)
             .ThenBy(e => e.EpisodeNumber ?? int.MaxValue)
             .ThenBy(e => e.SeriesId, StringComparer.Ordinal)
             .ToList();
-        return Ok(ordered);
+        return Ok(new CalendarDto { Items = ordered, Partial = partial });
+    }
+
+    /// <summary>
+    /// Gets the poster of a calendar title that is not in the library, through this
+    /// server so browsers never contact TMDb. Only posters named in a calendar
+    /// answer are served.
+    /// </summary>
+    /// <param name="file">Poster file name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The image.</returns>
+    [HttpGet("CalendarPoster/{file}")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetPoster([FromRoute] string file, CancellationToken cancellationToken)
+    {
+        if (!TmdbReleasesService.IsKnownPoster(file))
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            using var client = _httpClientFactory.CreateClient();
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.MaxResponseContentBufferSize = MaxPosterBytes;
+            var bytes = await client.GetByteArrayAsync(new Uri("https://image.tmdb.org/t/p/w185/" + file), cancellationToken).ConfigureAwait(false);
+            Response.Headers.CacheControl = "public, max-age=604800, immutable";
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(bytes, file.EndsWith(".png", StringComparison.Ordinal) ? "image/png" : "image/jpeg");
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            return NotFound();
+        }
     }
 
     /// <summary>
@@ -375,11 +453,14 @@ public class JellyflixCalendarController : ControllerBase
 
         if (tmdbTargets.Count > 0)
         {
-            var remoteResults = await FetchTmdbUpcomingBoundedAsync(
+            using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            budget.CancelAfter(TmdbRequestBudget);
+            var (remoteResults, _) = await FetchTmdbUpcomingBoundedAsync(
                 tmdbTargets.Select(t => (TmdbId: t.TmdbId, Language: t.Language)).ToList(),
                 apiKey,
                 today,
                 "NextEpisodes",
+                budget.Token,
                 cancellationToken).ConfigureAwait(false);
             for (var i = 0; i < tmdbTargets.Count; i++)
             {
@@ -731,8 +812,8 @@ public class JellyflixCalendarController : ControllerBase
             .FirstOrDefault();
     }
 
-    private static string? GetTmdbId(Series series)
-        => series.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var tmdbId)
+    private static string? GetTmdbId(BaseItem item)
+        => item.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var tmdbId)
             && !string.IsNullOrWhiteSpace(tmdbId)
             ? tmdbId!.Trim()
             : null;
@@ -827,6 +908,28 @@ public class JellyflixCalendarController : ControllerBase
             }
         }
 
+        // Between two episodes nothing is resumable: the last ones watched count too.
+        var watched = _libraryManager.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Episode],
+            IsPlayed = true,
+            Recursive = true,
+            OrderBy = [(ItemSortBy.DatePlayed, SortOrder.Descending)],
+            Limit = MaxRecentEpisodes,
+            DtoOptions = new DtoOptions(false)
+            {
+                EnableImages = false,
+                EnableUserData = false
+            }
+        });
+        foreach (var episode in watched.OfType<Episode>())
+        {
+            if (episode.SeriesId != Guid.Empty && seen.Add(episode.SeriesId))
+            {
+                ids.Add(episode.SeriesId);
+            }
+        }
+
         var followed = new List<Series>();
         foreach (var id in ids)
         {
@@ -873,79 +976,142 @@ public class JellyflixCalendarController : ControllerBase
         return result;
     }
 
-    private async Task<IReadOnlyList<IReadOnlyList<UpcomingEpisodeDto>?>> FetchTmdbUpcomingBoundedAsync(
+    /// <summary>
+    /// Whether the account has parental controls. TMDb titles outside the library
+    /// have no rating Jellyfin could check, so such accounts only see the library.
+    /// </summary>
+    private static bool IsRestricted(User user)
+        => user.MaxParentalRatingScore.HasValue
+            || user.GetPreference(PreferenceKind.BlockedTags).Length > 0
+            || user.GetPreference(PreferenceKind.AllowedTags).Length > 0
+            || user.GetPreference(PreferenceKind.BlockUnratedItems).Length > 0;
+
+    private static string LanguageOr(string? language)
+        => string.IsNullOrWhiteSpace(language) ? "en-US" : language;
+
+    private List<Series> GetLibrarySeries(User user)
+        => _libraryManager.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Series],
+            Recursive = true,
+            HasTmdbId = true,
+            DtoOptions = new DtoOptions(false)
+            {
+                EnableImages = false,
+                EnableUserData = false,
+                Fields = [ItemFields.ProviderIds]
+            }
+        }).OfType<Series>().ToList();
+
+    private void AddMovies(
+        User user,
+        IReadOnlyList<TmdbReleasesService.MovieRelease> movies,
+        List<CalendarEpisodeDto> events,
+        Dictionary<Guid, string?> tagCache)
+    {
+        if (movies.Count == 0)
+        {
+            return;
+        }
+
+        var wanted = movies.Select(m => m.TmdbId).ToHashSet(StringComparer.Ordinal);
+        var owned = new Dictionary<string, BaseItem>(StringComparer.Ordinal);
+        foreach (var item in _libraryManager.GetItemList(new InternalItemsQuery(user)
+        {
+            IncludeItemTypes = [BaseItemKind.Movie],
+            Recursive = true,
+            HasTmdbId = true,
+            IsVirtualItem = false,
+            DtoOptions = new DtoOptions(false)
+            {
+                EnableImages = false,
+                EnableUserData = false,
+                Fields = [ItemFields.ProviderIds]
+            }
+        }))
+        {
+            if (GetTmdbId(item) is { } id && wanted.Contains(id))
+            {
+                owned.TryAdd(id, item);
+            }
+        }
+
+        foreach (var movie in movies)
+        {
+            owned.TryGetValue(movie.TmdbId, out var item);
+            events.Add(new CalendarEpisodeDto
+            {
+                Type = "movie",
+                Release = movie.Home ? "home" : "cinema",
+                Date = movie.Date,
+                SeriesId = item?.Id.ToString("N", CultureInfo.InvariantCulture) ?? string.Empty,
+                SeriesName = item?.Name ?? movie.Title,
+                SeriesPrimaryImageTag = item is null ? null : GetPrimaryImageTag(item, tagCache),
+                Poster = item is null ? movie.Poster : null,
+                Overview = movie.Overview,
+                TmdbId = movie.TmdbId
+            });
+        }
+    }
+
+    /// <summary>
+    /// Asks TMDb for the upcoming episodes of several series. When the time is up,
+    /// what has arrived is returned and the rest keeps loading into the cache.
+    /// </summary>
+    private async Task<(IReadOnlyList<UpcomingEpisodeDto>?[] Results, bool Partial)> FetchTmdbUpcomingBoundedAsync(
         IReadOnlyList<(string TmdbId, string Language)> requests,
         string apiKey,
         DateTime today,
         string logContext,
+        CancellationToken budget,
         CancellationToken cancellationToken)
     {
-        var results = new IReadOnlyList<UpcomingEpisodeDto>?[requests.Count];
-        if (requests.Count == 0)
+        var tasks = requests.Select(request => FetchOneAsync(request.TmdbId, request.Language)).ToArray();
+        try
         {
-            return results;
+            await Task.WhenAll(tasks).WaitAsync(budget).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Time is up: see below.
         }
 
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        budget.CancelAfter(TmdbRequestBudget);
-        var budgetToken = budget.Token;
-        using var gate = new SemaphoreSlim(MaxConcurrentTmdbFetches, MaxConcurrentTmdbFetches);
+        return (
+            tasks.Select(t => t.IsCompletedSuccessfully ? t.Result : null).ToArray(),
+            tasks.Any(t => !t.IsCompleted));
 
-        async Task FetchOneAsync(int index, (string TmdbId, string Language) request)
+        async Task<IReadOnlyList<UpcomingEpisodeDto>?> FetchOneAsync(string tmdbId, string language)
         {
-            var acquired = false;
+            if (TmdbUpcomingService.TryGetCached(apiKey, tmdbId, language, today, out var cached))
+            {
+                return cached;
+            }
+
+            await TmdbGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
             try
             {
-                await gate.WaitAsync(budgetToken).ConfigureAwait(false);
-                acquired = true;
-                results[index] = await TmdbUpcomingService
-                    .GetAsync(_httpClientFactory, apiKey, request.TmdbId, request.Language, budgetToken, today)
+                return await TmdbUpcomingService
+                    .GetAsync(_httpClientFactory, apiKey, tmdbId, language, CancellationToken.None, today)
                     .ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (OperationCanceledException)
-            {
-                // The per-request TMDb budget expired; keep local results.
             }
             catch (Exception ex) when (ex is HttpRequestException
                 or IOException
                 or JsonException
+                or OperationCanceledException
                 or InvalidOperationException)
             {
                 _logger.LogWarning(ex, "Jellyflix {Context}: TMDb fallback unavailable", logContext);
+                return null;
             }
             finally
             {
-                if (acquired)
-                {
-                    gate.Release();
-                }
+                TmdbGate.Release();
             }
         }
-
-        var tasks = new Task[requests.Count];
-        for (var i = 0; i < requests.Count; i++)
-        {
-            tasks[i] = FetchOneAsync(i, requests[i]);
-        }
-
-        try
-        {
-            await Task.WhenAll(tasks).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-
-        return results;
     }
 
-    private bool IsSeriesInLibrary(Series series, Guid libraryId)
-        => _libraryManager.GetCollectionFolders(series).Exists(folder => folder.Id == libraryId);
+    private bool IsInLibrary(BaseItem item, Guid libraryId)
+        => _libraryManager.GetCollectionFolders(item).Exists(folder => folder.Id == libraryId);
 
     private Series? ResolveSeries(User user, Guid seriesId, Dictionary<Guid, Series?> cache)
     {
@@ -964,13 +1130,15 @@ public class JellyflixCalendarController : ControllerBase
         return series;
     }
 
-    private string? GetPrimaryImageTag(Series series, Dictionary<Guid, string?> cache)
+    private string? GetPrimaryImageTag(BaseItem series, Dictionary<Guid, string?> cache)
     {
         if (cache.TryGetValue(series.Id, out var cached))
         {
             return cached;
         }
 
+        // Items from the library-wide queries come without their images.
+        series = _libraryManager.GetItemById(series.Id) ?? series;
         string? tag = null;
         if (series.HasImage(ImageType.Primary, 0))
         {
@@ -987,10 +1155,32 @@ public class JellyflixCalendarController : ControllerBase
 }
 
 /// <summary>
-/// One upcoming episode in the calendar feed.
+/// The calendar feed.
+/// </summary>
+public class CalendarDto
+{
+    /// <summary>Gets or sets the events, in order.</summary>
+    public IReadOnlyList<CalendarEpisodeDto> Items { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether more is still being read from TMDb.</summary>
+    public bool Partial { get; set; }
+}
+
+/// <summary>
+/// One upcoming episode or movie in the calendar feed. For a movie, the series
+/// fields hold the movie. The id is empty when the title is not in the library.
 /// </summary>
 public class CalendarEpisodeDto
 {
+    /// <summary>Gets or sets the kind of title: <c>episode</c> or <c>movie</c>.</summary>
+    public string Type { get; set; } = "episode";
+
+    /// <summary>Gets or sets where a movie comes out: <c>cinema</c> or <c>home</c>.</summary>
+    public string? Release { get; set; }
+
+    /// <summary>Gets or sets the poster file for <c>CalendarPoster</c>, when the title is not in the library.</summary>
+    public string? Poster { get; set; }
+
     /// <summary>Gets or sets the local air date as <c>yyyy-MM-dd</c>.</summary>
     public string Date { get; set; } = string.Empty;
 
