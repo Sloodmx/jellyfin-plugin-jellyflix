@@ -2545,6 +2545,8 @@ async function withManyLibraries(page, tracker, fn) {
   try {
     await fn(names);
   } finally {
+    // Late answers for them would be counted against the next step.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     tracker.resume();
     await page.unroute(matcher, handler).catch(() => {});
   }

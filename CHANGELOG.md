@@ -8,7 +8,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Player: the controls show when the movie or episode ends, next to the volume.
 
 ### Changed
-- Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished.
+- Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished. A series that was only opened, with no episode watched, stays out. The title no longer has the user's name, and with a mouse the remove button is only in the hover card.
 
 ### Fixed
 - Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.
