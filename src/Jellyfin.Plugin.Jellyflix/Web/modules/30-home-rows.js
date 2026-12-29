@@ -378,9 +378,11 @@
       } else if (item.Type === 'Episode') {
         leftTxt = episodeCode(item);
       }
-      if (leftTxt) {
-        a.appendChild(A.el('div', 'nf-card-sub', leftTxt));
-      }
+    } else if (opts.progress && item.Type === 'Episode') {
+      leftTxt = episodeCode(item);
+    }
+    if (leftTxt) {
+      a.appendChild(A.el('div', 'nf-card-sub', leftTxt));
     }
     /* Accessible name: every episode of a show is distinguishable, and the
        progress / watched state is spoken instead of being colour only. */
@@ -1255,19 +1257,95 @@
   });
   document.addEventListener('jellyflix:played', function (e) {
     var d = e.detail || {};
-    if (!d.played) { return; }
-    document.querySelectorAll('.nf-row[data-row="continue"] .nf-card[data-id="' + d.id + '"]').forEach(dropCard);
+    if (d.played) {
+      document.querySelectorAll('.nf-row[data-row="continue"] .nf-card[data-id="' + d.id + '"]').forEach(dropCard);
+    }
+    // The next episode takes its place, once the card has faded out.
+    setTimeout(function () {
+      stale.continue = true;
+      A.schedule();
+    }, 300);
   });
 
   /* ---------------- row loaders ---------------- */
 
+  /* Jellyfin's own setting (Display > Max days in Next Up), same default. */
+  function nextUpCutoff() {
+    var days = NaN;
+    try {
+      days = parseInt(localStorage.getItem(uid() + '-maxDaysForNextUp'), 10);
+    } catch (e) { /* storage blocked */ }
+    return new Date(Date.now() - (days >= 0 ? days : 365) * 86400000).toISOString();
+  }
+
+  /* The next episode of each started series, last watched series first, each
+     with the time (`at`) the series was last played. */
+  function loadNextUp() {
+    return Promise.all([
+      json('Shows/NextUp', { userId: uid(), limit: 24, fields: FIELDS, enableImageTypes: IMAGES, imageTypeLimit: 1, enableTotalRecordCount: false, enableResumable: false, nextUpDateCutoff: nextUpCutoff() }),
+      items({ IncludeItemTypes: 'Episode', IsPlayed: true, SortBy: 'DatePlayed', SortOrder: 'Descending', Limit: 100, Fields: '', EnableImages: false }).catch(function () {
+        return null;
+      })
+    ]).then(function (res) {
+      var at = {};
+      ((res[1] && res[1].Items) || []).forEach(function (ep) {
+        if (ep.SeriesId && !at[ep.SeriesId]) {
+          at[ep.SeriesId] = playedAt(ep);
+        }
+      });
+      return ((res[0] && res[0].Items) || []).map(function (ep) {
+        return { item: ep, at: at[ep.SeriesId] || 0 };
+      });
+    });
+  }
+
+  function playedAt(item) {
+    return Date.parse((item.UserData && item.UserData.LastPlayedDate) || '') || 0;
+  }
+
+  /* Titles in progress and next episodes in one list, last watched first. A
+     series with an episode in progress only shows that one. */
+  function mergeContinue(resume, next) {
+    var started = {};
+    resume.forEach(function (it) {
+      if (it.SeriesId) {
+        started[it.SeriesId] = true;
+      }
+    });
+    var queue = next.filter(function (n) {
+      return !started[n.item.SeriesId];
+    });
+    var out = [];
+    resume.forEach(function (it) {
+      while (queue.length && queue[0].at > playedAt(it)) {
+        out.push(queue.shift().item);
+      }
+      out.push(it);
+    });
+    return out.concat(queue.map(function (n) {
+      return n.item;
+    })).slice(0, 24);
+  }
+
   function loadContinue() {
+    var nextError = null;
+    var next = loadNextUp().catch(function (err) {
+      nextError = err;
+      return [];
+    });
     return json('UserItems/Resume', { userId: uid(), limit: 16, fields: FIELDS, mediaTypes: 'Video', enableImageTypes: IMAGES, imageTypeLimit: 1, enableTotalRecordCount: false })
       .catch(function () {
         return json('Users/' + uid() + '/Items/Resume', { limit: 16, fields: FIELDS, mediaTypes: 'Video', enableImageTypes: IMAGES, imageTypeLimit: 1 });
       })
       .then(function (r) {
-        var list = (r && r.Items) || [];
+        return next.then(function (eps) {
+          return mergeContinue((r && r.Items) || [], eps);
+        });
+      })
+      .then(function (list) {
+        if (!list.length && nextError) {
+          throw nextError;
+        }
         var c = A.api();
         var who = c.getCurrentUser ? c.getCurrentUser().catch(function () {
           return null;

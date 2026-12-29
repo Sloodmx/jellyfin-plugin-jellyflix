@@ -48,6 +48,7 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 - **Rangée « La sélection »** : ajoutez un tag aux films ou séries (Modifier les métadonnées > Tags) pour leur donner leur propre rangée.
 - **À venir cette semaine** : les épisodes à venir des séries suivies dans les 7 prochains jours, avec pastille de date, code d'épisode et bouton **Tout voir** qui ouvre le calendrier de la semaine.
 - **Badges prochain épisode** : les cartes de séries affichent la date du prochain épisode à venir (« Aujourd'hui », « Demain » ou la date courte), avec saison, épisode et titre dans l'infobulle.
+- Continuer à regarder contient les titres en cours et l'épisode suivant de chaque série commencée, du plus récent au plus ancien.
 - Badges : ruban « Ajout récent », coche « vu », temps restant sur Continuer à regarder.
 
 ### Aperçu au survol (ordinateur)

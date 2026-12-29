@@ -1091,7 +1091,8 @@ html.jellyflix.layout-tv.amb-player-skin #videoOsdPage .amb-osd-info {
   font-size: 1.35vw;
 }
 html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdPositionText,
-html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdDurationText {
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdDurationText,
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
   font-size: 1.15vw;
 }
 html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdControls > .flex .mdl-slider-background-flex {
