@@ -563,6 +563,15 @@ html.jellyflix .nf-card-wrap:focus-within > .nf-card-remove,
 html.jellyflix:not(.amb-mouse) .nf-card-wrap > .nf-card-remove {
   opacity: 1;
 }
+/* The hover card has the same button: with a mouse, the poster stays clean.
+   Still there from the keyboard, and where that card does not open (touch,
+   small window, turned off). */
+@media (min-width: 801px) {
+  html.jellyflix.amb-mouse:not(.amb-no-preview) .nf-card-wrap > .nf-card-remove:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 html.jellyflix .nf-card-wrap > .nf-card-remove:hover .material-icons,
 html.jellyflix .nf-card-wrap > .nf-card-remove:focus-visible .material-icons {
   background: #141414;
