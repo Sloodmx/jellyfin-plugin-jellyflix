@@ -48,6 +48,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - **Hand-picked row**: tag movies or series (Edit metadata > Tags) to give them their own row.
 - **Coming Soon**: upcoming episodes of followed series in the next 7 days, with an air-date pill, episode code and a **See all** button that opens the full week calendar.
 - **Next episode badges**: series cards show the date of their next upcoming episode ("Today", "Tomorrow" or the short date), with season, episode and title in the tooltip.
+- Continue Watching holds the titles in progress and the next episode of each started series, last watched first.
 - Badges: "Recently added" ribbon, a watched check mark, time left on Continue Watching.
 
 ### Hover preview (desktop)

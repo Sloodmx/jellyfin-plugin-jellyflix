@@ -625,8 +625,9 @@
         row.appendChild(watched);
       }
 
-      /* From Continue Watching: remove it from the row. */
-      if (card.closest('.nf-row[data-row="continue"]') && A.removeFromContinue) {
+      /* From Continue Watching: remove it from the row. A next episode has no
+         progress to clear. */
+      if (isResume && card.closest('.nf-row[data-row="continue"]') && A.removeFromContinue) {
         var rm = roundBtn('close', A.t('hrRemove'), 'amb-nfp-remove');
         rm.addEventListener('click', function (e) {
           e.preventDefault();

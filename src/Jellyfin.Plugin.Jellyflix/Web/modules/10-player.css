@@ -133,8 +133,31 @@ html.jellyflix.amb-player-skin.layout-tv #videoOsdPage .amb-osd-info {
 html.jellyflix.amb-player-skin.amb-osd-up #videoOsdPage .amb-osd-info {
   opacity: 1;
 }
+/* "Ends at 22:45", kept up to date by the client: right after the volume. */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons .volumeButtons ~ * {
+  order: 2;
+}
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
-  display: none !important;
+  order: 1;
+  margin: 0 0.75em;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.9);
+}
+/* The client hides it below 75em with !important. */
+html.jellyflix.amb-player-skin .videoOsdBottom .buttons .endsAtText {
+  display: inline !important;
+}
+/* Jellyfin Enhanced's ratings. Its star is the word "star" in an icon font:
+   once the browser translates the page, that word is drawn as letters. */
+html.jellyflix .videoOsdBottom #je-osd-rating-container .je-star {
+  font-size: 0;
+}
+html.jellyflix .videoOsdBottom #je-osd-rating-container .je-star::before {
+  content: '\e838';
+  font-size: 16px;
 }
 html.jellyflix.amb-player-skin .amb-osd-title,
 html.jellyflix.amb-player-skin .amb-osd-sub {

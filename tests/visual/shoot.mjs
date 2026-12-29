@@ -588,6 +588,11 @@ async function verifyUserState(page, ids) {
   return cont;
 }
 
+// The history fixture leaves one next episode. The screenshots keep the three
+// titles in progress; desktop-regression-next-episode reads the real list.
+const NEXT_UP = (url) => /\/Shows\/NextUp$/i.test(url.pathname) && !/[?&]seriesId=/i.test(url.search);
+const noNextUp = (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"Items":[],"TotalRecordCount":0,"StartIndex":0}' });
+
 // ------------------------------------------------------------------ timing
 async function timeHome(page) {
   await page.goto('about:blank');
@@ -2107,7 +2112,13 @@ async function playerTest(page, tracker, ids) {
     }
     await installFreeze(page);
     await page.waitForTimeout(300);
+    const ends = osd.locator('.endsAtText');
+    await expectVisible(ends, 'end time in the video controls', 5000);
+    check(/\d{1,2}:\d{2}/.test(await ends.innerText()), `end time without a clock time: "${await ends.innerText()}"`);
+    // A clock time changes on every run: not in the screenshot.
+    await ends.evaluate((e) => { e.style.visibility = 'hidden'; });
     await targetShot(page, osd, 'desktop-player-osd', { scroll: false });
+    await ends.evaluate((e) => { e.style.visibility = ''; });
 
     const closeSheet = async (kind) => {
       const sheet = page.locator(`.actionSheet.opened[data-amb-sheet="${kind}"]`);
@@ -2570,6 +2581,23 @@ async function desktopRegressionTest(page, tracker, ids) {
     }
   });
 
+  await runStep(page, tracker, 'desktop-regression-next-episode', async () => {
+    // Only episode 1 is watched, nothing is in progress in the series: its
+    // episode 2 must be in Continue Watching, after the more recent movies.
+    await page.unroute(NEXT_UP, noNextUp);
+    try {
+      await loadHome(page, 'desktop');
+      const cards = page.locator('.nf-row[data-row="continue"] .nf-card:not(.nf-skel)');
+      await expectVisible(cards.first(), 'Continue Watching row', 20000);
+      const last = cards.last();
+      const label = await last.getAttribute('aria-label');
+      check(/S1:E2/.test(label || ''), `the next episode is not at the end of Continue Watching: "${label}"`);
+      check(await last.locator('.nf-progress').count() === 0, 'a next episode shows a progress bar');
+    } finally {
+      await page.route(NEXT_UP, noNextUp);
+    }
+  });
+
   await runStep(page, tracker, 'desktop-regression-header', async () => {
     try {
       await withManyLibraries(page, tracker, async () => {
@@ -3024,6 +3052,7 @@ try {
       if (kind === 'external' || kind === 'other-scheme') tracker.state.blocked.add(url);
       return route.abort('blockedbyclient');
     });
+    await page.route(NEXT_UP, noNextUp);
     await page.addInitScript(initScript);
     if (size === 'tv') await page.addInitScript(() => { try { localStorage.setItem('layout', 'tv'); } catch { /* about:blank */ } });
 

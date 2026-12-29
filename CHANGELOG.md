@@ -2,6 +2,18 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [Unreleased]
+
+### Added
+- Player: the controls show when the movie or episode ends, next to the volume.
+
+### Changed
+- Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished.
+
+### Fixed
+- Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.
+- Player: the star of Jellyfin Enhanced's rating turned into a stray letter when the browser translated the page.
+
 ## [1.4.0.8] - 2026-12-28
 
 ### Added
