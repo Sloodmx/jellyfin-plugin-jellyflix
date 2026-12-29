@@ -3006,6 +3006,17 @@ async function runTvCssOnly(browser) {
       check(after.position === 'absolute', `tv.css did not make .skinHeader absolute (position=${after.position}, before=${before.position})`);
       check(Math.abs(after.height - wantHeight) < 2, `tv.css .skinHeader height is ${after.height}px, expected ${wantHeight.toFixed(2)}px (5.6vw)`);
       check(/gradient/.test(after.bg), `tv.css .skinHeader background gradient missing (${after.bg})`);
+      // The player page lies over the video: a page colour there hides the film.
+      const pageBg = await page.evaluate(() => {
+        const el = document.createElement('div');
+        el.id = 'videoOsdPage';
+        el.className = 'page libraryPage';
+        document.querySelector('.mainAnimatedPages').appendChild(el);
+        const bg = getComputedStyle(el).backgroundColor;
+        el.remove();
+        return bg;
+      });
+      check(pageBg === 'rgba(0, 0, 0, 0)', `tv.css paints the player page (${pageBg}): it would cover the video`);
       await installFreeze(page);
       await waitImages(page);
       await page.waitForTimeout(300);
