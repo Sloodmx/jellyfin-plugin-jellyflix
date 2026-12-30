@@ -1988,8 +1988,17 @@ html.jellyflix .nf-card:has(.nf-card-sub) .nf-card-art::after {
 }
 /* Time left sits at the bottom of the poster, above the progress bar. */
 html.jellyflix .nf-card-sub {
+  left: 8px;
+  right: 6px;
   bottom: 9px;
   font-size: 12px;
+}
+/* Narrow posters: a smaller text rather than a cut one, then a second line. */
+@media (min-width: 801px) {
+  html.jellyflix:not(.layout-tv) .nf-card-sub {
+    font-size: clamp(10px, calc((100cqi - 14px) / 9.4), 12px);
+    white-space: normal;
+  }
 }
 html.jellyflix .nf-card:has(.nf-card-sub) .nf-card-title {
   bottom: 28px;
