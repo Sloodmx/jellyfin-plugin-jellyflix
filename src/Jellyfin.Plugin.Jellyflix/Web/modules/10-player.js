@@ -787,17 +787,27 @@
         if (label) { t.textContent = label; }
       });
     }
-    /* The client placed the sheet before it grew. Measured from the left edge,
-       where its width is not limited by the room left on its right
-       (offsetWidth: the opening animation still scales it). */
+    placeSheet(sheet);
+    return true;
+  }
+
+  /* The client placed the sheet before its content changed. Measured from the
+     left edge, where its width is not limited by the room left on its right
+     (offsetWidth: the opening animation still scales it). */
+  function placeSheet(sheet) {
     var top = parseFloat(sheet.style.top);
     var left = parseFloat(sheet.style.left);
-    if (left >= 0) {
-      sheet.style.left = '10px';
-      sheet.style.left = Math.max(10, Math.min(left, window.innerWidth - sheet.offsetWidth - 10)) + 'px';
+    if (left >= 0) { sheet.style.left = '10px'; }
+    /* The quality menu lost most of its rows: centred on its button again, as
+       the client does. */
+    var btn = sheet.hasAttribute('data-amb-q') && document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+    var r = btn && btn.getBoundingClientRect();
+    if (r && r.width) {
+      if (left >= 0) { left = Math.max(0, r.left + (r.width - sheet.offsetWidth) / 2); }
+      if (top >= 0) { top = Math.max(0, r.top + (r.height - sheet.offsetHeight) / 2); }
     }
+    if (left >= 0) { sheet.style.left = Math.max(10, Math.min(left, window.innerWidth - sheet.offsetWidth - 10)) + 'px'; }
     if (top >= 0) { sheet.style.top = Math.max(10, Math.min(top, window.innerHeight - sheet.offsetHeight - 10)) + 'px'; }
-    return true;
   }
 
   function watchSheet(kind, title) {
@@ -1507,6 +1517,7 @@
       if (rows[i] === document.activeElement) { rows[top].focus(); }
       rows[i].hidden = true;
     });
+    placeSheet(sheet);
   }
 
   /* Settings sheet: "Quality" says the resolution too, not a bitrate. */
