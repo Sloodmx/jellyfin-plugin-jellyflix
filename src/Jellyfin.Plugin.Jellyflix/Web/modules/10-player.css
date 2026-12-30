@@ -688,6 +688,7 @@ html.jellyflix .amb-pause-kicker {
 }
 html.jellyflix .amb-pause-logo {
   display: block;
+  margin-bottom: clamp(14px, 2.2vh, 24px);
   max-width: min(460px, 70vw);
   max-height: clamp(60px, 15vh, 150px);
   object-fit: contain;
