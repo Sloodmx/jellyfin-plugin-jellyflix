@@ -35,6 +35,12 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Seerr pages: plain background all the way down, readable summary on a tapped poster, title, year and rating lined up, and long titles end with "...".
 - Player: subtitles stay white and clear of the controls, the Quality menu opens next to its button, long audio names keep their beginning, and the phone controls stay on one row.
 - Phones: the avatar is centered in the profile menu and keeps its color on the settings page.
+- Player: only one pause screen when Jellyfin Enhanced is installed. Its own is put away while the Jellyflix one is on.
+- Plugin links (Seerr recommendations) stay in the header on every page, also after a reload, and open from any page.
+- The New Collection and New Playlist buttons, and the plugin links on phones, are no longer white on white.
+- Desktop: the hover preview no longer opens during a multi-selection, where a click opened the title instead of ticking it.
+- Phones: genre, studio and person pages show three posters per row, like the libraries.
+- TV: the title of a season page is no longer under the header.
 
 ## [1.4.0.8] - 2026-12-28
 
