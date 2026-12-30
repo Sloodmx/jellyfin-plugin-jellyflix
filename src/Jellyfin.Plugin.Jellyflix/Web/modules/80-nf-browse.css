@@ -405,6 +405,19 @@ html.jellyflix .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root:first-c
   background: #fff !important;
   color: #000 !important;
 }
+/* "New Collection" / "New Playlist": a white button on its own */
+html.jellyflix .amb-nfb-libbar .MuiButton-contained:not(.MuiButtonGroup-grouped) {
+  background: #fff !important;
+  color: #000 !important;
+  border-radius: 4px;
+  box-shadow: none;
+  min-height: 36px;
+  padding: 4px 16px;
+  font-weight: 700;
+}
+html.jellyflix .amb-nfb-libbar .MuiButton-contained:not(.MuiButtonGroup-grouped):hover {
+  background: rgba(255, 255, 255, 0.75) !important;
+}
 html.jellyflix .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root:first-child:hover {
   background: rgba(255, 255, 255, 0.75) !important;
 }
@@ -847,6 +860,23 @@ html.jellyflix .amb-nfb-detail #childrenContent .itemsContainer {
    text column of the other details pages, with as many posters per line as
    My List and the libraries (same steps as the client's .portraitCard). The
    size is set on the page: Jellyfin Enhanced adds a grid of its own there. */
+@media (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
+    --amb-nfb-poster: 33.3333%;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    padding-right: 0 !important;
+    margin-right: -0.3em;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .itemsContainer.vertical-wrap > .overflowPortraitCard {
+    width: var(--amb-nfb-poster);
+  }
+}
+@media (min-width: 500px) and (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
+    --amb-nfb-poster: 25%;
+  }
+}
 @media (min-width: 801px) {
   html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 20%;
