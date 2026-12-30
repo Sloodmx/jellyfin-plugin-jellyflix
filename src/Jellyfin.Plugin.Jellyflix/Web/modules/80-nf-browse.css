@@ -1009,9 +1009,13 @@ html.jellyflix.amb-r-admin .page a:not(.emby-button):not(.MuiButtonBase-root) {
   html.jellyflix .amb-nfb-libbar > .MuiButton-root:first-child .MuiButton-endIcon {
     margin-left: 10px;
   }
-  /* Netflix mobile grid: three posters per row, no captions */
-  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardFooter,
-  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardText {
+  /* Netflix mobile grid: three posters per row, no captions. Episodes keep
+     theirs: they all show the poster of their series. */
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard):not([data-type="Episode"]) .cardFooter,
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard):not([data-type="Episode"]) .cardText {
+    display: none;
+  }
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap .card[data-type="Episode"] .cardText ~ .cardText ~ .cardText {
     display: none;
   }
   html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardBox-bottompadded {
