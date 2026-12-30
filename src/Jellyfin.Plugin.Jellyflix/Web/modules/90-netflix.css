@@ -2433,6 +2433,13 @@ html.jellyflix body main.customTabActive:has(#je-recommendations-category-page:n
   display: none !important;
 }
 
+/* These pages can be taller than the page box that paints the dark colour:
+   lower down, the backdrop picture (Home's or Jellyfin Enhanced's own) showed
+   through below a hard line. */
+html.jellyflix body:has(#indexPage:not(.hide) .tabContent.is-active .jellyfinenhanced, main.customTabActive #je-recommendations-container-tab, #je-recommendations-category-page:not(.hide)) .backgroundContainer {
+  background: #141414 !important;
+}
+
 /* Seerr cards (Recommendations): no zoom and an inside ring on hover, the
    row clipped the zoomed card and its white ring. */
 html.jellyflix body .jellyseerr-card .cardBox,
@@ -2444,6 +2451,43 @@ html.jellyflix body .je-recommendations-tile:hover .cardBox {
 html.jellyflix body .jellyseerr-card .cardScalable,
 html.jellyflix body .je-recommendations-tile .cardScalable {
   outline-offset: -2px !important;
+}
+/* Title, year and rating start on the same line as under library posters. */
+html.jellyflix body .jellyseerr-card .cardText-first > a.jellyseerr-more-info-link {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.jellyflix body .jellyseerr-card .jellyseerr-meta {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 0 2px !important;
+}
+/* Touch: the summary covers the whole small poster, so darken all of it and
+   put the badges away while it is open. */
+@media (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) body .jellyseerr-card .jellyseerr-overview {
+    gap: 6px;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.84);
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  html.jellyflix:not(.layout-tv) body .jellyseerr-card .jellyseerr-overview .content {
+    margin: auto 0;
+  }
+  html.jellyflix:not(.layout-tv) body .jellyseerr-card .jellyseerr-request-button {
+    flex: none;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  html.jellyflix:not(.layout-tv) body .jellyseerr-card .cardScalable:has(> .jellyseerr-overview) :is(.jellyseerr-media-badge, .jellyseerr-status-badge) {
+    visibility: hidden;
+  }
 }
 
 /* Seerr category pages (Pixar, a network, a genre): the top bar already has
@@ -2474,11 +2518,9 @@ html.jellyflix body .je-recommendations-category-header::after {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
-  /* Year and rating: the wide centred line was cut on both sides. */
+  /* Year and rating: the wide line was cut. */
   html.jellyflix body .jellyseerr-card .jellyseerr-meta {
-    justify-content: flex-start;
     gap: 6px;
-    padding: 0 2px !important;
   }
   html.jellyflix body .jellyseerr-card .jellyseerr-meta > * {
     flex: none;
@@ -2489,11 +2531,6 @@ html.jellyflix body .je-recommendations-category-header::after {
   html.jellyflix body .jellyseerr-card .jellyseerr-rating svg {
     width: 15px;
     height: 15px;
-  }
-  html.jellyflix body .jellyseerr-card .cardText-first > a.jellyseerr-more-info-link {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 
