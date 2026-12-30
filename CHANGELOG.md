@@ -12,6 +12,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - TV apps using only `tv.css`: every screen is redrawn. Details fill the screen, with the title, summary, buttons and audio/subtitle choices at the lower left and the first row in sight. Home rows slide over the art instead of sharing the screen with it, grids have a plain background, and header, rows, search and player share the same margins. Works with the TV's Backdrops setting on or off (off by default: details then show the poster on the right).
 
 ### Fixed
+- Pause screen: the year, rating and length no longer touch the title's logo.
 - `tv.css`: the focused Play button no longer covers the button next to it, and opening a title no longer scrolls its name out of the screen.
 - Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.
 - Player: the star of Jellyfin Enhanced's rating turned into a stray letter when the browser translated the page.
