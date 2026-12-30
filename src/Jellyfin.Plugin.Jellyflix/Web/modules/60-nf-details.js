@@ -9,14 +9,14 @@
   A.addStrings({
     en: { nfdCast: 'Cast:', nfdGenres: 'Genres:', nfdDirector: 'Director:',
           nfdWriter: 'Writers:', nfdStudio: 'Studio:', nfdMore: 'More Like This',
-          nfdMoreCast: 'more', nfdAudio: 'Audio', nfdSubtitles: 'Subtitles',
+          nfdMoreCast: 'more', nfdAudio: 'Audio', nfdSubtitles: 'Subtitles', nfdVersion: 'Version', nfdVideo: 'Video',
           nfdRestantes: '{0} left', nfdTop10: 'TOP 10', nfdRank: 'No. {0}',
           nfdResume: 'Resume', nfdPlay: 'Play', nfdPlusInfos: 'More Info',
           nfdFilms: '{0} films', nfdFilm1: '1 film', nfdWatched: '{0} of {1} watched', nfdTimeline: 'In order of release', nfdTracksUnavailable: 'Track selection is not available' },
     fr: { nfdCast: 'Distribution :', nfdGenres: 'Genres :',
           nfdDirector: 'R\u00e9alisation :', nfdWriter: 'Sc\u00e9nario :',
           nfdStudio: 'Studio :', nfdMore: 'Titres similaires',
-          nfdMoreCast: 'plus', nfdAudio: 'Audio', nfdSubtitles: 'Sous-titres',
+          nfdMoreCast: 'plus', nfdAudio: 'Audio', nfdSubtitles: 'Sous-titres', nfdVersion: 'Version', nfdVideo: 'Vid\u00e9o',
           nfdRestantes: '{0} restantes', nfdTop10: 'TOP 10',
           nfdRank: 'N\u00b0{0}', nfdResume: 'Reprendre',
           nfdPlay: 'Lecture', nfdPlusInfos: 'Plus d\u2019infos',
@@ -24,7 +24,7 @@
     de: { nfdCast: 'Besetzung:', nfdGenres: 'Genres:',
           nfdDirector: 'Regie:', nfdWriter: 'Drehbuch:', nfdStudio: 'Studio:',
           nfdMore: '\u00c4hnliche Titel', nfdMoreCast: 'mehr',
-          nfdAudio: 'Audio', nfdSubtitles: 'Untertitel',
+          nfdAudio: 'Audio', nfdSubtitles: 'Untertitel', nfdVersion: 'Version', nfdVideo: 'Video',
           nfdRestantes: '{0} verbleiben', nfdTop10: 'TOP 10',
           nfdRank: 'Nr. {0}', nfdResume: 'Fortsetzen',
           nfdPlay: 'Wiedergabe', nfdPlusInfos: 'Mehr Infos',
@@ -32,7 +32,7 @@
     es: { nfdCast: 'Reparto:', nfdGenres: 'G\u00e9neros:',
           nfdDirector: 'Direcci\u00f3n:', nfdWriter: 'Guion:', nfdStudio: 'Estudio:',
           nfdMore: 'T\u00edtulos similares', nfdMoreCast: 'm\u00e1s',
-          nfdAudio: 'Audio', nfdSubtitles: 'Subt\u00edtulos',
+          nfdAudio: 'Audio', nfdSubtitles: 'Subt\u00edtulos', nfdVersion: 'Versi\u00f3n', nfdVideo: 'V\u00eddeo',
           nfdRestantes: 'quedan {0}', nfdTop10: 'TOP 10',
           nfdRank: 'N.\u00ba{0}', nfdResume: 'Reanudar',
           nfdPlay: 'Reproducir', nfdPlusInfos: 'M\u00e1s info',
@@ -161,7 +161,8 @@
   }
 
   /* The pickers drive Jellyfin's own track selects, so the choice is what
-     the Play button actually uses. kind: 'Audio' or 'Subtitles'. */
+     the Play button actually uses. kind: 'Audio', 'Subtitles', 'Source'
+     (the versions of a film) or 'Video'. */
   function nativeSelect(kind) {
     var page = activePage();
     return page && page.querySelector('.trackSelections .select' + kind);
@@ -171,6 +172,11 @@
     var sel = nativeSelect(kind);
     /* Several versions of a film: the tracks are those of the chosen one. */
     var src = selectedMediaSource(item);
+    if (kind === 'Source' || kind === 'Video') {
+      return Array.prototype.map.call((sel && sel.options) || [], function (o) {
+        return { value: o.value, label: o.text, selected: o.value === sel.value };
+      });
+    }
     var names = A.trackLabels(src, kind === 'Audio' ? 'Audio' : 'Subtitle');
     if (sel && sel.options.length) {
       return Array.prototype.map.call(sel.options, function (o) {
@@ -237,6 +243,7 @@
 
   function trackPicker(label, tracks, kind, item) {
     var wrap = A.el('div', 'amb-nf-track');
+    var least = kind === 'Source' ? 2 : kind === 'Video' ? 1 : 0;
     var btn = A.el('button', 'amb-nf-track-btn focusable');
     btn.type = 'button';
     btn.setAttribute('aria-haspopup', 'listbox');
@@ -254,6 +261,8 @@
       var cur = opts.filter(function (o) { return o.selected; })[0] || opts[0];
       val.textContent = cur ? cur.label : '';
       wrap.classList.toggle('is-single', opts.length < 2);
+      /* No choice of file here (player without it): nothing to show. */
+      if (least) { wrap.hidden = opts.length < least; }
       var missing = !nativeSelect(kind);
       wrap.classList.toggle('is-unavailable', missing);
       btn.disabled = missing;
@@ -357,6 +366,8 @@
     wrap.appendChild(btn);
     wrap.appendChild(menu);
     wrap._sync = current;
+    /* Jellyfin filled its select after our last look at it. */
+    wrap._late = function () { return wrap.hidden && optionsFor(kind, tracks, item).length >= least; };
     current();
     // The native selects are filled after the page renders: refresh once.
     scheduleSync(1200);
@@ -528,6 +539,13 @@
       tracksRow.appendChild(trackPicker(tr('subtitles', A.t('nfdSubtitles')), subTracks, 'Subtitles', item));
     }
     if (tracksRow.children.length) { left.appendChild(tracksRow); }
+    /* The TV page keeps the native selects, styled for the remote. */
+    if (item.MediaSources && item.MediaSources.length && !A.isTv()) {
+      var filesRow = A.el('div', 'amb-nf-files');
+      filesRow.appendChild(trackPicker(A.t('nfdVersion'), [], 'Source', item));
+      filesRow.appendChild(trackPicker(A.t('nfdVideo'), [], 'Video', item));
+      left.appendChild(filesRow);
+    }
 
     box.appendChild(left);
 
@@ -714,6 +732,9 @@
     if (s.info && content && !content.querySelector('.amb-nf-info')) {
       content.insertBefore(s.info, content.firstChild);
     }
+    page.querySelectorAll('.amb-nf-files .amb-nf-track[hidden]').forEach(function (w) {
+      if (w._late()) { w._sync(); }
+    });
     /* StreamFlix order: badges sit above the title, over the artwork. */
     var badges = s.badges || (s.info && s.info.querySelector('.amb-nf-badge-row'));
     var name = page.querySelector('.nameContainer');
@@ -741,6 +762,23 @@
     if (castSec) { castSec.classList.add('amb-nf-cast'); }
   }
 
+  /* Choosing another version of a film gives that version's own item to the
+     My List button: it would be saved under an id no list shows. The button
+     stays on the item of the page. */
+  function keepMainFavorite(page) {
+    page.querySelectorAll('.mainDetailButtons .btnUserRating').forEach(function (b) {
+      if (b._mainFav || typeof b.setItem !== 'function') { return; }
+      b._mainFav = true;
+      var setItem = b.setItem;
+      b.setItem = function (it) {
+        var main = page._nf && page._nf.item;
+        var other = main && it && it.Id !== main.Id && (main.MediaSources || []).some(function (s) { return s.Id === it.Id; });
+        if (other && b.getAttribute('data-id') === main.Id) { return; }
+        setItem.call(b, it);
+      };
+    });
+  }
+
   function setup(page, id) {
     page.setAttribute('data-nf-id', id);
     page.classList.remove('amb-nf');
@@ -751,6 +789,7 @@
       if (page.getAttribute('data-nf-id') !== id || !TYPES[item.Type]) { return; }
       var s = { id: id, item: item, info: buildInfo(item), more: null };
       page._nf = s;
+      keepMainFavorite(page);
       page.classList.toggle('amb-nf-series', item.Type === 'Series');
       place(page, s);
       if (item.Type === 'BoxSet') { loadCollection(page, item, s); }

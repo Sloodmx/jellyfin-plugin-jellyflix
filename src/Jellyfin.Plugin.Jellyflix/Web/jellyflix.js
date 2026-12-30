@@ -1176,6 +1176,14 @@
     }
   }
 
+  function avatarColor(name) {
+    var h = 0;
+    for (var k = 0; k < name.length; k++) {
+      h = (h * 31 + name.charCodeAt(k)) >>> 0;
+    }
+    return avatarPalette[h % avatarPalette.length];
+  }
+
   function avatarNode(user, size) {
     var box = el('span', 'nf-avatar');
     var c = api();
@@ -1184,11 +1192,7 @@
       box.classList.add('has-image');
     } else {
       var label = (user && user.Name) || '?';
-      var h = 0;
-      for (var k = 0; k < label.length; k++) {
-        h = (h * 31 + label.charCodeAt(k)) >>> 0;
-      }
-      box.style.backgroundColor = avatarPalette[h % avatarPalette.length];
+      box.style.backgroundColor = avatarColor(label);
       box.textContent = label.charAt(0).toUpperCase();
     }
     box.setAttribute('aria-hidden', 'true');
@@ -1695,11 +1699,18 @@
     return out;
   }
 
-  /* Internal back stack: never rely on history.length (browser chrome and
-     previous sites count), and never leave the app on back. */
+  /* The browser knows the real list of pages, whatever opened them (link,
+     pushState of the web client, Jellyfin Enhanced): use it when it is there. */
+  var pages = window.navigation && window.navigation.currentEntry && window.navigation.entries ? window.navigation : null;
+  // Entries before this one belong to the user who was signed in before.
+  var pagesFloor = -1;
+
+  /* Internal back stack for older browsers: never rely on history.length
+     (browser chrome and previous sites count), and never leave the app on back. */
   var navStack = [];
   var lastNavHash = location.hash || '#/';
   var replacedHashTarget = null;
+  var steppingBack = false;
 
   function replaceHash(hash) {
     replacedHashTarget = hash;
@@ -1710,8 +1721,17 @@
     }
   }
 
+  /* Typing a search or switching a Home tab only rewrites the address. */
+  function samePlace(a, b) {
+    var ra = a.split(/[?#]/)[1];
+    return ra === b.split(/[?#]/)[1] && /^\/(home|search)$/.test(ra)
+      && a.indexOf('#jeCategory=') < 0 && b.indexOf('#jeCategory=') < 0;
+  }
+
   function noteNavigation() {
     var h = location.hash || '#/';
+    var stepped = steppingBack;
+    steppingBack = false;
     if (lastNavHash === null) {
       lastNavHash = h;
       replacedHashTarget = null;
@@ -1724,12 +1744,24 @@
     if (replacedHashTarget !== null && h === replacedHashTarget) {
       replacedHashTarget = null;
       lastNavHash = h;
+      if (stepped && !pages) {
+        restoreScroll();
+      } else if (!pages) {
+        scrollSpots.delete(h);
+      }
       return;
     }
     replacedHashTarget = null;
     var idx = navStack.lastIndexOf(h);
     if (idx >= 0) {
       navStack.length = idx;
+      lastNavHash = h;
+      if (!pages) {
+        restoreScroll();
+      }
+      return;
+    }
+    if (samePlace(h, lastNavHash)) {
       lastNavHash = h;
       return;
     }
@@ -1738,9 +1770,48 @@
       navStack.shift();
     }
     lastNavHash = h;
+    if (!pages) {
+      // Positions are kept by address here: a new visit starts at the top.
+      scrollSpots.delete(h);
+    }
+  }
+
+  /* How many pages back the last one worth showing is: the player and the
+     sign-in pages are skipped. 0 when the app was opened on this page. */
+  function stepsBack() {
+    var list = pages.entries();
+    var at = pages.currentEntry.index;
+    var app = location.href.split('#')[0];
+    for (var i = at - 1; i >= Math.max(0, pagesFloor); i--) {
+      var url = list[i] && list[i].url;
+      if (!url || url.split('#')[0] !== app) {
+        return 0;
+      }
+      var r = url.slice(app.length).replace(/^#!?/, '');
+      if (loginRoutes.test(r)) {
+        return 0;
+      }
+      // A menu or a panel leaves an entry with the same address behind it.
+      if (!/^\/video/.test(r) && url !== location.href) {
+        return at - i;
+      }
+    }
+    return 0;
   }
 
   function goBack() {
+    if (pages) {
+      var steps = stepsBack();
+      if (steps) {
+        // The same as the browser's Back: same page, same scroll position.
+        history.go(-steps);
+      } else if (location.hash !== '#/home') {
+        replaceHash('#/home');
+      }
+      return;
+    }
+    // The last page may have been opened without any event.
+    noteNavigation();
     var current = location.hash || '#/';
     var target = null;
     while (navStack.length) {
@@ -1756,7 +1827,80 @@
     if (target === current) {
       return;
     }
+    steppingBack = true;
     replaceHash(target);
+  }
+
+  /* ---------------- scroll position on Back ----------------
+     Pages fill in after they are shown, so the browser often finds them too
+     short to scroll. Each page's position is kept, and set again on a real
+     Back or Forward only: a link, the logo or a tab opens at the top. */
+  var scrollSpots = new Map();
+  var restoreTimer = null;
+
+  function pageKey() {
+    return pages && pages.currentEntry ? pages.currentEntry.key : (location.hash || '#/');
+  }
+
+  function keepScroll() {
+    if (restoreTimer) {
+      return;
+    }
+    var k = pageKey();
+    scrollSpots.delete(k);
+    scrollSpots.set(k, window.scrollY || document.documentElement.scrollTop || 0);
+    if (scrollSpots.size > 60) {
+      scrollSpots.delete(scrollSpots.keys().next().value);
+    }
+  }
+
+  function stopRestore() {
+    clearInterval(restoreTimer);
+    restoreTimer = null;
+  }
+
+  /* Retry until the old position exists (or give up after ~3 s). */
+  function restoreScroll() {
+    stopRestore();
+    var key = pageKey();
+    var target = scrollSpots.get(key) || 0;
+    var tries = 0;
+    // On TV the focused element leads the scroll, except on Home.
+    if (target < 50 || (isTv() && !/^\/home/.test(route()))) {
+      return;
+    }
+    restoreTimer = setInterval(function () {
+      if (pageKey() !== key) {
+        stopRestore();
+        return;
+      }
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max >= target - 4 || ++tries > 30) {
+        window.scrollTo(0, Math.min(target, max));
+        stopRestore();
+      }
+    }, 100);
+  }
+
+  window.addEventListener('scroll', keepScroll, { passive: true });
+  // The user takes over: never pull the page away.
+  ['wheel', 'touchstart', 'mousedown', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, stopRestore, { capture: true, passive: true });
+  });
+  if (pages) {
+    pages.addEventListener('currententrychange', function (e) {
+      if (!e.navigationType) {
+        return;
+      }
+      if (e.from && e.from.url === location.href) {
+        // A panel or a menu closed over the same page.
+        keepScroll();
+      } else if (e.navigationType === 'traverse') {
+        restoreScroll();
+      } else {
+        stopRestore();
+      }
+    });
   }
 
   function chromeOn() {
@@ -2229,6 +2373,13 @@
     var onSearch = route() === '/search';
     if (!onSearch) {
       searchEscapedHash = null;
+    }
+    // Back from the search page: the box still has the focus and the old text.
+    if (!onSearch && searchFocused && document.activeElement === input2) {
+      clearTimeout(box._ambTimer);
+      box._ambTimer = null;
+      searchTypingUntil = 0;
+      input2.blur();
     }
     var dismissed = onSearch && searchEscapedHash === location.hash;
     if (onSearch && !dismissed && Date.now() < searchTypingUntil && document.activeElement !== input2) {
@@ -3877,6 +4028,7 @@
     myListHref: myListHref,
     endsAt: endsAt,
     imageUrl: imageUrl,
+    avatarColor: avatarColor,
     brandName: brandName,
     backdropOf: backdropOf,
     logoOf: logoOf,
@@ -3970,6 +4122,10 @@
     if (lastUserKey === k) {
       return false;
     }
+    // Not after a reload, where the user only shows up a moment later.
+    if (pages && pages.currentEntry && (!/:$/.test(lastUserKey) || loginRoutes.test(route()))) {
+      pagesFloor = pages.currentEntry.index;
+    }
     lastUserKey = k;
     itemCache.clear();
     favOps = Object.create(null);
@@ -4009,6 +4165,7 @@
     lastCardsScope = null;
     lastRouteKey = null;
     navStack.length = 0;
+    scrollSpots.clear();
     lastNavHash = location.hash || '#/';
     replacedHashTarget = null;
     var c = window.ApiClient;
@@ -4031,6 +4188,8 @@
   function run() {
     scheduled = false;
     checkUserChange();
+    // pushState fires no event: catch up here.
+    noteNavigation();
     if (!cfgLoaded) {
       return;
     }

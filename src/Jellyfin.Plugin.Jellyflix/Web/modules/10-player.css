@@ -150,6 +150,10 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .endsAtText {
   display: inline !important;
 }
+/* Not enough room for one row (fitOsdRow in 10-player.js). */
+html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons.amb-no-time .osdTimeText {
+  display: none;
+}
 /* Jellyfin Enhanced's ratings. Its star is the word "star" in an icon font:
    once the browser translates the page, that word is drawn as letters. */
 html.jellyflix .videoOsdBottom #je-osd-rating-container .je-star {
@@ -830,6 +834,8 @@ html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetItemAsi
   flex: 0 1 auto;
   min-width: 0;
   max-width: 16em;
+  display: block; /* the client's flex box cuts the start of the text */
+  text-align: end;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -873,7 +879,7 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousCh
   html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnPause > .material-icons {
     font-size: 52px !important;
   }
-  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label] {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]:not(.amb-no-label *) {
     flex: none;
     width: auto;
     gap: 6px;
@@ -882,7 +888,7 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousCh
     font: 600 15px var(--amb-font);
     white-space: nowrap;
   }
-  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]::after {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]:not(.amb-no-label *)::after {
     content: attr(data-amb-label);
   }
 }
@@ -917,22 +923,38 @@ html.jellyflix.amb-player-skin .iconOsdProgressInner {
   border-radius: 2px;
 }
 
-/* Captions move up when controls visible */
+/* Captions move up when controls visible (liftSubtitles in 10-player.js) */
 html.jellyflix.amb-player-skin video::-webkit-media-text-track-container {
   transition: transform 0.2s ease-out;
 }
 html.jellyflix.amb-player-skin.amb-osd-up video::-webkit-media-text-track-container {
-  transform: translateY(-120px);
+  transform: translateY(calc(-1 * var(--amb-cue-lift, 0px)));
 }
 html.jellyflix.amb-player-skin.amb-osd-up .videoSubtitles {
-  transform: translateY(-120px);
-  transition: transform 0.2s ease-out;
+  /* not "transform": Jellyfin Enhanced sets that one */
+  translate: 0 calc(-1 * var(--amb-cue-lift, 0px));
+  transition: translate 0.2s ease-out;
+}
+/* Phones: the client's large captions would reach the round buttons. Not when
+   Jellyfin Enhanced sets their size, already small. */
+@media (max-width: 800px) and (pointer: coarse), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-player-skin.amb-osd-up:not(.layout-tv):not(:has(#je-html-videoplayer-cuestyle)) video.htmlvideoplayer::cue {
+    font-size: 0.8em !important;
+  }
+}
+/* Phone on its side: two lines fit between the Pause button and the seek bar. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-player-skin.amb-osd-up:not(.layout-tv) .videoSubtitles {
+    font-size: 100% !important;
+  }
 }
 
 /* =========================================================================
    Visual fixes (pass 1)
    ========================================================================= */
-/* A taller, darker scrim so the controls stay readable on bright frames. */
+/* A dark scrim so the controls stay readable on bright frames. It stops just
+   above the seek bar: the captions sit there, under this layer, and would turn
+   grey. */
 html.jellyflix.amb-player-skin .videoOsdBottom {
   background: none !important;
 }
@@ -941,11 +963,11 @@ html.jellyflix.amb-player-skin .videoOsdBottom::before {
   position: absolute;
   left: 0;
   right: 0;
+  top: calc(clamp(80px, 16vh, 160px) - 12px); /* the padding above the controls */
   bottom: 0;
-  height: 240px;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.9) 100%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 24%, rgba(0, 0, 0, 0.9) 100%);
 }
 /* StreamFlix layout: playback controls left, settings group right. */
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .btnVideoOsdSettings {

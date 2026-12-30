@@ -787,17 +787,27 @@
         if (label) { t.textContent = label; }
       });
     }
-    /* The client placed the sheet before it grew. Measured from the left edge,
-       where its width is not limited by the room left on its right
-       (offsetWidth: the opening animation still scales it). */
+    placeSheet(sheet);
+    return true;
+  }
+
+  /* The client placed the sheet before its content changed. Measured from the
+     left edge, where its width is not limited by the room left on its right
+     (offsetWidth: the opening animation still scales it). */
+  function placeSheet(sheet) {
     var top = parseFloat(sheet.style.top);
     var left = parseFloat(sheet.style.left);
-    if (left >= 0) {
-      sheet.style.left = '10px';
-      sheet.style.left = Math.max(10, Math.min(left, window.innerWidth - sheet.offsetWidth - 10)) + 'px';
+    if (left >= 0) { sheet.style.left = '10px'; }
+    /* The quality menu lost most of its rows: centred on its button again, as
+       the client does. */
+    var btn = sheet.hasAttribute('data-amb-q') && document.querySelector('#videoOsdPage .btnVideoOsdSettings');
+    var r = btn && btn.getBoundingClientRect();
+    if (r && r.width) {
+      if (left >= 0) { left = Math.max(0, r.left + (r.width - sheet.offsetWidth) / 2); }
+      if (top >= 0) { top = Math.max(0, r.top + (r.height - sheet.offsetHeight) / 2); }
     }
+    if (left >= 0) { sheet.style.left = Math.max(10, Math.min(left, window.innerWidth - sheet.offsetWidth - 10)) + 'px'; }
     if (top >= 0) { sheet.style.top = Math.max(10, Math.min(top, window.innerHeight - sheet.offsetHeight - 10)) + 'px'; }
-    return true;
   }
 
   function watchSheet(kind, title) {
@@ -1363,8 +1373,87 @@
     var was = root.classList.contains('amb-osd-up');
     var up = !!(enabled() && on(cfg().PlayerSkin) && b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide'));
     root.classList.toggle('amb-osd-up', up);
+    if (up) {
+      fitOsdRow();
+      liftSubtitles();
+    } else {
+      restoreCues();
+    }
     if (up && !was) { placeOsdInfo(); }
   }
+
+  /* Captions go right above the seek bar, whatever the height of the controls
+     (the 120px used before put them under the Pause button of a phone held
+     sideways). Those placed at the top of the picture stay there. */
+  function liftSubtitles() {
+    var controls = osdNode.querySelector('.osdControls');
+    if (!controls) { return; }
+    var bar = osdNode.offsetHeight - controls.offsetTop;
+    var lift = lowerCues() ? bar + 6 : 0;
+    var box = document.querySelector('.videoPlayerContainer .videoSubtitles');
+    if (box) {
+      // Drawn by the client. Empty between two lines: the room below is then only in the margin.
+      var inner = box.querySelector('.videoSubtitlesInner');
+      var free = window.innerHeight - box.offsetTop - box.offsetHeight +
+        (inner ? parseFloat(getComputedStyle(inner).marginBottom) || 0 : 0);
+      lift = box.style.top && box.style.top !== 'auto' ? 0 : bar + 12 - free; // 12: the scrim starts there
+    }
+    root.style.setProperty('--amb-cue-lift', Math.max(0, Math.round(lift)) + 'px');
+  }
+
+  /* Captions drawn by the browser: the client leaves two empty lines below
+     them. Not while the controls are up: at the very bottom, the same lift suits
+     every text size. False when they are at the top of the picture. */
+  var loweredCues = [];
+
+  function lowerCues() {
+    var bottom = true;
+    if (!state.video || !root.classList.contains('amb-osd-up')) { return bottom; }
+    Array.prototype.forEach.call(state.video.textTracks || [], function (t) {
+      if (t.mode !== 'showing') { return; }
+      t.addEventListener('cuechange', lowerCues); // the same function is added once
+      var first = t.cues && t.cues[0];
+      if (first && first.line >= 0 && (first.snapToLines || first.line < 50)) { bottom = false; }
+      Array.prototype.forEach.call(t.activeCues || [], function (c) {
+        if (c.snapToLines && c.line < 0) {
+          loweredCues.push([c, c.line]);
+          c.line = 'auto';
+        }
+      });
+    });
+    return bottom;
+  }
+
+  function restoreCues() {
+    loweredCues.forEach(function (p) { p[0].line = p[1]; });
+    loweredCues = [];
+  }
+
+  /* Jellyfin Enhanced adds buttons: rather than leave the last one alone on a
+     second row, hide the end time, then the name of the "next" button. */
+  var rowKey = '';
+
+  function fitOsdRow() {
+    var row = osdNode.querySelector('.buttons');
+    if (!row) { return; }
+    var kids = Array.prototype.slice.call(row.children);
+    var key = row.clientWidth + '|' + row.textContent.length + '|' + kids.map(function (k) {
+      return k.className + (k.getAttribute('data-amb-label') || '');
+    }).join('|');
+    if (key === rowKey) { return; }
+    rowKey = key;
+    function wraps() {
+      // offsetParent: not the buttons moved to the middle of the picture.
+      var mids = kids.filter(function (k) { return k.offsetParent && k.offsetWidth; })
+        .map(function (k) { return k.offsetTop + k.offsetHeight / 2; });
+      return Math.max.apply(null, mids) - Math.min.apply(null, mids) > 22;
+    }
+    row.classList.remove('amb-no-time', 'amb-no-label');
+    if (wraps()) { row.classList.add('amb-no-time'); }
+    if (wraps()) { row.classList.add('amb-no-label'); }
+  }
+
+  window.addEventListener('resize', syncOsd);
 
   function watchOsd() {
     var b = (enabled() && inPlayer()) ? document.querySelector('#videoOsdPage .videoOsdBottom') : null;
@@ -1507,6 +1596,7 @@
       if (rows[i] === document.activeElement) { rows[top].focus(); }
       rows[i].hidden = true;
     });
+    placeSheet(sheet);
   }
 
   /* Settings sheet: "Quality" says the resolution too, not a bitrate. */

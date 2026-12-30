@@ -20,6 +20,21 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - Phones, search: tapping a Seerr poster no longer reopens the keyboard and jumps back to the top.
 - Phones, Seerr pages (Netflix, a studio, a genre): the title sits right under the top bar, posters have the same size as in the libraries, the year and rating are no longer cut, and the sort menu stays on screen.
 - Phones, My List: the card menu is a plain icon next to the year instead of a dark disc over the poster.
+- Back arrow: returns to the page you came from, at the same scroll position (search, My List, libraries, titles, Seerr pages). It often went to Home.
+- Home and Seerr recommendations open at the top from the logo, a tab or a link. Only Back restores the position.
+- Home: the time left on Continue Watching posters and the bottom of letters like g in the billboard title are no longer cut. The search box closes when you go back to Home.
+- Phones, Continue Watching: the remove button stays visible on the next poster after a removal.
+- Title pages: a film added to My List from its second version is no longer lost, and the Version and Video menus look like the Audio and Subtitles ones. A long name no longer pushes the page off the screen.
+- Title pages: requesting a missing episode shows its whole season as requested, and the episodes of a season marked as watched also show as watched on their own page.
+- Title pages: long titles are aligned to the left on phones, the season title lines up with the rest, and the picture fades out on tablets and phones held sideways.
+- Phones: the My List button no longer disappears from title pages after a playback.
+- My List: same title position and size as Movies, buttons on one row on phones, and a removed title is gone when you come back to the list.
+- Phones, TV Shows: the Episodes view shows the name and number of each episode.
+- Search: tapping a recent search also shows the Seerr results, the clear button is no longer under the Seerr icon on phones, and "Explore titles related to" lines up with the page.
+- Phones: the play button of a poster is no longer hidden behind the "Recently Added" ribbon.
+- Seerr pages: plain background all the way down, readable summary on a tapped poster, title, year and rating lined up, and long titles end with "...".
+- Player: subtitles stay white and clear of the controls, the Quality menu opens next to its button, long audio names keep their beginning, and the phone controls stay on one row.
+- Phones: the avatar is centered in the profile menu and keeps its color on the settings page.
 
 ## [1.4.0.8] - 2026-12-28
 
