@@ -860,6 +860,29 @@
     }, 6000);
   }
 
+  /* Episode by episode, as the server does for a season: marking the season
+     itself leaves its cache of single episodes as it was, and their pages then
+     show the old state until it restarts. */
+  function markEpisodes(c, uid, show, sid, want) {
+    var when = new Date();
+    return Promise.resolve(series.reqs[sid] || c.getEpisodes(show.Id, { seasonId: sid, userId: uid, fields: EP_FIELDS })).then(function (r) {
+      /* A special shown inside a season belongs to the specials. */
+      var ids = ((r && r.Items) || []).filter(function (ep) {
+        return !isVirtualLocation(ep) && (!ep.SeasonId || sameId(ep.SeasonId, sid));
+      }).map(function (ep) { return ep.Id; });
+      function next() {
+        var id = ids.shift();
+        if (!id) { return null; }
+        return Promise.resolve(want ? c.markPlayed(uid, id, when) : c.markUnplayed(uid, id)).then(function () {
+          if (typeof A.forgetItem === 'function') { A.forgetItem(id); }
+          return next();
+        });
+      }
+      /* A few at a time: a long season must not flood the server. */
+      return Promise.all([next(), next(), next(), next()]);
+    });
+  }
+
   function seasonBtn(box, show) {
     var b = A.el('button', 'amb-eps-season-seen focusable');
     b.type = 'button';
@@ -888,7 +911,7 @@
       }
       var p;
       try {
-        p = want ? c.markPlayed(uid, sid, new Date()) : c.markUnplayed(uid, sid);
+        p = markEpisodes(c, uid, show, sid, want);
       } catch (err) {
         done();
         flashSeriesMsg(box, A.t('epSeasonError'), series);
@@ -909,7 +932,12 @@
         afterChange(show);
         done();
       }, function () {
-        if (series.node === box) { flashSeriesMsg(box, A.t('epSeasonError'), series); }
+        if (series.node === box) {
+          flashSeriesMsg(box, A.t('epSeasonError'), series);
+          /* Some episodes may have been changed before the error. */
+          delete series.reqs[sid];
+          if (series.cur === sid) { showSeason(box, show, sid, { page: pageOf(box) }); }
+        }
         done();
       });
     });
