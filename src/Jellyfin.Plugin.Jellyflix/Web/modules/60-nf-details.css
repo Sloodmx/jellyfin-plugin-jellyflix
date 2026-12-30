@@ -1108,3 +1108,10 @@ html.jellyflix:not(.layout-tv) .itemDetailPage .detailRibbon :is(.itemName, .par
   justify-content: flex-start;
   text-align: start;
 }
+/* The title block is pulled up over the picture. On touch devices its margin
+   also pulled up the opaque box around it, which cut the picture. */
+@media (min-width: 801px) {
+  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .detailPageWrapperContainer {
+    display: flow-root;
+  }
+}
