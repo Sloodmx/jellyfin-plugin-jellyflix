@@ -1791,7 +1791,8 @@
       if (loginRoutes.test(r)) {
         return 0;
       }
-      if (!/^\/video/.test(r)) {
+      // A menu or a panel leaves an entry with the same address behind it.
+      if (!/^\/video/.test(r) && url !== location.href) {
         return at - i;
       }
     }
