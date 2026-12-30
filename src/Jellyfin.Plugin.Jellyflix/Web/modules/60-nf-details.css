@@ -1115,3 +1115,10 @@ html.jellyflix:not(.layout-tv) .itemDetailPage .detailRibbon :is(.itemName, .par
     display: flow-root;
   }
 }
+/* The player's stylesheet stays loaded after a playback and hides every
+   .btnUserRating on narrow screens, ours included. */
+@media (max-width: 30em) {
+  html.jellyflix .itemDetailPage .mainDetailButtons .btnUserRating:not(.hide) {
+    display: inline-flex !important;
+  }
+}
