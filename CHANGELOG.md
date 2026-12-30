@@ -10,6 +10,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ### Changed
 - Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished. A series that was only opened, with no episode watched, stays out. The title no longer has the user's name, and with a mouse the remove button is only in the hover card.
 - TV apps using only `tv.css`: every screen is redrawn. Details fill the screen, with the title, summary, buttons and audio/subtitle choices at the lower left and the first row in sight. Home rows slide over the art instead of sharing the screen with it, grids have a plain background, and header, rows, search and player share the same margins. Works with the TV's Backdrops setting on or off (off by default: details then show the poster on the right).
+- Home: the pause button of the billboard is gone. It already stops while the mouse or the keyboard focus is on it.
 
 ### Fixed
 - Pause screen: the year, rating and length no longer touch the title's logo.

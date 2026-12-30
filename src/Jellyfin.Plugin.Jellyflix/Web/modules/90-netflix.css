@@ -1690,8 +1690,7 @@ html.jellyflix .amb-hero-side .nf-maturity {
 html.jellyflix .amb-hero-side {
   pointer-events: none;
 }
-html.jellyflix .amb-hero-side .amb-hero-mute,
-html.jellyflix .amb-hero-side .amb-hero-pause {
+html.jellyflix .amb-hero-side .amb-hero-mute {
   pointer-events: auto;
 }
 

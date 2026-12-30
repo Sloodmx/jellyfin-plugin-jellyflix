@@ -40,7 +40,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - Header search that keeps the focus while you type.
 
 ### Home
-- Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones). The billboard honours reduced motion: with `prefers-reduced-motion` it does not auto-advance or autoplay trailers, and playback is under manual pause/play control.
+- Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones). The billboard honours reduced motion: with `prefers-reduced-motion` it does not auto-advance or autoplay trailers, and it holds still while the mouse or the keyboard focus is on it.
 - Full-width poster rows: Continue Watching, New Movies / New TV Shows, Top 10, seasonal row, Coming Soon, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Every built-in row - including Continue Watching, New Movies / New TV Shows, Coming Soon and the hand-picked row - can be ticked on or off and reordered in the settings. Optional **recipe rows** (4K & HDR, Dolby Vision, Hidden Gems, Short & Sweet, Returning Shows, New This Month, Critically Acclaimed, Trending This Week) can be enabled in the Rows tab.
 - **Row arrows like Netflix**: the last poster shown becomes the first one after a click, with an eased glide. Shift+wheel and trackpad scrolling on desktop, free momentum swiping on phones.
 - **Top 10**: what is hot right now on TMDb — daily trends, weekly trends, and popular movies/series — matched to your library (fetched server-side and refreshed hourly; daily trends rank above weekly, which rank above popular picks), topped up with the most played titles only if fewer than 10 library matches exist. One line on desktop, giant outlined numerals. The **Trending** source requires a TMDb API v3 key set by the administrator (`TmdbApiKey`); without a key (or when TMDb is unreachable) the row falls back to the most played titles on the server. Choose **Local** to never call TMDb.
@@ -105,7 +105,7 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 - Phones: stacked details, full-width Play, bottom tab bar, readable Top 10 numerals.
 - **TV layout** (LG webOS app, TV browsers): a ten-foot interface built for the remote. Full-screen billboard, then rows with the focused title's art, logo and summary above them, a top menu with search, libraries, clock and profile, and rows that remember where you were. The **LG webOS app loads the web client from your server**, so the plugin script is injected automatically and no CSS import is needed.
 - **Samsung (Tizen) app**: ships its own copy of the web client and cannot receive the script, so it uses a CSS-only build imported through Jellyfin's custom CSS - see [TV apps (Samsung Tizen)](#tv-apps-samsung-tizen).
-- Reduced motion is honoured everywhere: animations are skipped, the billboard does not auto-advance or autoplay trailers, and pause/play stays available manually.
+- Reduced motion is honoured everywhere: animations are skipped, the billboard does not auto-advance or autoplay trailers.
 
 ### Privacy and permissions
 - Optional: stop non-administrators from changing their profile picture (button hidden and the server refuses uploads/deletes).
