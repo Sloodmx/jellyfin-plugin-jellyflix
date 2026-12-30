@@ -2369,6 +2369,13 @@
     if (!onSearch) {
       searchEscapedHash = null;
     }
+    // Back from the search page: the box still has the focus and the old text.
+    if (!onSearch && searchFocused && document.activeElement === input2) {
+      clearTimeout(box._ambTimer);
+      box._ambTimer = null;
+      searchTypingUntil = 0;
+      input2.blur();
+    }
     var dismissed = onSearch && searchEscapedHash === location.hash;
     if (onSearch && !dismissed && Date.now() < searchTypingUntil && document.activeElement !== input2) {
       reclaimSearchFocus(input2);
