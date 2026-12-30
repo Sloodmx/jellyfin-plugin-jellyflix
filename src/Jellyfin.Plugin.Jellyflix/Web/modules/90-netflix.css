@@ -2639,6 +2639,21 @@ html.jellyflix body .nf-ribbon {
     left: 6px !important;
   }
 }
+/* The Play button of touch cards sits in the same corner: one step up. */
+html.jellyflix:not(.layout-tv) .cardScalable:has(> .nf-ribbon) .cardOverlayButton-br {
+  bottom: 34px !important;
+}
+@media (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) .cardScalable:has(> .nf-ribbon) .cardOverlayButton-br {
+    bottom: 25px !important;
+  }
+}
+/* Smallest posters: some languages need two lines for the ribbon. */
+@media (max-width: 400px) {
+  html.jellyflix:not(.layout-tv) .cardScalable:has(> .nf-ribbon) .cardOverlayButton-br {
+    bottom: 36px !important;
+  }
+}
 
 
 /* ---------- phone landscape: hero and layout tweaks ---------- */
