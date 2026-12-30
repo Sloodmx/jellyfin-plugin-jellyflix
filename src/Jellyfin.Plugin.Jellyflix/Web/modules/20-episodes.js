@@ -11,22 +11,22 @@
       epRetry: 'Retry', epEmpty: 'No episodes.', epLoadFail: 'The episodes could not be loaded.', epSeasonError: 'The watched state could not be updated.', epWatchError: 'The episode could not be updated.',
       epSeasonConfirmOn: 'Mark all episodes of this season as watched?', epSeasonConfirmOff: 'Mark all episodes of this season as unwatched?',
       epAirs: 'Airs - {0}', epUpcoming: 'UPCOMING', epInDay: 'in 1 day', epInDays: 'in {0} days', epAirsToday: 'airs today', epAired: 'aired', epTba: 'TBA',
-      epAiredOn: 'Aired - {0}', epMissing: 'MISSING', epMissingCount: '{0} missing episodes', epRequest: 'Request', epRequesting: 'Requesting\u2026', epRequested: 'Requested', epRequestOk: 'Request sent', epRequestFail: 'Request failed. Please try again.', epFold: 'Fold', epExpand: 'Expand' },
+      epAiredOn: 'Aired - {0}', epMissing: 'MISSING', epMissingCount: '{0} missing episodes', epRequest: 'Request', epRequestSeason: 'Request season {0}', epRequesting: 'Requesting\u2026', epRequested: 'Requested', epRequestOk: 'Request sent', epRequestFail: 'Request failed. Please try again.', epFold: 'Fold', epExpand: 'Expand' },
     fr: { epTitle: '\u00c9pisodes', epLabel: '\u00c9pisode {0}', epSpecial: 'Sp\u00e9cial', epCount: '{0} \u00e9pisodes', epCount1: '1 \u00e9pisode', epLeft: '{0} \u00e0 voir', epSeen: 'Vu', epSeasonSeen: 'Marquer la saison comme vue', epSeasonDone: 'Saison vue', epOf: '{0} vus',
       epRetry: 'R\u00e9essayer', epEmpty: 'Aucun \u00e9pisode.', epLoadFail: 'Impossible de charger les \u00e9pisodes.', epSeasonError: 'Impossible de mettre \u00e0 jour l\u2019\u00e9tat de visionnage.', epWatchError: 'Impossible de mettre \u00e0 jour l\u2019\u00e9pisode.',
       epSeasonConfirmOn: 'Marquer tous les \u00e9pisodes de cette saison comme vus ?', epSeasonConfirmOff: 'Marquer tous les \u00e9pisodes de cette saison comme non vus ?',
       epAirs: 'Diffusion le {0}', epUpcoming: '\u00c0 VENIR', epInDay: 'dans 1 jour', epInDays: 'dans {0} jours', epAirsToday: 'diffusion aujourd\u2019hui', epAired: 'diffus\u00e9', epTba: '\u00c0 annoncer',
-      epAiredOn: 'Diffus\u00e9 le {0}', epMissing: 'MANQUANT', epMissingCount: '{0} \u00e9pisodes manquants', epRequest: 'Demander', epRequesting: 'Demande en cours\u2026', epRequested: 'Demand\u00e9', epRequestOk: 'Demande envoy\u00e9e', epRequestFail: '\u00c9chec de la demande. R\u00e9essayez.', epFold: 'Replier', epExpand: 'D\u00e9velopper' },
+      epAiredOn: 'Diffus\u00e9 le {0}', epMissing: 'MANQUANT', epMissingCount: '{0} \u00e9pisodes manquants', epRequest: 'Demander', epRequestSeason: 'Demander la saison {0}', epRequesting: 'Demande en cours\u2026', epRequested: 'Demand\u00e9', epRequestOk: 'Demande envoy\u00e9e', epRequestFail: '\u00c9chec de la demande. R\u00e9essayez.', epFold: 'Replier', epExpand: 'D\u00e9velopper' },
     de: { epTitle: 'Folgen', epLabel: 'Folge {0}', epSpecial: 'Special', epCount: '{0} Folgen', epCount1: '1 Folge', epLeft: 'noch {0}', epSeen: 'Gesehen', epSeasonSeen: 'Staffel als gesehen markieren', epSeasonDone: 'Staffel gesehen', epOf: '{0} gesehen',
       epRetry: 'Erneut versuchen', epEmpty: 'Keine Folgen.', epLoadFail: 'Die Folgen konnten nicht geladen werden.', epSeasonError: 'Der Wiedergabestatus konnte nicht aktualisiert werden.', epWatchError: 'Die Folge konnte nicht aktualisiert werden.',
       epSeasonConfirmOn: 'Alle Folgen dieser Staffel als gesehen markieren?', epSeasonConfirmOff: 'Alle Folgen dieser Staffel als ungesehen markieren?',
       epAirs: 'Ausstrahlung am {0}', epUpcoming: 'DEMN\u00c4CHST', epInDay: 'in 1 Tag', epInDays: 'in {0} Tagen', epAirsToday: 'Ausstrahlung heute', epAired: 'ausgestrahlt', epTba: 'Noch offen',
-      epAiredOn: 'Ausgestrahlt am {0}', epMissing: 'FEHLEND', epMissingCount: '{0} fehlende Folgen', epRequest: 'Anfragen', epRequesting: 'Wird angefragt\u2026', epRequested: 'Angefragt', epRequestOk: 'Anfrage gesendet', epRequestFail: 'Anfrage fehlgeschlagen. Bitte erneut versuchen.', epFold: 'Einklappen', epExpand: 'Ausklappen' },
+      epAiredOn: 'Ausgestrahlt am {0}', epMissing: 'FEHLEND', epMissingCount: '{0} fehlende Folgen', epRequest: 'Anfragen', epRequestSeason: 'Staffel {0} anfragen', epRequesting: 'Wird angefragt\u2026', epRequested: 'Angefragt', epRequestOk: 'Anfrage gesendet', epRequestFail: 'Anfrage fehlgeschlagen. Bitte erneut versuchen.', epFold: 'Einklappen', epExpand: 'Ausklappen' },
     es: { epTitle: 'Episodios', epLabel: 'Episodio {0}', epSpecial: 'Especial', epCount: '{0} episodios', epCount1: '1 episodio', epLeft: 'quedan {0}', epSeen: 'Visto', epSeasonSeen: 'Marcar temporada como vista', epSeasonDone: 'Temporada vista', epOf: '{0} vistos',
       epRetry: 'Reintentar', epEmpty: 'No hay episodios.', epLoadFail: 'No se pudieron cargar los episodios.', epSeasonError: 'No se pudo actualizar el estado de visualizaci\u00f3n.', epWatchError: 'No se pudo actualizar el episodio.',
       epSeasonConfirmOn: '\u00bfMarcar todos los episodios de esta temporada como vistos?', epSeasonConfirmOff: '\u00bfMarcar todos los episodios de esta temporada como no vistos?',
       epAirs: 'Se emite el {0}', epUpcoming: 'PR\u00d3XIMAMENTE', epInDay: 'en 1 d\u00eda', epInDays: 'en {0} d\u00edas', epAirsToday: 'se emite hoy', epAired: 'emitido', epTba: 'Por anunciar',
-      epAiredOn: 'Emitido el {0}', epMissing: 'FALTA', epMissingCount: '{0} episodios faltantes', epRequest: 'Solicitar', epRequesting: 'Solicitando\u2026', epRequested: 'Solicitado', epRequestOk: 'Solicitud enviada', epRequestFail: 'No se pudo enviar la solicitud. Int\u00e9ntalo de nuevo.', epFold: 'Plegar', epExpand: 'Desplegar' }
+      epAiredOn: 'Emitido el {0}', epMissing: 'FALTA', epMissingCount: '{0} episodios faltantes', epRequest: 'Solicitar', epRequestSeason: 'Solicitar la temporada {0}', epRequesting: 'Solicitando\u2026', epRequested: 'Solicitado', epRequestOk: 'Solicitud enviada', epRequestFail: 'No se pudo enviar la solicitud. Int\u00e9ntalo de nuevo.', epFold: 'Plegar', epExpand: 'Desplegar' }
   });
 
   var root = document.documentElement;
@@ -1005,20 +1005,43 @@
     if (box) { flashSeriesMsg(box, message, series); }
   }
 
+  /* Seerr only takes whole seasons: one request answers for every missing
+     episode of the season. Kept for the session ('busy' or 'done'), as the
+     rows are built again at each season change and each visit. */
+  var seasonRequests = Object.create(null);
+
+  function paintRequest(b) {
+    var state = seasonRequests[b._reqKey];
+    var label = state === 'done' ? A.t('epRequested') : A.t('epRequestSeason', b._reqSeason);
+    b.disabled = !!state;
+    b.classList.toggle('is-done', state === 'done');
+    b.textContent = A.t(state === 'done' ? 'epRequested' : state ? 'epRequesting' : 'epRequest');
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    if (state === 'busy') { b.setAttribute('aria-busy', 'true'); } else { b.removeAttribute('aria-busy'); }
+  }
+
+  function setSeasonRequest(key, state) {
+    if (state) { seasonRequests[key] = state; } else { delete seasonRequests[key]; }
+    document.querySelectorAll('.amb-eps-request').forEach(function (b) {
+      if (b._reqKey === key) { paintRequest(b); }
+    });
+  }
+
   function requestButton(ep, show) {
     var tmdbId = seriesTmdbId(ep, show);
     if (tmdbId == null) { return null; }
     var b = A.el('button', 'amb-eps-request focusable');
     b.type = 'button';
-    b.textContent = A.t('epRequest');
-    b.title = A.t('epRequest');
-    b.setAttribute('aria-label', A.t('epRequest'));
+    b._reqSeason = ep.ParentIndexNumber != null ? ep.ParentIndexNumber : '';
+    var key = b._reqKey = userKey() + '|' + tmdbId + '|' + b._reqSeason;
+    paintRequest(b);
     function stop(e) { e.stopPropagation(); }
     b.addEventListener('keydown', stop);
     b.addEventListener('click', function (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (b._busy || b.disabled) { return; }
+      if (b.disabled) { return; }
       var box = b.closest ? b.closest('.amb-eps') : null;
       var req = jeRequestTvSeasons();
       if (!req) {
@@ -1030,10 +1053,7 @@
         episodeToast(box, A.t('epRequestFail'), { error: true });
         return;
       }
-      b._busy = true;
-      b.disabled = true;
-      b.setAttribute('aria-busy', 'true');
-      b.textContent = A.t('epRequesting');
+      setSeasonRequest(key, 'busy');
       var p;
       try {
         p = req(Number(tmdbId), [seasonNumber]);
@@ -1041,21 +1061,10 @@
         p = Promise.reject(err);
       }
       Promise.resolve(p).then(function () {
-        b._busy = false;
-        b.removeAttribute('aria-busy');
-        b.classList.add('is-done');
-        b.textContent = A.t('epRequested');
-        b.title = A.t('epRequested');
-        b.setAttribute('aria-label', A.t('epRequested'));
-        b.disabled = true;
+        setSeasonRequest(key, 'done');
         episodeToast(box, A.t('epRequestOk'));
       }, function () {
-        b._busy = false;
-        b.disabled = false;
-        b.removeAttribute('aria-busy');
-        b.textContent = A.t('epRequest');
-        b.title = A.t('epRequest');
-        b.setAttribute('aria-label', A.t('epRequest'));
+        setSeasonRequest(key, null);
         episodeToast(box, A.t('epRequestFail'), { error: true });
       });
     });
