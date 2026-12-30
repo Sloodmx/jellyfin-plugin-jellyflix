@@ -1536,6 +1536,33 @@ html.jellyflix .amb-mylist-page .amb-ml-year {
   color: rgba(255, 255, 255, 0.55);
   margin-top: 2px;
 }
+/* Card menu: a plain icon at the end of the year line, with a 44px target. */
+html.jellyflix .amb-mylist-page .amb-ml-foot.has-menu {
+  position: relative;
+  min-height: 38px;
+}
+html.jellyflix .amb-mylist-page .amb-ml-menu {
+  position: absolute;
+  right: -6px !important;
+  bottom: -8px !important;
+  left: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 4px 10px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+html.jellyflix .amb-mylist-page .amb-ml-menu .cardOverlayButtonIcon {
+  width: 20px !important;
+  height: 20px !important;
+  background: transparent !important;
+  font-size: 20px !important;
+}
 html.jellyflix .amb-mylist-page .amb-mylist-head {
   padding-left: 10px;
 }

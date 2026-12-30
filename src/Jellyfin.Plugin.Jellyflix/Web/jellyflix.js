@@ -2315,8 +2315,8 @@
 
   var hero = {
     timer: null, node: null, slides: [], current: 0, trailerTimer: null,
-    cleanupTimer: null, frame: null, onMessage: null, userPaused: false,
-    cfgRev: null, phone: false, top10Ids: null, mute: null, pauseBtn: null,
+    cleanupTimer: null, frame: null, onMessage: null,
+    cfgRev: null, phone: false, top10Ids: null, mute: null,
     seg: null, rating: null, muted: true
   };
   var heroLoadGen = 0;
@@ -2360,10 +2360,6 @@
     var tab = page.querySelector('.tabContent.is-active') || page;
     var sections = tab.querySelector('.homeSectionsContainer');
     return sections ? { page: page, tab: tab, sections: sections } : null;
-  }
-
-  function heroPaused() {
-    return !!(hero.userPaused || reducedMotion);
   }
 
   function stopTrailer() {
@@ -2413,25 +2409,9 @@
     stopTrailer();
   }
 
-  function updateHeroPause() {
-    var b = hero.pauseBtn;
-    if (!b) {
-      return;
-    }
-    var paused = heroPaused();
-    b.setAttribute('aria-pressed', paused ? 'true' : 'false');
-    b.setAttribute('aria-label', paused ? t('play') : t('pause'));
-    var ic = b.querySelector('.material-icons');
-    if (ic) {
-      ic.className = 'material-icons ' + (paused ? 'play_arrow' : 'pause');
-    }
-    b.disabled = !!reducedMotion;
-  }
-
   function onReducedMotionChange(e) {
     reducedMotion = !!(e && typeof e.matches === 'boolean' ? e.matches : (mqReduce && mqReduce.matches));
     root.classList.toggle('amb-reduced-motion', reducedMotion);
-    updateHeroPause();
     if (reducedMotion) {
       stopHero();
     } else if (hero.node && hero.node.isConnected) {
@@ -2515,10 +2495,9 @@
       if (hero.phone !== isPhone()) {
         showSlide(hero.current);
       }
-      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused') && !heroPaused()) {
+      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused') && !reducedMotion) {
         restartHero();
       }
-      updateHeroPause();
     }
   }
 
@@ -2663,7 +2642,6 @@
     hero.current = 0;
     hero.muted = true;
     hero.mute = null;
-    hero.pauseBtn = null;
     hero.seg = null;
     hero.rating = null;
     items.forEach(function (item) {
@@ -2746,28 +2724,6 @@
     });
 
     var side = el('div', 'amb-hero-side');
-    // WCAG 2.2.2: a persistent, keyboard and screen-reader operable
-    // Pause/Play control for the carousel; reduced motion stops rotation too.
-    var pauseBtn = el('button', 'amb-icon-btn amb-hero-pause');
-    pauseBtn.type = 'button';
-    pauseBtn.setAttribute('aria-pressed', heroPaused() ? 'true' : 'false');
-    pauseBtn.setAttribute('aria-label', heroPaused() ? t('play') : t('pause'));
-    pauseBtn.appendChild(icon(heroPaused() ? 'play_arrow' : 'pause'));
-    pauseBtn.addEventListener('click', function () {
-      if (reducedMotion) {
-        return;
-      }
-      hero.userPaused = !hero.userPaused;
-      updateHeroPause();
-      if (hero.userPaused) {
-        stopHero();
-      } else {
-        node.classList.remove('is-paused');
-        restartHero();
-      }
-    });
-    side.appendChild(pauseBtn);
-    hero.pauseBtn = pauseBtn;
     var mute = el('button', 'amb-icon-btn amb-hero-mute');
     mute.type = 'button';
     // Fixed toggle label ("Mute"), aria-pressed reflects whether it is muted.
@@ -2927,7 +2883,7 @@
         d.classList.toggle('is-on', k === hero.current);
       });
     }
-    if (slide._yt && trailersAllowed() && !heroPaused() && hero.node && !hero.node.classList.contains('is-paused')) {
+    if (slide._yt && trailersAllowed() && !reducedMotion && hero.node && !hero.node.classList.contains('is-paused')) {
       hero.trailerTimer = setTimeout(function () {
         startTrailer(slide);
       }, 3000);
@@ -2936,7 +2892,7 @@
 
   function startTrailer(slide) {
     if (!slide || !slide.classList.contains('is-active') || !hero.node || !hero.node.isConnected
-      || document.hidden || !trailersAllowed() || heroPaused() || hero.node.classList.contains('has-trailer')) {
+      || document.hidden || !trailersAllowed() || reducedMotion || hero.node.classList.contains('has-trailer')) {
       return;
     }
     if (hero.node.classList.contains('is-paused')) {
@@ -3012,7 +2968,7 @@
     hero.timer = null;
     clearTimeout(hero.trailerTimer);
     hero.trailerTimer = setTimeout(function () {
-      if (!heroPaused() && hero.node && hero.node.isConnected
+      if (!reducedMotion && hero.node && hero.node.isConnected
         && !hero.node.classList.contains('is-paused')) {
         showSlide(hero.current + 1);
         restartHero();
@@ -3023,13 +2979,12 @@
   function restartHero() {
     clearInterval(hero.timer);
     hero.timer = null;
-    updateHeroPause();
     if (!hero.node || !hero.node.isConnected) {
       return;
     }
     // Phones keep one billboard, as the app does: no auto-advance.
-    // Reduced motion and the explicit Pause control stop rotation too.
-    if (isPhone() || heroPaused() || hero.node.classList.contains('is-paused')
+    // Reduced motion, the mouse or the focus on the billboard stop it too.
+    if (isPhone() || reducedMotion || hero.node.classList.contains('is-paused')
       || hero.node.classList.contains('has-trailer')) {
       return;
     }
@@ -3039,7 +2994,7 @@
           stopHero();
           return;
         }
-        if (heroPaused() || hero.node.classList.contains('is-paused')
+        if (reducedMotion || hero.node.classList.contains('is-paused')
           || hero.node.classList.contains('has-trailer')) {
           return;
         }
@@ -4032,7 +3987,6 @@
     hero.node = null;
     hero.slides = [];
     hero.current = 0;
-    hero.userPaused = false;
     hero.top10Ids = null;
     document.querySelectorAll('.amb-hero, .amb-top10').forEach(function (n) {
       n.remove();

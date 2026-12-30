@@ -2758,7 +2758,7 @@ async function desktopRegressionTest(page, tracker, ids) {
   });
 }
 
-async function phoneRegressionTest(page, tracker) {
+async function phoneRegressionTest(page, tracker, ids) {
   await runStep(page, tracker, 'phone-regression-profile-sheet', async () => {
     await loadHome(page, 'phone');
     await settle(page, 400);
@@ -2864,6 +2864,52 @@ async function phoneRegressionTest(page, tracker) {
       return out;
     });
     check(chips.filter((c) => c === 'Recommendations').length === 1, `a Custom Tabs entry is missing from the phone chips: ${chips.join(', ')}`);
+  });
+
+  await runStep(page, tracker, 'phone-regression-search-focus', async () => {
+    await goto(page, '#/search?query=a');
+    await waitApp(page, 'phone');
+    await page.waitForSelector('.page:not(.hide) .card[data-id]', { timeout: 30000 });
+    // Seerr posters cancel the tap, so the browser never moves the focus itself.
+    await page.evaluate(() => {
+      const poster = document.createElement('div');
+      poster.id = 'vt-seerr-poster';
+      poster.style.cssText = 'height:120px';
+      poster.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+      document.querySelector('#searchPage .searchFields').after(poster);
+    });
+    const focused = () => page.evaluate(() => document.activeElement?.id === 'searchTextInput');
+    await page.locator('#searchTextInput').tap();
+    check(await focused(), 'tapping the search field must focus it');
+    await page.locator('#vt-seerr-poster').tap();
+    check(!(await focused()), 'tapping a Seerr poster left the search field focused (the keyboard reopens)');
+    await page.evaluate(() => document.getElementById('vt-seerr-poster').remove());
+  });
+  await runStep(page, tracker, 'phone-regression-mylist-menu', async () => {
+    // Only the web client's mobile layout draws a menu button on every poster.
+    // The test browser has no phone user agent, so ask for that layout.
+    const setLayout = async (value) => {
+      await page.evaluate((v) => {
+        if (v) localStorage.setItem('layout', v); else localStorage.removeItem('layout');
+      }, value);
+      await page.reload();
+    };
+    await goto(page, `#/list?type=Movie,Series&IsFavorite=true&serverId=${ids.serverId}`);
+    const before = await page.evaluate(() => localStorage.getItem('layout'));
+    await setLayout('mobile');
+    try {
+      await waitApp(page, 'phone');
+      await page.waitForSelector('.amb-mylist-page .amb-ml-foot', { timeout: 30000 });
+      const over = await page.evaluate(() => document.querySelectorAll('.amb-mylist-page .cardScalable [data-action="menu"]').length);
+      check(over === 0, `${over} card menu button(s) still cover a My List poster`);
+      const menu = page.locator('.amb-mylist-page .amb-ml-menu').first();
+      const box = await menu.boundingBox();
+      check(box && Math.round(box.width) >= 44 && Math.round(box.height) >= 44, `My List card menu target is smaller than 44px: ${JSON.stringify(box)}`);
+      await menu.tap();
+      await expectVisible(page.locator('.actionSheet').first(), 'My List card menu');
+    } finally {
+      await setLayout(before);
+    }
   });
 }
 
@@ -3121,7 +3167,7 @@ try {
       await tvRemoteTest(page, tracker, continueIds);
       await tvRegressionTest(page, tracker, ids);
     }
-    if (size === 'phone') await phoneRegressionTest(page, tracker);
+    if (size === 'phone') await phoneRegressionTest(page, tracker, ids);
 
     if (size === 'desktop') {
       await previewTest(page, tracker);

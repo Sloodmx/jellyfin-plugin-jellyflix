@@ -1690,8 +1690,7 @@ html.jellyflix .amb-hero-side .nf-maturity {
 html.jellyflix .amb-hero-side {
   pointer-events: none;
 }
-html.jellyflix .amb-hero-side .amb-hero-mute,
-html.jellyflix .amb-hero-side .amb-hero-pause {
+html.jellyflix .amb-hero-side .amb-hero-mute {
   pointer-events: auto;
 }
 
@@ -2446,6 +2445,61 @@ html.jellyflix body .je-recommendations-category-header {
 html.jellyflix body .je-recommendations-category-header::before,
 html.jellyflix body .je-recommendations-category-header::after {
   display: none !important;
+}
+
+/* Phone: the page already starts below the top bar, so Jellyfin Enhanced's own
+   header offset doubled the gap. One side margin instead of two gives the
+   same three posters per row as the library pages. */
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.nf-chrome body .je-recommendations-category-header {
+    margin-top: 0 !important;
+    padding: 8px calc(3.3vw + 6px + env(safe-area-inset-right, 0px)) 8px calc(3.3vw + 6px + env(safe-area-inset-left, 0px));
+  }
+  html.jellyflix body #je-recommendations-category-page .content-primary {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  /* Year and rating: the wide centred line was cut on both sides. */
+  html.jellyflix body .jellyseerr-card .jellyseerr-meta {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 2px !important;
+  }
+  html.jellyflix body .jellyseerr-card .jellyseerr-meta > * {
+    flex: none;
+  }
+  html.jellyflix body .jellyseerr-card .jellyseerr-rating {
+    gap: 3px;
+  }
+  html.jellyflix body .jellyseerr-card .jellyseerr-rating svg {
+    width: 15px;
+    height: 15px;
+  }
+  html.jellyflix body .jellyseerr-card .cardText-first > a.jellyseerr-more-info-link {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Narrow phones: the sort menu ran off the screen after the filters. It sits
+   on the title line instead, the filters below. */
+@media (max-width: 699px) {
+  html.jellyflix body .je-recommendations-category-controls {
+    display: contents !important;
+  }
+  html.jellyflix body .je-recommendations-category-header h1 {
+    flex: 1 1 50%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  html.jellyflix body #je-recommendations-category-sort {
+    order: 1;
+  }
+  html.jellyflix body #je-recommendations-category-filter,
+  html.jellyflix body #je-recommendations-category-filters {
+    order: 2;
+  }
 }
 
 /* Jellyfin Enhanced Similar / Recommended rows on item details pages: keep
