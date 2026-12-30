@@ -937,6 +937,18 @@
     ov.querySelector('.amb-pause-overview').textContent = item.Overview || '';
   }
 
+  /* Jellyfin Enhanced has a pause screen too, on by default: both would be drawn
+     one over the other. Ours is on: put theirs away for this pause. */
+  function dropOtherPause() {
+    if (!root.classList.contains('pause-screen-active') || !root.classList.contains('amb-pause-screen')) { return; }
+    var je = window.JellyfinEnhanced;
+    var other = je && je.pauseScreenInstance;
+    if (other && typeof other.hideOverlay === 'function') {
+      try { other.hideOverlay(true); } catch (e) { /* hidden by the CSS */ }
+    }
+  }
+  new MutationObserver(dropOtherPause).observe(root, { attributes: true, attributeFilter: ['class'] });
+
   function showPause() {
     var v = state.video;
     if (!v || !state.item || !enabled() || !on(cfg().PauseScreen)) { return; }
