@@ -830,6 +830,8 @@ html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetItemAsi
   flex: 0 1 auto;
   min-width: 0;
   max-width: 16em;
+  display: block; /* the client's flex box cuts the start of the text */
+  text-align: end;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
