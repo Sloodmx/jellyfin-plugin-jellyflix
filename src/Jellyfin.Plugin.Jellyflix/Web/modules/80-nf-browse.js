@@ -522,6 +522,21 @@
     page._ambSeerrWatch.observe(page, { childList: true, subtree: true });
   }
 
+  /* A recent search, the header box and Back fill the field without an
+     "input" event, the only thing Jellyfin Enhanced listens to for its Seerr
+     row: send it. Jellyfin itself ignores it, the value is the one it set. */
+  function announceQuery(input) {
+    if (input._ambHeard === undefined) {
+      input._ambHeard = '';
+      input.addEventListener('input', function () {
+        input._ambHeard = input.value;
+      });
+    }
+    if (input._ambHeard !== input.value) {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
   function runSearch() {
     var page = searchPage();
     if (!page) {
@@ -534,6 +549,9 @@
     var hdr = document.querySelector('.amb-search input');
     page.classList.toggle('amb-nfb-hdrsearch', !!(hdr && hdr.offsetParent !== null && hdr.getBoundingClientRect().width > 80 && !A.isTv() && !A.isPhone()));
     var input = page.querySelector('.searchfields-txtSearch');
+    if (input) {
+      announceQuery(input);
+    }
     var query = ((input && input.value) || A.hashParams().get('query') || '').trim();
     var msg = page.querySelector('.noItemsMessage');
     var results0 = page.querySelector('.searchResults');
