@@ -521,6 +521,11 @@ html.jellyflix .nf-card-wrap > .nf-card {
   width: 100%;
   min-width: 0;
 }
+/* The web client lifts a focused card above everything, its own remove
+   button included (the next card gets the focus after a removal). */
+html.jellyflix:not(.layout-tv) .nf-card-wrap > .nf-card:focus {
+  z-index: 5 !important;
+}
 html.jellyflix .nf-card-wrap.is-leaving {
   opacity: 0;
   transform: scale(0.92);
@@ -531,7 +536,7 @@ html.jellyflix .nf-card-wrap > .nf-card-remove {
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 4;
+  z-index: 5;
   width: 44px;
   height: 44px;
   margin: 0;
