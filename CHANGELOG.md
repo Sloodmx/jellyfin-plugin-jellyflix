@@ -16,6 +16,9 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - `tv.css`: the focused Play button no longer covers the button next to it, and opening a title no longer scrolls its name out of the screen.
 - Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.
 - Player: the star of Jellyfin Enhanced's rating turned into a stray letter when the browser translated the page.
+- Phones, search: tapping a Seerr poster no longer reopens the keyboard and jumps back to the top.
+- Phones, Seerr pages (Netflix, a studio, a genre): the title sits right under the top bar, posters have the same size as in the libraries, the year and rating are no longer cut, and the sort menu stays on screen.
+- Phones, My List: the card menu is a plain icon next to the year instead of a dark disc over the poster.
 
 ## [1.4.0.8] - 2026-12-28
 

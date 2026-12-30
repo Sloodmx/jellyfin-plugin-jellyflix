@@ -822,6 +822,13 @@
     if (info.year) {
       foot.appendChild(A.el('div', 'amb-ml-year', String(info.year)));
     }
+    // Touch layouts draw the menu button over the poster: put it by the year.
+    var menu = card.querySelector('.cardScalable > .cardOverlayButton[data-action="menu"]');
+    if (menu && !A.isTv()) {
+      menu.classList.add('amb-ml-menu');
+      foot.classList.add('has-menu');
+      foot.appendChild(menu);
+    }
     box.appendChild(foot);
   }
 

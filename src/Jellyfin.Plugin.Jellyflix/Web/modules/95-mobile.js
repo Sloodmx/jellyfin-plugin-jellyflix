@@ -137,6 +137,19 @@
     holder.style.setProperty('--jf-search-h', input.offsetHeight + 'px');
   }
 
+  /* ---------- search: let go of the field when tapping elsewhere ----------
+     Seerr posters cancel the tap, so the field kept the focus: Android then
+     opened the keyboard again and scrolled back up to it. */
+  document.addEventListener('touchend', function (e) {
+    var input = document.activeElement;
+    if (!input || input.id !== 'searchTextInput') {
+      return;
+    }
+    if (!(e.target.closest && e.target.closest('.searchFields'))) {
+      input.blur();
+    }
+  }, { capture: true, passive: true });
+
   /* ---------- profile menu: avatar header ---------- */
   function enhancePrefsMenu() {
     var page = document.querySelector('.userPreferencesPage:not(.hide) .readOnlyContent, #myPreferencesMenuPage:not(.hide) .readOnlyContent');
