@@ -741,6 +741,23 @@
     if (castSec) { castSec.classList.add('amb-nf-cast'); }
   }
 
+  /* Choosing another version of a film gives that version's own item to the
+     My List button: it would be saved under an id no list shows. The button
+     stays on the item of the page. */
+  function keepMainFavorite(page) {
+    page.querySelectorAll('.mainDetailButtons .btnUserRating').forEach(function (b) {
+      if (b._mainFav || typeof b.setItem !== 'function') { return; }
+      b._mainFav = true;
+      var setItem = b.setItem;
+      b.setItem = function (it) {
+        var main = page._nf && page._nf.item;
+        var other = main && it && it.Id !== main.Id && (main.MediaSources || []).some(function (s) { return s.Id === it.Id; });
+        if (other && b.getAttribute('data-id') === main.Id) { return; }
+        setItem.call(b, it);
+      };
+    });
+  }
+
   function setup(page, id) {
     page.setAttribute('data-nf-id', id);
     page.classList.remove('amb-nf');
@@ -751,6 +768,7 @@
       if (page.getAttribute('data-nf-id') !== id || !TYPES[item.Type]) { return; }
       var s = { id: id, item: item, info: buildInfo(item), more: null };
       page._nf = s;
+      keepMainFavorite(page);
       page.classList.toggle('amb-nf-series', item.Type === 'Series');
       place(page, s);
       if (item.Type === 'BoxSet') { loadCollection(page, item, s); }
