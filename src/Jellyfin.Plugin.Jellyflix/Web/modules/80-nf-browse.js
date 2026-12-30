@@ -666,6 +666,77 @@
     document.querySelectorAll('.amb-ml-group').forEach(function (h) { h.remove(); });
   }
 
+  /* Jellyfin keeps the page while a title is open and shows it again as it
+     was: take out what has left the list since. An added title needs its place
+     in the sort order, and several pages their numbers: the list is then loaded
+     again, at the same scroll position. */
+  function refreshMyList(page) {
+    var box = page.querySelector('.itemsContainer');
+    var c = A.api();
+    if (!page._ambListStale || page._ambListBusy || !box || !c) {
+      return;
+    }
+    // Changed from the preview of a card here: wait until it is closed.
+    if (page._ambListStale === 'shown' && document.querySelector('.amb-nfp.is-open')) {
+      clearTimeout(mlStaleTimer);
+      mlStaleTimer = setTimeout(A.schedule, 400);
+      return;
+    }
+    page._ambListStale = false;
+    page._ambListBusy = true;
+    var gen = mlGen;
+    c.getItems(c.getCurrentUserId(), {
+      IsFavorite: true, Recursive: true, IncludeItemTypes: 'Movie,Series', EnableImages: false, EnableUserData: false
+    }).then(function (r) {
+      page._ambListBusy = false;
+      if (gen !== mlGen || !box.isConnected) {
+        return;
+      }
+      if (page.classList.contains('hide')) {
+        page._ambListStale = 'hidden';
+        return;
+      }
+      var saved = {};
+      r.Items.forEach(function (it) { saved[it.Id] = true; });
+      var cards = Array.prototype.slice.call(box.querySelectorAll('.card[data-id], .listItem[data-id]'));
+      var gone = cards.filter(function (n) { return !saved[n.getAttribute('data-id')]; });
+      var whole = page.classList.contains('amb-ml-single') && !page.querySelector('.btnFilter .filterButtonBubble:not(.hide)');
+      if (whole && cards.length - gone.length === r.Items.length) {
+        gone.forEach(function (n) {
+          var next = n.contains(document.activeElement) && cards[cards.indexOf(n) + 1];
+          n.remove();
+          if (next) { next.focus({ preventScroll: true }); }
+        });
+        box.removeAttribute('data-amb-group');
+        if (!box.querySelector('.card')) {
+          box.textContent = '';
+        }
+      } else if (typeof box.refreshItems === 'function') {
+        reloadMyList(box);
+      }
+      A.schedule();
+    }).catch(function () {
+      page._ambListBusy = false;
+    });
+  }
+
+  /* The box keeps its height until the new cards have their text, or the page
+     would get shorter and scroll up. */
+  function reloadMyList(box) {
+    var y = window.scrollY;
+    box.style.minHeight = box.offsetHeight + 'px';
+    box.removeAttribute('data-amb-group');
+    Promise.resolve(box.refreshItems()).catch(function () { /* the old cards stay */ }).then(function () {
+      A.schedule();
+      setTimeout(function () {
+        box.style.minHeight = '';
+        if (A.isMyListRoute() && Math.abs(window.scrollY - y) > 1) {
+          window.scrollTo(0, y);
+        }
+      }, 600);
+    });
+  }
+
   /* My List page (#/list of favorite movies and series): a title and count
      on the left, the toolbar on the right, like the Movies / TV Shows pages. */
   function runMyListPage() {
@@ -675,6 +746,7 @@
       return;
     }
     page.classList.add('amb-mylist-page');
+    refreshMyList(page);
     var head = bar.querySelector(':scope > .amb-mylist-head');
     if (!head) {
       head = A.el('div', 'amb-mylist-head');
@@ -795,6 +867,7 @@
   var mlInfo = {};
   var mlPending = false;
   var mlGen = 0;
+  var mlStaleTimer = null;
   var mlTotalErrorShown = false;
 
   /* Movies first, then series, each under its own heading (the sort chosen
@@ -884,6 +957,9 @@
       mlTotal = null;
       mlTotalStatus = 'idle';
       mlTotalGen++;
+      document.querySelectorAll('.page.libraryPage').forEach(function (p) {
+        p._ambListStale = p.classList.contains('hide') ? 'hidden' : 'shown';
+      });
       if (typeof A.schedule === 'function') {
         A.schedule();
       }
