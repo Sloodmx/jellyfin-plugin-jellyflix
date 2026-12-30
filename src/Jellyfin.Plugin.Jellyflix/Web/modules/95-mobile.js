@@ -165,16 +165,19 @@
     var av = A.el('div', 'jf-me-avatar');
     var name = (title.textContent || '').trim();
     av.textContent = name.charAt(0).toUpperCase();
+    av.style.backgroundColor = A.avatarColor(name);
     api.getCurrentUser().then(function (u) {
       if (u && u.PrimaryImageTag) {
         var url = api.getUserImageUrl(u.Id, { type: 'Primary', tag: u.PrimaryImageTag, height: 240 });
         var probe = new Image();
         probe.onload = function () {
           av.textContent = '';
+          av.style.backgroundColor = '';
           av.style.backgroundImage = 'url("' + url + '")';
         };
         probe.onerror = function () {
           av.textContent = name.charAt(0).toUpperCase();
+          av.style.backgroundColor = A.avatarColor(name);
           av.style.backgroundImage = '';
         };
         probe.src = url;

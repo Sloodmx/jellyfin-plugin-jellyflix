@@ -1176,6 +1176,14 @@
     }
   }
 
+  function avatarColor(name) {
+    var h = 0;
+    for (var k = 0; k < name.length; k++) {
+      h = (h * 31 + name.charCodeAt(k)) >>> 0;
+    }
+    return avatarPalette[h % avatarPalette.length];
+  }
+
   function avatarNode(user, size) {
     var box = el('span', 'nf-avatar');
     var c = api();
@@ -1184,11 +1192,7 @@
       box.classList.add('has-image');
     } else {
       var label = (user && user.Name) || '?';
-      var h = 0;
-      for (var k = 0; k < label.length; k++) {
-        h = (h * 31 + label.charCodeAt(k)) >>> 0;
-      }
-      box.style.backgroundColor = avatarPalette[h % avatarPalette.length];
+      box.style.backgroundColor = avatarColor(label);
       box.textContent = label.charAt(0).toUpperCase();
     }
     box.setAttribute('aria-hidden', 'true');
@@ -4023,6 +4027,7 @@
     myListHref: myListHref,
     endsAt: endsAt,
     imageUrl: imageUrl,
+    avatarColor: avatarColor,
     brandName: brandName,
     backdropOf: backdropOf,
     logoOf: logoOf,
