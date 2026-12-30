@@ -150,6 +150,10 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
 html.jellyflix.amb-player-skin .videoOsdBottom .buttons .endsAtText {
   display: inline !important;
 }
+/* Not enough room for one row (fitOsdRow in 10-player.js). */
+html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons.amb-no-time .osdTimeText {
+  display: none;
+}
 /* Jellyfin Enhanced's ratings. Its star is the word "star" in an icon font:
    once the browser translates the page, that word is drawn as letters. */
 html.jellyflix .videoOsdBottom #je-osd-rating-container .je-star {
@@ -875,7 +879,7 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousCh
   html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnPause > .material-icons {
     font-size: 52px !important;
   }
-  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label] {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]:not(.amb-no-label *) {
     flex: none;
     width: auto;
     gap: 6px;
@@ -884,7 +888,7 @@ html.jellyflix.amb-player-skin .videoOsdBottom .buttons :is(button.btnPreviousCh
     font: 600 15px var(--amb-font);
     white-space: nowrap;
   }
-  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]::after {
+  html.jellyflix.amb-player-skin:not(.layout-tv) .videoOsdBottom .buttons button.btnNextTrack[data-amb-label]:not(.amb-no-label *)::after {
     content: attr(data-amb-label);
   }
 }

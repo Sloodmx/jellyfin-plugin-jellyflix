@@ -1373,8 +1373,35 @@
     var was = root.classList.contains('amb-osd-up');
     var up = !!(enabled() && on(cfg().PlayerSkin) && b && b.isConnected && inPlayer() && !b.classList.contains('videoOsdBottom-hidden') && !b.classList.contains('hide'));
     root.classList.toggle('amb-osd-up', up);
+    if (up) { fitOsdRow(); }
     if (up && !was) { placeOsdInfo(); }
   }
+
+  /* Jellyfin Enhanced adds buttons: rather than leave the last one alone on a
+     second row, hide the end time, then the name of the "next" button. */
+  var rowKey = '';
+
+  function fitOsdRow() {
+    var row = osdNode.querySelector('.buttons');
+    if (!row) { return; }
+    var kids = Array.prototype.slice.call(row.children);
+    var key = row.clientWidth + '|' + row.textContent.length + '|' + kids.map(function (k) {
+      return k.className + (k.getAttribute('data-amb-label') || '');
+    }).join('|');
+    if (key === rowKey) { return; }
+    rowKey = key;
+    function wraps() {
+      // offsetParent: not the buttons moved to the middle of the picture.
+      var mids = kids.filter(function (k) { return k.offsetParent && k.offsetWidth; })
+        .map(function (k) { return k.offsetTop + k.offsetHeight / 2; });
+      return Math.max.apply(null, mids) - Math.min.apply(null, mids) > 22;
+    }
+    row.classList.remove('amb-no-time', 'amb-no-label');
+    if (wraps()) { row.classList.add('amb-no-time'); }
+    if (wraps()) { row.classList.add('amb-no-label'); }
+  }
+
+  window.addEventListener('resize', syncOsd);
 
   function watchOsd() {
     var b = (enabled() && inPlayer()) ? document.querySelector('#videoOsdPage .videoOsdBottom') : null;
