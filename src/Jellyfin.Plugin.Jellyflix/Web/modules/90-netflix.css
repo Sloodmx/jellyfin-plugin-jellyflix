@@ -1370,6 +1370,12 @@ html.jellyflix .amb-hero-title {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+/* The lines are tighter than the letters: room for accents and for the tail
+   of g, p, y, which the line clamp would cut. */
+html.jellyflix .amb-hero-title:not(.amb-sr) {
+  padding: 0.12em 0 0.09em;
+  margin-top: -0.12em;
+}
 html.jellyflix .amb-hero-body .amb-meta {
   margin: 0 0 14px;
   color: #d8d8d8;
