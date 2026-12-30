@@ -889,12 +889,22 @@ async function assertMovieDetails(page, ids) {
   await closePicker(subBtn, 'subtitle');
 
   // Multi-version selector: Amber Road has 1080p and 720p versions.
-  const srcSel = pageLoc.locator('select.selectSource, #selectSource').first();
-  await expectVisible(srcSel, 'version selector for the multi-version movie');
-  const versionOptions = await srcSel.locator('option').count();
+  // A picker of ours, except on TV where the native select stays.
+  const isTv = await page.evaluate(() => document.documentElement.classList.contains('layout-tv'));
+  let versionOptions;
+  if (isTv) {
+    const srcSel = pageLoc.locator('select.selectSource, #selectSource').first();
+    await expectVisible(srcSel, 'version selector for the multi-version movie');
+    versionOptions = await srcSel.locator('option').count();
+  } else {
+    const versionBtn = pageLoc.locator('.amb-nf-files .amb-nf-track-btn').first();
+    await expectVisible(versionBtn, 'version picker for the multi-version movie');
+    await versionBtn.click();
+    await expectVisible(pageLoc.locator('.amb-nf-track-menu:not([hidden])'), 'version menu options', 5000);
+    versionOptions = await pageLoc.locator('.amb-nf-track-menu:not([hidden]) .amb-nf-track-opt').count();
+    await closePicker(versionBtn, 'version');
+  }
   check(versionOptions >= 2, `version selector lists ${versionOptions} option(s), expected 2 versions`);
-  const srcBox = await srcSel.boundingBox();
-  check(srcBox && srcBox.width > 20 && srcBox.height > 10, 'version selector is not laid out visibly');
 
   // Primary action (Resume because the fixture is in progress) and thumbs.
   const primary = pageLoc.locator('.mainDetailButtons .btnResume, .mainDetailButtons .btnPlay').first();

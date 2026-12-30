@@ -1111,7 +1111,7 @@ html.jellyflix:not(.layout-tv) .itemDetailPage .detailRibbon :is(.itemName, .par
 /* The title block is pulled up over the picture. On touch devices its margin
    also pulled up the opaque box around it, which cut the picture. */
 @media (min-width: 801px) {
-  html.jellyflix:not(.layout-tv) .itemDetailPage.amb-nf .detailPageWrapperContainer {
+  html.jellyflix.layout-mobile .itemDetailPage.amb-nf .detailPageWrapperContainer {
     display: flow-root;
   }
 }
