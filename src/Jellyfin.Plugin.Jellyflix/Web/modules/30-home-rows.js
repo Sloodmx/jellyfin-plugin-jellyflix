@@ -2661,49 +2661,8 @@
     });
   }
 
-  /* ---------------- scroll restoration on Back ---------------- */
-
-  var homeY = 0;
-  var backNav = false;
-  var restoreTimer = null;
-
   function onHome() {
     return /^\/home/.test(A.route()) && A.hashParams().get('tab') !== '1';
-  }
-
-  window.addEventListener('scroll', function () {
-    if (onHome() && !restoreTimer) {
-      homeY = window.scrollY || document.documentElement.scrollTop || 0;
-    }
-  }, { passive: true });
-  window.addEventListener('popstate', function () {
-    backNav = true;
-  });
-
-  /* Rows load lazily, so the page may be too short at first: retry until
-     the old position exists (or give up after ~3 s). */
-  function restoreScroll() {
-    var target = homeY;
-    var tries = 0;
-    clearInterval(restoreTimer);
-    if (target < 50) {
-      restoreTimer = null;
-      return;
-    }
-    restoreTimer = setInterval(function () {
-      if (!onHome()) {
-        clearInterval(restoreTimer);
-        restoreTimer = null;
-        return;
-      }
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      if (max >= target - 4 || ++tries > 30) {
-        clearInterval(restoreTimer);
-        restoreTimer = null;
-        window.scrollTo(0, Math.min(target, max));
-        homeY = window.scrollY;
-      }
-    }, 100);
   }
 
   document.addEventListener('jellyflix:config', function () {
@@ -2734,10 +2693,6 @@
 
   A.module('home-rows', {
     route: function () {
-      if (backNav && onHome()) {
-        restoreScroll();
-      }
-      backNav = false;
       if (onHome()) {
         resumeRetries(true);
       } else {
