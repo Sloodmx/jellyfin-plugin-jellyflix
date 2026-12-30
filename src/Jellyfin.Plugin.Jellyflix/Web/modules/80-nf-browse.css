@@ -1266,8 +1266,7 @@ html.jellyflix.amb-r-search .cardText-secondary {
 
 /* Search page: same 4% gutter as the header and the home rows. */
 html.jellyflix.amb-r-search .searchResults .sectionTitle,
-html.jellyflix.amb-r-search .amb-explore,
-html.jellyflix.amb-r-search [class*='nfb-explore'] {
+html.jellyflix.amb-r-search .amb-nfb-explore {
   padding-left: 4% !important;
 }
 
