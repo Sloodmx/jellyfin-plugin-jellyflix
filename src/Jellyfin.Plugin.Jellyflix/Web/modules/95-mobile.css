@@ -23,6 +23,14 @@ html.jellyflix .jf-search-clear {
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
 }
+/* Jellyfin Enhanced puts its Seerr icon at the end of the field: the cross
+   goes before it. */
+html.jellyflix .jf-search-holder:has(> #jellyseerr-search-icon) .jf-search-clear {
+  right: 46px;
+}
+html.jellyflix body .jf-search-holder:has(> #jellyseerr-search-icon) #searchTextInput {
+  padding-right: 92px !important;
+}
 html.jellyflix .jf-search-clear[hidden] {
   display: none;
 }
