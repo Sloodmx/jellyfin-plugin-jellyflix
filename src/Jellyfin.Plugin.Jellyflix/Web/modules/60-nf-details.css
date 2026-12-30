@@ -290,11 +290,19 @@ html.jellyflix .amb-nf-overview {
 }
 
 /* ---- Audio / Subtitles dropdown buttons ---- */
-html.jellyflix .amb-nf-tracks {
+html.jellyflix .amb-nf-tracks,
+html.jellyflix .amb-nf-files {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
+}
+html.jellyflix .amb-nf-tracks + .amb-nf-files {
+  margin-top: 8px;
+}
+html.jellyflix .amb-nf-files:not(:has(> :not([hidden]))),
+html.jellyflix .amb-nf-track[hidden] {
+  display: none;
 }
 html.jellyflix .amb-nf-track {
   position: relative;
@@ -306,6 +314,7 @@ html.jellyflix .amb-nf-track-btn {
   padding: 8px 12px;
   margin: 0;
   min-width: 140px;
+  min-height: 42px; /* same height with and without the arrow */
   justify-content: space-between;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -347,6 +356,7 @@ html.jellyflix .amb-nf-track-menu {
   bottom: calc(100% + 4px);
   left: 0;
   min-width: 100%;
+  max-width: 90vw;
   max-height: 40vh;
   overflow-y: auto;
   background: #242424;
@@ -374,6 +384,7 @@ html.jellyflix .amb-nf-track-opt {
   font: inherit;
   font-size: 13px;
   text-align: left;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 html.jellyflix .amb-nf-track-opt:hover,
@@ -645,7 +656,7 @@ html.jellyflix .amb-nf-card-ov {
     margin-right: 0 !important;
   }
   html.jellyflix .itemDetailPage.amb-nf .amb-nf-info {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); /* a long name must not widen the page */
     row-gap: 14px;
   }
   html.jellyflix .amb-nf-overview {
@@ -668,9 +679,20 @@ html.jellyflix .amb-nf-card-ov {
   html.jellyflix .amb-nf-round {
     width: 44px; height: 44px; min-width: 44px;
   }
-  html.jellyflix .amb-nf-tracks {
-    flex-direction: column;
+  html.jellyflix .amb-nf-tracks,
+  html.jellyflix .amb-nf-files {
+    flex-flow: column nowrap; /* with wrap, a long name sets the width of all */
     gap: 6px;
+  }
+  html.jellyflix .amb-nf-tracks + .amb-nf-files {
+    margin-top: 6px;
+  }
+  html.jellyflix .amb-nf-track-menu {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  html.jellyflix .amb-nf-track-opt {
+    overflow-wrap: anywhere;
   }
   html.jellyflix .amb-nf-track-btn {
     width: 100%;
@@ -710,11 +732,12 @@ html.jellyflix .itemDetailPage.amb-nf .amb-nf-badge-top {
   margin: 0 0 14px;
 }
 
-/* Our AUDIO / SUBTITLES pickers drive the native selects: hide the duplicate
-   audio/subtitle containers only. The source/version selector stays visible
-   and usable (it switches between 4K/1080p/edition files). */
+/* Our pickers drive the native selects: hide the duplicates. On a TV the
+   version and video selects have no picker and stay visible. */
 html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections .selectAudioContainer,
-html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections .selectSubtitlesContainer {
+html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-tracks) .trackSelections .selectSubtitlesContainer,
+html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-files) .trackSelections .selectSourceContainer,
+html.jellyflix .itemDetailPage.amb-nf:has(.amb-nf-files) .trackSelections .selectVideoContainer {
   display: none !important;
 }
 html.jellyflix .amb-nf-track-opt.is-on {
