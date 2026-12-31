@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "1.5.0.2",
+        "changelog": "### Added\n- Settings: a TV tab with everything about TVs, including the import line for the Samsung app with a copy button.\n- TVs: a logo of your own at the top left, square or wide (`TvLogoUrl`). Empty, TVs use the brand logo, or Jellyfin's when there is none.\n- Samsung and LG apps: in the recently added rows, a lone new episode shows the poster of its series instead of a crop of its own picture. Can be turned off in the TV tab.\n\n### Changed\n- Seerr cards of a title without any description show the poster and the request button instead of \"No information available\".\n\n### Fixed\n- Samsung apps built with Jellyfin's 10.11 client: cast, similar titles and the other rows of the details pages started in the middle of the screen. Colours and labels that stayed stock on that client now match.\n- Samsung: title art was missing when the TV reaches the server by its local address and `tv.css` by the public one.\n- Older Samsung TVs: spacing and positions that their browser did not understand.\n- Seerr cards: titles described only in English still had no description when Seerr itself is set to another language. With a TMDb API key, Jellyflix now looks it up in the user's language, then English, then the original language.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.5.0.2/jellyflix_1.5.0.2.zip",
+        "checksum": "a068c76ac6e219cdeeee377e9e4b9439",
+        "timestamp": "2026-12-31T10:38:41Z"
+      },
+      {
         "version": "1.5.0.1",
         "changelog": "### Changed\n- Search: the Seerr logo Jellyfin Enhanced puts in the search field is hidden, and the cross that clears the text takes its place. Seerr results are still listed.\n\n### Fixed\n- Seerr cards: a title could say \"No information available\" in one row and show its description in another. The description now comes from the title itself when the list has none.\n- Phones, search: the names of the last suggested titles are no longer hidden by the bottom bar.\n- Home and libraries on computers and phones: with Jellyfin's Backdrops setting on, film art no longer shows behind the rows.",
         "targetAbi": "12.4.0.0",
