@@ -26,6 +26,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<SeriesPosterFilter>();
         serviceCollection.AddSingleton<RequestsFilter>();
+        serviceCollection.AddSingleton<UpcomingEpisodesFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
@@ -35,6 +36,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<BrandingTokenFilter>();
             options.Filters.AddService<SeriesPosterFilter>();
             options.Filters.AddService<RequestsFilter>();
+            options.Filters.AddService<UpcomingEpisodesFilter>();
         });
         serviceCollection.AddSingleton<SeerrClient>();
         serviceCollection.AddSingleton<RequestsChannel>();

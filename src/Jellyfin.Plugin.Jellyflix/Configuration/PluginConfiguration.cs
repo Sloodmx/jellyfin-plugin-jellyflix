@@ -287,6 +287,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool TvSeriesPosters { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the season page of the Samsung app
+    /// also lists the episodes that have not aired yet.
+    /// </summary>
+    public bool TvUpcoming { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether TV apps get a section to request titles from
     /// the Seerr server set in Jellyfin Enhanced.
     /// </summary>

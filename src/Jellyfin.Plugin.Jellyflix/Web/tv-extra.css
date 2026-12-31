@@ -1064,6 +1064,76 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secon
   line-height: 1.45;
 }
 
+/* Episodes that have not aired yet: written by the server, drawn as on computers. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] {
+  position: relative;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItemImage {
+  box-sizing: border-box;
+  border: 0.1vw dashed rgba(255, 255, 255, 0.35);
+  background: repeating-linear-gradient(135deg, #1b1b1b 0, #1b1b1b 0.8vw, #262626 0.8vw, #262626 1.6vw) !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItemImage > * {
+  display: none !important;
+}
+/* The date is placed from the row. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItemBody,
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItemBodyText {
+  contain: none !important;
+  position: static !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItemBodyText:first-child {
+  font-style: italic;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItem-overview {
+  display: block !important;
+  overflow: visible !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem[data-type="Episode"][data-mediatype="Unknown"] .listItem-overview p {
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .upcoming-date,
+html.layout-tv:not(.jellyflix) .upcoming-status {
+  display: block;
+}
+html.layout-tv:not(.jellyflix) .upcoming-date {
+  color: #e5e5e5;
+}
+html.layout-tv:not(.jellyflix) .upcoming-status {
+  margin-top: 0.4vw;
+}
+html.layout-tv:not(.jellyflix) .upcoming-badge {
+  display: inline-block;
+  margin-right: 0.5vw;
+  padding: 0.15vw 0.65vw;
+  border: 0.1vw solid #e50914;
+  border-radius: 2vw;
+  color: #ff4b53;
+  font-size: 0.85vw;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+/* Unknown to Jellyfin (see UpcomingEpisodesFilter): nothing to mark or to manage. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0de0"],
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0de0"] ~ .detailButton {
+  display: none !important;
+}
+/* Over the middle of the picture: 17vw wide, after the padding of the row. */
+html.layout-tv:not(.jellyflix) .upcoming-pill {
+  position: absolute;
+  top: 50%;
+  left: 9.125vw;
+  padding: 0.35vw 1vw;
+  border-radius: 2vw;
+  background: #e50914;
+  color: #fff;
+  font-size: 1.05vw;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
 /* ---- Library grids: seven posters from edge to edge, tools on the left ---- */
 /* The genre / studio / "see all" page (#/list) has its own wrapper with a second
    margin, and text buttons: same frame and same icons as the libraries. */

@@ -199,7 +199,7 @@ public class PluginConfigurationTests
         var start = html.IndexOf("id=\"amb-cfg-panel-tv\"", StringComparison.Ordinal);
         var end = html.IndexOf("id=\"amb-cfg-panel-advanced\"", StringComparison.Ordinal);
         Assert.True(start > 0 && end > start);
-        foreach (var id in new[] { "TvLogoUrl", "TvLogoUrlError", "TvArt", "TvSeriesPosters", "TvRequests", "TvImportLine", "TvImportCopy" })
+        foreach (var id in new[] { "TvLogoUrl", "TvLogoUrlError", "TvArt", "TvSeriesPosters", "TvUpcoming", "TvRequests", "TvImportLine", "TvImportCopy" })
         {
             Assert.InRange(html.IndexOf($" id=\"{id}\"", StringComparison.Ordinal), start, end);
         }
