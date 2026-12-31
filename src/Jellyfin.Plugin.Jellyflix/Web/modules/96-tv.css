@@ -802,6 +802,14 @@ html.jellyflix.layout-tv .itemDetailPage .amb-nf-h2 {
   font-weight: 700 !important;
 }
 
+/* Season pages keep the stock layout: start below the header, on the margin. */
+html.jellyflix.nf-tv .itemDetailPage.amb-nf-season .detailRibbon {
+  padding-top: 8.5vw !important;
+}
+html.jellyflix.nf-tv .itemDetailPage.amb-nf-season .nameContainer .itemName {
+  margin-left: 0 !important;
+}
+
 /* With the script: logo, facts, summary, then the buttons. */
 html.jellyflix.nf-tv .itemDetailPage.amb-nf .detailPagePrimaryContainer {
   display: flex;
@@ -1091,7 +1099,8 @@ html.jellyflix.layout-tv.amb-player-skin #videoOsdPage .amb-osd-info {
   font-size: 1.35vw;
 }
 html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdPositionText,
-html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdDurationText {
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdDurationText,
+html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .buttons .osdTimeText {
   font-size: 1.15vw;
 }
 html.jellyflix.layout-tv.amb-player-skin .videoOsdBottom .osdControls > .flex .mdl-slider-background-flex {

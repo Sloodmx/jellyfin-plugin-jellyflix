@@ -2,6 +2,49 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.5.0.0] - 2026-12-31
+
+### Added
+- Player: the controls show when the movie or episode ends, next to the volume.
+- TV apps using only `tv.css` (Samsung): title art on Home and the details pages without turning on Backdrops on each TV. Only sent to IP addresses a user has signed in from in the last 30 days, and can be turned off in the Advanced tab. Behind a reverse proxy, Jellyfin's Known proxies must be set.
+
+### Changed
+- Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished. A series that was only opened, with no episode watched, stays out. The title no longer has the user's name, and with a mouse the remove button is only in the hover card.
+- TV apps using only `tv.css`: every screen is redrawn. Details fill the screen, with the title, summary, buttons and audio/subtitle choices at the lower left and the first row in sight. Home rows slide over the art instead of sharing the screen with it, grids have a plain background, and header, rows, search and player share the same margins.
+- Home: the pause button of the billboard is gone. It already stops while the mouse or the keyboard focus is on it.
+
+### Fixed
+- `tv.css`: no more dark frame and double ring around the pictures, posters in collections have the normal size, the header photo matches the other buttons, less empty space under Home and above titles, watched and favorite no longer look like the focused button, and larger text, menus and settings.
+- `tv.css` is no longer empty when the skin is turned off.
+- Pause screen: the year, rating and length no longer touch the title's logo.
+- `tv.css`: the focused Play button no longer covers the button next to it, and opening a title no longer scrolls its name out of the screen.
+- Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.
+- Player: the star of Jellyfin Enhanced's rating turned into a stray letter when the browser translated the page.
+- Phones, search: tapping a Seerr poster no longer reopens the keyboard and jumps back to the top.
+- Phones, Seerr pages (Netflix, a studio, a genre): the title sits right under the top bar, posters have the same size as in the libraries, the year and rating are no longer cut, and the sort menu stays on screen.
+- Phones, My List: the card menu is a plain icon next to the year instead of a dark disc over the poster.
+- Back arrow: returns to the page you came from, at the same scroll position (search, My List, libraries, titles, Seerr pages). It often went to Home.
+- Home and Seerr recommendations open at the top from the logo, a tab or a link. Only Back restores the position.
+- Home: the time left on Continue Watching posters and the bottom of letters like g in the billboard title are no longer cut. The search box closes when you go back to Home.
+- Phones, Continue Watching: the remove button stays visible on the next poster after a removal.
+- Title pages: a film added to My List from its second version is no longer lost, and the Version and Video menus look like the Audio and Subtitles ones. A long name no longer pushes the page off the screen.
+- Title pages: requesting a missing episode shows its whole season as requested, and the episodes of a season marked as watched also show as watched on their own page.
+- Title pages: long titles are aligned to the left on phones, the season title lines up with the rest, and the picture fades out on tablets and phones held sideways.
+- Phones: the My List button no longer disappears from title pages after a playback.
+- My List: same title position and size as Movies, buttons on one row on phones, and a removed title is gone when you come back to the list.
+- Phones, TV Shows: the Episodes view shows the name and number of each episode.
+- Search: tapping a recent search also shows the Seerr results, the clear button is no longer under the Seerr icon on phones, and "Explore titles related to" lines up with the page.
+- Phones: the play button of a poster is no longer hidden behind the "Recently Added" ribbon.
+- Seerr pages: plain background all the way down, readable summary on a tapped poster, title, year and rating lined up, and long titles end with "...".
+- Player: subtitles stay white and clear of the controls, the Quality menu opens next to its button, long audio names keep their beginning, and the phone controls stay on one row.
+- Phones: the avatar is centered in the profile menu and keeps its color on the settings page.
+- Player: only one pause screen when Jellyfin Enhanced is installed. Its own is put away while the Jellyflix one is on.
+- Plugin links (Seerr recommendations) stay in the header on every page, also after a reload, and open from any page.
+- The New Collection and New Playlist buttons, and the plugin links on phones, are no longer white on white.
+- Desktop: the hover preview no longer opens during a multi-selection, where a click opened the title instead of ticking it.
+- Phones: genre, studio and person pages show three posters per row, like the libraries.
+- TV: the title of a season page is no longer under the header.
+
 ## [1.4.0.8] - 2026-12-28
 
 ### Added

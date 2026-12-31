@@ -137,6 +137,19 @@
     holder.style.setProperty('--jf-search-h', input.offsetHeight + 'px');
   }
 
+  /* ---------- search: let go of the field when tapping elsewhere ----------
+     Seerr posters cancel the tap, so the field kept the focus: Android then
+     opened the keyboard again and scrolled back up to it. */
+  document.addEventListener('touchend', function (e) {
+    var input = document.activeElement;
+    if (!input || input.id !== 'searchTextInput') {
+      return;
+    }
+    if (!(e.target.closest && e.target.closest('.searchFields'))) {
+      input.blur();
+    }
+  }, { capture: true, passive: true });
+
   /* ---------- profile menu: avatar header ---------- */
   function enhancePrefsMenu() {
     var page = document.querySelector('.userPreferencesPage:not(.hide) .readOnlyContent, #myPreferencesMenuPage:not(.hide) .readOnlyContent');
@@ -152,16 +165,19 @@
     var av = A.el('div', 'jf-me-avatar');
     var name = (title.textContent || '').trim();
     av.textContent = name.charAt(0).toUpperCase();
+    av.style.backgroundColor = A.avatarColor(name);
     api.getCurrentUser().then(function (u) {
       if (u && u.PrimaryImageTag) {
         var url = api.getUserImageUrl(u.Id, { type: 'Primary', tag: u.PrimaryImageTag, height: 240 });
         var probe = new Image();
         probe.onload = function () {
           av.textContent = '';
+          av.style.backgroundColor = '';
           av.style.backgroundImage = 'url("' + url + '")';
         };
         probe.onerror = function () {
           av.textContent = name.charAt(0).toUpperCase();
+          av.style.backgroundColor = A.avatarColor(name);
           av.style.backgroundImage = '';
         };
         probe.src = url;

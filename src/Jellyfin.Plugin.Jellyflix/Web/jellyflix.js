@@ -1176,6 +1176,14 @@
     }
   }
 
+  function avatarColor(name) {
+    var h = 0;
+    for (var k = 0; k < name.length; k++) {
+      h = (h * 31 + name.charCodeAt(k)) >>> 0;
+    }
+    return avatarPalette[h % avatarPalette.length];
+  }
+
   function avatarNode(user, size) {
     var box = el('span', 'nf-avatar');
     var c = api();
@@ -1184,11 +1192,7 @@
       box.classList.add('has-image');
     } else {
       var label = (user && user.Name) || '?';
-      var h = 0;
-      for (var k = 0; k < label.length; k++) {
-        h = (h * 31 + label.charCodeAt(k)) >>> 0;
-      }
-      box.style.backgroundColor = avatarPalette[h % avatarPalette.length];
+      box.style.backgroundColor = avatarColor(label);
       box.textContent = label.charAt(0).toUpperCase();
     }
     box.setAttribute('aria-hidden', 'true');
@@ -1482,6 +1486,42 @@
   }
 
   var tvTabs = [];
+  /* Plugin tabs of Home, remembered (also after a reload) for the pages that do
+     not hold Home's tab strip. */
+  var homeTabs = [];
+  var homeTabsUser = null;
+  var homeTabsGone = 0;
+
+  function rememberHomeTabs(live, strip) {
+    var c = api();
+    var user = (c && c.getCurrentUserId && c.getCurrentUserId()) || '';
+    var store = 'jellyflix-home-tabs-' + user;
+    if (homeTabsUser !== user) {
+      homeTabsUser = user;
+      homeTabsGone = 0;
+      try { homeTabs = JSON.parse(sessionStorage.getItem(store)) || []; } catch (e) { homeTabs = []; }
+    }
+    if (live.length) {
+      homeTabsGone = 0;
+    } else if (strip && homeTabs.length && route() === '/home') {
+      // Plugins add their tabs a moment after Home is shown.
+      if (!homeTabsGone) {
+        homeTabsGone = Date.now();
+        setTimeout(schedule, 5100);
+      }
+      if (Date.now() - homeTabsGone < 5000) {
+        return homeTabs;
+      }
+    } else {
+      return homeTabs;
+    }
+    if (JSON.stringify(live) !== JSON.stringify(homeTabs)) {
+      homeTabs = live;
+      try { sessionStorage.setItem(store, JSON.stringify(live)); } catch (e) { /* this page only */ }
+    }
+    return homeTabs;
+  }
+
   /* Home and the library pages share one tab strip, rebuilt by each page. Only
      home's holds plugin tabs; a library's own tabs (Genres, Collections...)
      are not navigation entries. A strip first seen on another page stays
@@ -1578,6 +1618,7 @@
     // Recommendations tab). Their buttons live in Jellyfin's own tab strip,
     // which Jellyflix hides on desktop but still exposes in the DOM.
     var strip = nativeHomeStrip();
+    var live = [];
     Array.prototype.forEach.call(
       strip ? strip.querySelectorAll('.emby-tab-button[data-index], .emby-tab-button[id]') : [],
       function (btn) {
@@ -1590,10 +1631,22 @@
         if (!label) {
           return;
         }
-        var click = function () {
-          // The TV bar keeps this entry on pages where the button is gone.
-          if (!btn.isConnected) {
-            openHomeTab(id ? '[id="' + id + '"]' : '[data-index="' + idx + '"]');
+        live.push({ id: id, idx: idx, label: label });
+      }
+    );
+    rememberHomeTabs(live, strip).forEach(function (tab) {
+      var id = tab.id;
+      var sel = id ? '[id="' + id + '"]' : '[data-index="' + tab.idx + '"]';
+      addEntry({
+        key: id || ('nativeTab_' + tab.idx),
+        label: tab.label,
+        plugin: true,
+        click: function () {
+          var s = nativeHomeStrip();
+          var btn = s && s.querySelector(sel);
+          // Only Home opens its tabs, even when its strip is still in the page.
+          if (!btn || (route() !== '/home' && !isTouchPhone())) {
+            openHomeTab(sel);
             return;
           }
           if (isTouchPhone()) {
@@ -1602,16 +1655,10 @@
             location.hash = '#/home?tab=' + btn.getAttribute('data-index') + (own ? '&jeTab=' + encodeURIComponent(own[1]) : '');
             return;
           }
-          try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + idx; }
-        };
-        addEntry({
-          key: id || ('nativeTab_' + idx),
-          label: label,
-          plugin: true,
-          click: click
-        });
-      }
-    );
+          try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + tab.idx; }
+        }
+      });
+    });
 
     // Plugin pages exposed as sidebar entries (Jellyfin Enhanced standalone
     // pages, Plugin Pages links). Jellyflix hides the stock drawer, so surface
@@ -1695,11 +1742,18 @@
     return out;
   }
 
-  /* Internal back stack: never rely on history.length (browser chrome and
-     previous sites count), and never leave the app on back. */
+  /* The browser knows the real list of pages, whatever opened them (link,
+     pushState of the web client, Jellyfin Enhanced): use it when it is there. */
+  var pages = window.navigation && window.navigation.currentEntry && window.navigation.entries ? window.navigation : null;
+  // Entries before this one belong to the user who was signed in before.
+  var pagesFloor = -1;
+
+  /* Internal back stack for older browsers: never rely on history.length
+     (browser chrome and previous sites count), and never leave the app on back. */
   var navStack = [];
   var lastNavHash = location.hash || '#/';
   var replacedHashTarget = null;
+  var steppingBack = false;
 
   function replaceHash(hash) {
     replacedHashTarget = hash;
@@ -1710,8 +1764,17 @@
     }
   }
 
+  /* Typing a search or switching a Home tab only rewrites the address. */
+  function samePlace(a, b) {
+    var ra = a.split(/[?#]/)[1];
+    return ra === b.split(/[?#]/)[1] && /^\/(home|search)$/.test(ra)
+      && a.indexOf('#jeCategory=') < 0 && b.indexOf('#jeCategory=') < 0;
+  }
+
   function noteNavigation() {
     var h = location.hash || '#/';
+    var stepped = steppingBack;
+    steppingBack = false;
     if (lastNavHash === null) {
       lastNavHash = h;
       replacedHashTarget = null;
@@ -1724,12 +1787,24 @@
     if (replacedHashTarget !== null && h === replacedHashTarget) {
       replacedHashTarget = null;
       lastNavHash = h;
+      if (stepped && !pages) {
+        restoreScroll();
+      } else if (!pages) {
+        scrollSpots.delete(h);
+      }
       return;
     }
     replacedHashTarget = null;
     var idx = navStack.lastIndexOf(h);
     if (idx >= 0) {
       navStack.length = idx;
+      lastNavHash = h;
+      if (!pages) {
+        restoreScroll();
+      }
+      return;
+    }
+    if (samePlace(h, lastNavHash)) {
       lastNavHash = h;
       return;
     }
@@ -1738,9 +1813,48 @@
       navStack.shift();
     }
     lastNavHash = h;
+    if (!pages) {
+      // Positions are kept by address here: a new visit starts at the top.
+      scrollSpots.delete(h);
+    }
+  }
+
+  /* How many pages back the last one worth showing is: the player and the
+     sign-in pages are skipped. 0 when the app was opened on this page. */
+  function stepsBack() {
+    var list = pages.entries();
+    var at = pages.currentEntry.index;
+    var app = location.href.split('#')[0];
+    for (var i = at - 1; i >= Math.max(0, pagesFloor); i--) {
+      var url = list[i] && list[i].url;
+      if (!url || url.split('#')[0] !== app) {
+        return 0;
+      }
+      var r = url.slice(app.length).replace(/^#!?/, '');
+      if (loginRoutes.test(r)) {
+        return 0;
+      }
+      // A menu or a panel leaves an entry with the same address behind it.
+      if (!/^\/video/.test(r) && url !== location.href) {
+        return at - i;
+      }
+    }
+    return 0;
   }
 
   function goBack() {
+    if (pages) {
+      var steps = stepsBack();
+      if (steps) {
+        // The same as the browser's Back: same page, same scroll position.
+        history.go(-steps);
+      } else if (location.hash !== '#/home') {
+        replaceHash('#/home');
+      }
+      return;
+    }
+    // The last page may have been opened without any event.
+    noteNavigation();
     var current = location.hash || '#/';
     var target = null;
     while (navStack.length) {
@@ -1756,7 +1870,80 @@
     if (target === current) {
       return;
     }
+    steppingBack = true;
     replaceHash(target);
+  }
+
+  /* ---------------- scroll position on Back ----------------
+     Pages fill in after they are shown, so the browser often finds them too
+     short to scroll. Each page's position is kept, and set again on a real
+     Back or Forward only: a link, the logo or a tab opens at the top. */
+  var scrollSpots = new Map();
+  var restoreTimer = null;
+
+  function pageKey() {
+    return pages && pages.currentEntry ? pages.currentEntry.key : (location.hash || '#/');
+  }
+
+  function keepScroll() {
+    if (restoreTimer) {
+      return;
+    }
+    var k = pageKey();
+    scrollSpots.delete(k);
+    scrollSpots.set(k, window.scrollY || document.documentElement.scrollTop || 0);
+    if (scrollSpots.size > 60) {
+      scrollSpots.delete(scrollSpots.keys().next().value);
+    }
+  }
+
+  function stopRestore() {
+    clearInterval(restoreTimer);
+    restoreTimer = null;
+  }
+
+  /* Retry until the old position exists (or give up after ~3 s). */
+  function restoreScroll() {
+    stopRestore();
+    var key = pageKey();
+    var target = scrollSpots.get(key) || 0;
+    var tries = 0;
+    // On TV the focused element leads the scroll, except on Home.
+    if (target < 50 || (isTv() && !/^\/home/.test(route()))) {
+      return;
+    }
+    restoreTimer = setInterval(function () {
+      if (pageKey() !== key) {
+        stopRestore();
+        return;
+      }
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max >= target - 4 || ++tries > 30) {
+        window.scrollTo(0, Math.min(target, max));
+        stopRestore();
+      }
+    }, 100);
+  }
+
+  window.addEventListener('scroll', keepScroll, { passive: true });
+  // The user takes over: never pull the page away.
+  ['wheel', 'touchstart', 'mousedown', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, stopRestore, { capture: true, passive: true });
+  });
+  if (pages) {
+    pages.addEventListener('currententrychange', function (e) {
+      if (!e.navigationType) {
+        return;
+      }
+      if (e.from && e.from.url === location.href) {
+        // A panel or a menu closed over the same page.
+        keepScroll();
+      } else if (e.navigationType === 'traverse') {
+        restoreScroll();
+      } else {
+        stopRestore();
+      }
+    });
   }
 
   function chromeOn() {
@@ -2230,6 +2417,13 @@
     if (!onSearch) {
       searchEscapedHash = null;
     }
+    // Back from the search page: the box still has the focus and the old text.
+    if (!onSearch && searchFocused && document.activeElement === input2) {
+      clearTimeout(box._ambTimer);
+      box._ambTimer = null;
+      searchTypingUntil = 0;
+      input2.blur();
+    }
     var dismissed = onSearch && searchEscapedHash === location.hash;
     if (onSearch && !dismissed && Date.now() < searchTypingUntil && document.activeElement !== input2) {
       reclaimSearchFocus(input2);
@@ -2315,8 +2509,8 @@
 
   var hero = {
     timer: null, node: null, slides: [], current: 0, trailerTimer: null,
-    cleanupTimer: null, frame: null, onMessage: null, userPaused: false,
-    cfgRev: null, phone: false, top10Ids: null, mute: null, pauseBtn: null,
+    cleanupTimer: null, frame: null, onMessage: null,
+    cfgRev: null, phone: false, top10Ids: null, mute: null,
     seg: null, rating: null, muted: true
   };
   var heroLoadGen = 0;
@@ -2360,10 +2554,6 @@
     var tab = page.querySelector('.tabContent.is-active') || page;
     var sections = tab.querySelector('.homeSectionsContainer');
     return sections ? { page: page, tab: tab, sections: sections } : null;
-  }
-
-  function heroPaused() {
-    return !!(hero.userPaused || reducedMotion);
   }
 
   function stopTrailer() {
@@ -2413,25 +2603,9 @@
     stopTrailer();
   }
 
-  function updateHeroPause() {
-    var b = hero.pauseBtn;
-    if (!b) {
-      return;
-    }
-    var paused = heroPaused();
-    b.setAttribute('aria-pressed', paused ? 'true' : 'false');
-    b.setAttribute('aria-label', paused ? t('play') : t('pause'));
-    var ic = b.querySelector('.material-icons');
-    if (ic) {
-      ic.className = 'material-icons ' + (paused ? 'play_arrow' : 'pause');
-    }
-    b.disabled = !!reducedMotion;
-  }
-
   function onReducedMotionChange(e) {
     reducedMotion = !!(e && typeof e.matches === 'boolean' ? e.matches : (mqReduce && mqReduce.matches));
     root.classList.toggle('amb-reduced-motion', reducedMotion);
-    updateHeroPause();
     if (reducedMotion) {
       stopHero();
     } else if (hero.node && hero.node.isConnected) {
@@ -2515,10 +2689,9 @@
       if (hero.phone !== isPhone()) {
         showSlide(hero.current);
       }
-      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused') && !heroPaused()) {
+      if (!hero.timer && hero.slides.length > 1 && !hero.node.classList.contains('is-paused') && !reducedMotion) {
         restartHero();
       }
-      updateHeroPause();
     }
   }
 
@@ -2663,7 +2836,6 @@
     hero.current = 0;
     hero.muted = true;
     hero.mute = null;
-    hero.pauseBtn = null;
     hero.seg = null;
     hero.rating = null;
     items.forEach(function (item) {
@@ -2746,28 +2918,6 @@
     });
 
     var side = el('div', 'amb-hero-side');
-    // WCAG 2.2.2: a persistent, keyboard and screen-reader operable
-    // Pause/Play control for the carousel; reduced motion stops rotation too.
-    var pauseBtn = el('button', 'amb-icon-btn amb-hero-pause');
-    pauseBtn.type = 'button';
-    pauseBtn.setAttribute('aria-pressed', heroPaused() ? 'true' : 'false');
-    pauseBtn.setAttribute('aria-label', heroPaused() ? t('play') : t('pause'));
-    pauseBtn.appendChild(icon(heroPaused() ? 'play_arrow' : 'pause'));
-    pauseBtn.addEventListener('click', function () {
-      if (reducedMotion) {
-        return;
-      }
-      hero.userPaused = !hero.userPaused;
-      updateHeroPause();
-      if (hero.userPaused) {
-        stopHero();
-      } else {
-        node.classList.remove('is-paused');
-        restartHero();
-      }
-    });
-    side.appendChild(pauseBtn);
-    hero.pauseBtn = pauseBtn;
     var mute = el('button', 'amb-icon-btn amb-hero-mute');
     mute.type = 'button';
     // Fixed toggle label ("Mute"), aria-pressed reflects whether it is muted.
@@ -2927,7 +3077,7 @@
         d.classList.toggle('is-on', k === hero.current);
       });
     }
-    if (slide._yt && trailersAllowed() && !heroPaused() && hero.node && !hero.node.classList.contains('is-paused')) {
+    if (slide._yt && trailersAllowed() && !reducedMotion && hero.node && !hero.node.classList.contains('is-paused')) {
       hero.trailerTimer = setTimeout(function () {
         startTrailer(slide);
       }, 3000);
@@ -2936,7 +3086,7 @@
 
   function startTrailer(slide) {
     if (!slide || !slide.classList.contains('is-active') || !hero.node || !hero.node.isConnected
-      || document.hidden || !trailersAllowed() || heroPaused() || hero.node.classList.contains('has-trailer')) {
+      || document.hidden || !trailersAllowed() || reducedMotion || hero.node.classList.contains('has-trailer')) {
       return;
     }
     if (hero.node.classList.contains('is-paused')) {
@@ -3012,7 +3162,7 @@
     hero.timer = null;
     clearTimeout(hero.trailerTimer);
     hero.trailerTimer = setTimeout(function () {
-      if (!heroPaused() && hero.node && hero.node.isConnected
+      if (!reducedMotion && hero.node && hero.node.isConnected
         && !hero.node.classList.contains('is-paused')) {
         showSlide(hero.current + 1);
         restartHero();
@@ -3023,13 +3173,12 @@
   function restartHero() {
     clearInterval(hero.timer);
     hero.timer = null;
-    updateHeroPause();
     if (!hero.node || !hero.node.isConnected) {
       return;
     }
     // Phones keep one billboard, as the app does: no auto-advance.
-    // Reduced motion and the explicit Pause control stop rotation too.
-    if (isPhone() || heroPaused() || hero.node.classList.contains('is-paused')
+    // Reduced motion, the mouse or the focus on the billboard stop it too.
+    if (isPhone() || reducedMotion || hero.node.classList.contains('is-paused')
       || hero.node.classList.contains('has-trailer')) {
       return;
     }
@@ -3039,7 +3188,7 @@
           stopHero();
           return;
         }
-        if (heroPaused() || hero.node.classList.contains('is-paused')
+        if (reducedMotion || hero.node.classList.contains('is-paused')
           || hero.node.classList.contains('has-trailer')) {
           return;
         }
@@ -3922,6 +4071,7 @@
     myListHref: myListHref,
     endsAt: endsAt,
     imageUrl: imageUrl,
+    avatarColor: avatarColor,
     brandName: brandName,
     backdropOf: backdropOf,
     logoOf: logoOf,
@@ -4015,6 +4165,10 @@
     if (lastUserKey === k) {
       return false;
     }
+    // Not after a reload, where the user only shows up a moment later.
+    if (pages && pages.currentEntry && (!/:$/.test(lastUserKey) || loginRoutes.test(route()))) {
+      pagesFloor = pages.currentEntry.index;
+    }
     lastUserKey = k;
     itemCache.clear();
     favOps = Object.create(null);
@@ -4032,7 +4186,6 @@
     hero.node = null;
     hero.slides = [];
     hero.current = 0;
-    hero.userPaused = false;
     hero.top10Ids = null;
     document.querySelectorAll('.amb-hero, .amb-top10').forEach(function (n) {
       n.remove();
@@ -4055,6 +4208,7 @@
     lastCardsScope = null;
     lastRouteKey = null;
     navStack.length = 0;
+    scrollSpots.clear();
     lastNavHash = location.hash || '#/';
     replacedHashTarget = null;
     var c = window.ApiClient;
@@ -4077,6 +4231,8 @@
   function run() {
     scheduled = false;
     checkUserChange();
+    // pushState fires no event: catch up here.
+    noteNavigation();
     if (!cfgLoaded) {
       return;
     }

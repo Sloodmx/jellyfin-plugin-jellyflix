@@ -122,8 +122,13 @@
     return false;
   }
 
+  /* Multi-selection: a click ticks the poster, nothing may cover it. */
+  function selecting() {
+    return !!document.querySelector('.selectionCommandsPanel');
+  }
+
   function canPreview(card, target) {
-    if (!card || modalBlocked(card)) { return false; }
+    if (!card || modalBlocked(card) || selecting()) { return false; }
     if (target && target.closest && target.closest('.nf-card-remove')) { return false; }
     if (card.closest('.amb-nfp, .amb-nf-more, .detailImageContainer, .dialog, .amb-login-card, .itemDetailPage .personCard')) { return false; }
     var type = card.getAttribute('data-type');
@@ -142,7 +147,7 @@
     if (quick) { close(); st.card = card; st.keyboard = false; }
     st.enter = setTimeout(function () {
       st.enter = null;
-      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card)) { return; }
+      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card) || selecting()) { return; }
       open(card, false);
     }, quick ? 120 : (card.classList.contains('amb-top10-item') ? OPEN_DELAY : OPEN_DELAY_CARD));
   }
@@ -182,7 +187,7 @@
     var delay = openNode ? 120 : OPEN_DELAY_CARD;
     st.enter = setTimeout(function () {
       st.enter = null;
-      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card)) { return; }
+      if (st.card !== card || !card.isConnected || !enabled() || modalBlocked(card) || selecting()) { return; }
       if (!card.contains(document.activeElement)) { return; }
       open(card, true);
     }, delay);
@@ -625,8 +630,9 @@
         row.appendChild(watched);
       }
 
-      /* From Continue Watching: remove it from the row. */
-      if (card.closest('.nf-row[data-row="continue"]') && A.removeFromContinue) {
+      /* From Continue Watching: remove it from the row. A next episode has no
+         progress to clear. */
+      if (isResume && card.closest('.nf-row[data-row="continue"]') && A.removeFromContinue) {
         var rm = roundBtn('close', A.t('hrRemove'), 'amb-nfp-remove');
         rm.addEventListener('click', function (e) {
           e.preventDefault();

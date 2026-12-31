@@ -237,60 +237,6 @@ public class JellyflixController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Gets the CSS-only stylesheet for Samsung Tizen and TV apps that cannot
-    /// inject the script (their own Jellyfin web package, where custom CSS from
-    /// Dashboard &gt; General is applied). Import it with
-    /// <c>@import url("https://your-server/Jellyflix/tv.css");</c>.
-    /// Returns an empty stylesheet when the plugin is disabled.
-    /// </summary>
-    /// <returns>The stylesheet.</returns>
-    [HttpGet("tv.css")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult GetTvCss()
-    {
-        Response.Headers.AccessControlAllowOrigin = "*";
-        var config = Plugin.Instance?.Configuration;
-        if (config is null || !config.Enabled)
-        {
-            Response.Headers.CacheControl = "no-cache";
-            return Content(string.Empty, "text/css; charset=utf-8");
-        }
-
-        var css = ReadTvCss();
-        Response.Headers.CacheControl = Request.Query.ContainsKey("v")
-            ? "public, max-age=3600"
-            : "public, max-age=300";
-        return Content(css, "text/css; charset=utf-8");
-    }
-
-    private static string ReadTvCss()
-    {
-        using var tv = WebAssets.Open("tv.css");
-        if (tv is not null)
-        {
-            using var tvReader = new StreamReader(tv);
-            return tvReader.ReadToEnd();
-        }
-
-        return BuildFallbackTvCss();
-    }
-
-    private static string BuildFallbackTvCss()
-    {
-        // Fail closed: if the generated tv.css is missing, only serve the
-        // curated CSS-only layer (no script-only selectors from jellyflix.css).
-        using var extra = WebAssets.Open("tv-extra.css");
-        if (extra is null)
-        {
-            return string.Empty;
-        }
-
-        using var reader = new StreamReader(extra);
-        var css = reader.ReadToEnd();
-        return "/* Jellyflix " + typeof(JellyflixController).Assembly.GetName().Version + " - CSS-only fallback for TV apps */\n" + css;
-    }
-
     private ActionResult Asset(string name, string contentType)
     {
         var stream = WebAssets.Open(name);

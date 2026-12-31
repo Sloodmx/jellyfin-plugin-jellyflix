@@ -588,6 +588,11 @@ async function verifyUserState(page, ids) {
   return cont;
 }
 
+// The history fixture leaves one next episode. The screenshots keep the three
+// titles in progress; desktop-regression-next-episode reads the real list.
+const NEXT_UP = (url) => /\/Shows\/NextUp$/i.test(url.pathname) && !/[?&]seriesId=/i.test(url.search);
+const noNextUp = (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"Items":[],"TotalRecordCount":0,"StartIndex":0}' });
+
 // ------------------------------------------------------------------ timing
 async function timeHome(page) {
   await page.goto('about:blank');
@@ -884,12 +889,22 @@ async function assertMovieDetails(page, ids) {
   await closePicker(subBtn, 'subtitle');
 
   // Multi-version selector: Amber Road has 1080p and 720p versions.
-  const srcSel = pageLoc.locator('select.selectSource, #selectSource').first();
-  await expectVisible(srcSel, 'version selector for the multi-version movie');
-  const versionOptions = await srcSel.locator('option').count();
+  // A picker of ours, except on TV where the native select stays.
+  const isTv = await page.evaluate(() => document.documentElement.classList.contains('layout-tv'));
+  let versionOptions;
+  if (isTv) {
+    const srcSel = pageLoc.locator('select.selectSource, #selectSource').first();
+    await expectVisible(srcSel, 'version selector for the multi-version movie');
+    versionOptions = await srcSel.locator('option').count();
+  } else {
+    const versionBtn = pageLoc.locator('.amb-nf-files .amb-nf-track-btn').first();
+    await expectVisible(versionBtn, 'version picker for the multi-version movie');
+    await versionBtn.click();
+    await expectVisible(pageLoc.locator('.amb-nf-track-menu:not([hidden])'), 'version menu options', 5000);
+    versionOptions = await pageLoc.locator('.amb-nf-track-menu:not([hidden]) .amb-nf-track-opt').count();
+    await closePicker(versionBtn, 'version');
+  }
   check(versionOptions >= 2, `version selector lists ${versionOptions} option(s), expected 2 versions`);
-  const srcBox = await srcSel.boundingBox();
-  check(srcBox && srcBox.width > 20 && srcBox.height > 10, 'version selector is not laid out visibly');
 
   // Primary action (Resume because the fixture is in progress) and thumbs.
   const primary = pageLoc.locator('.mainDetailButtons .btnResume, .mainDetailButtons .btnPlay').first();
@@ -2022,14 +2037,11 @@ async function configPageTest(page, tracker, ids) {
       await poll(async () => !(await indexHasPlugin()), { timeout: 8000, interval: 250, message: 'Enabled=false did not stop index.html injection' });
       const offCss = await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) });
       check(offCss.ok, `tv.css while disabled returned HTTP ${offCss.status}`);
-      check((await offCss.text()).trim() === '', 'tv.css should return an empty stylesheet while Enabled=false');
-      check(/no-cache/.test(offCss.headers.get('cache-control') || ''), 'tv.css while disabled should not be cached (Cache-Control: no-cache)');
+      check(/html\.layout-tv/.test(await offCss.text()), 'tv.css should still serve styles while Enabled=false: only the import line uses it');
     } finally {
       await saveConfigApi(page, { Enabled: true }).catch(() => {});
     }
     await poll(indexHasPlugin, { timeout: 8000, interval: 250, message: 'Enabled=true did not restore index.html injection' });
-    const onCss = await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) });
-    check(onCss.ok && /html\.layout-tv/.test(await onCss.text()), 'tv.css should serve styles again after Enabled=true');
   });
 }
 
@@ -2107,7 +2119,13 @@ async function playerTest(page, tracker, ids) {
     }
     await installFreeze(page);
     await page.waitForTimeout(300);
+    const ends = osd.locator('.endsAtText');
+    await expectVisible(ends, 'end time in the video controls', 5000);
+    check(/\d{1,2}:\d{2}/.test(await ends.innerText()), `end time without a clock time: "${await ends.innerText()}"`);
+    // A clock time changes on every run: not in the screenshot.
+    await ends.evaluate((e) => { e.style.visibility = 'hidden'; });
     await targetShot(page, osd, 'desktop-player-osd', { scroll: false });
+    await ends.evaluate((e) => { e.style.visibility = ''; });
 
     const closeSheet = async (kind) => {
       const sheet = page.locator(`.actionSheet.opened[data-amb-sheet="${kind}"]`);
@@ -2534,6 +2552,8 @@ async function withManyLibraries(page, tracker, fn) {
   try {
     await fn(names);
   } finally {
+    // Late answers for them would be counted against the next step.
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     tracker.resume();
     await page.unroute(matcher, handler).catch(() => {});
   }
@@ -2567,6 +2587,23 @@ async function desktopRegressionTest(page, tracker, ids) {
       check(!covered, `billboard Play/Resume is covered by "${covered}"`);
     } finally {
       await api(page, 'POST', `UserItems/${newest.id}/UserData`, { PlaybackPositionTicks: 0, Played: false });
+    }
+  });
+
+  await runStep(page, tracker, 'desktop-regression-next-episode', async () => {
+    // Only episode 1 is watched, nothing is in progress in the series: its
+    // episode 2 must be in Continue Watching, after the more recent movies.
+    await page.unroute(NEXT_UP, noNextUp);
+    try {
+      await loadHome(page, 'desktop');
+      const cards = page.locator('.nf-row[data-row="continue"] .nf-card:not(.nf-skel)');
+      await expectVisible(cards.first(), 'Continue Watching row', 20000);
+      const last = cards.last();
+      const label = await last.getAttribute('aria-label');
+      check(/S1:E2/.test(label || ''), `the next episode is not at the end of Continue Watching: "${label}"`);
+      check(await last.locator('.nf-progress').count() === 0, 'a next episode shows a progress bar');
+    } finally {
+      await page.route(NEXT_UP, noNextUp);
     }
   });
 
@@ -2728,7 +2765,7 @@ async function desktopRegressionTest(page, tracker, ids) {
   });
 }
 
-async function phoneRegressionTest(page, tracker) {
+async function phoneRegressionTest(page, tracker, ids) {
   await runStep(page, tracker, 'phone-regression-profile-sheet', async () => {
     await loadHome(page, 'phone');
     await settle(page, 400);
@@ -2835,6 +2872,52 @@ async function phoneRegressionTest(page, tracker) {
     });
     check(chips.filter((c) => c === 'Recommendations').length === 1, `a Custom Tabs entry is missing from the phone chips: ${chips.join(', ')}`);
   });
+
+  await runStep(page, tracker, 'phone-regression-search-focus', async () => {
+    await goto(page, '#/search?query=a');
+    await waitApp(page, 'phone');
+    await page.waitForSelector('.page:not(.hide) .card[data-id]', { timeout: 30000 });
+    // Seerr posters cancel the tap, so the browser never moves the focus itself.
+    await page.evaluate(() => {
+      const poster = document.createElement('div');
+      poster.id = 'vt-seerr-poster';
+      poster.style.cssText = 'height:120px';
+      poster.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+      document.querySelector('#searchPage .searchFields').after(poster);
+    });
+    const focused = () => page.evaluate(() => document.activeElement?.id === 'searchTextInput');
+    await page.locator('#searchTextInput').tap();
+    check(await focused(), 'tapping the search field must focus it');
+    await page.locator('#vt-seerr-poster').tap();
+    check(!(await focused()), 'tapping a Seerr poster left the search field focused (the keyboard reopens)');
+    await page.evaluate(() => document.getElementById('vt-seerr-poster').remove());
+  });
+  await runStep(page, tracker, 'phone-regression-mylist-menu', async () => {
+    // Only the web client's mobile layout draws a menu button on every poster.
+    // The test browser has no phone user agent, so ask for that layout.
+    const setLayout = async (value) => {
+      await page.evaluate((v) => {
+        if (v) localStorage.setItem('layout', v); else localStorage.removeItem('layout');
+      }, value);
+      await page.reload();
+    };
+    await goto(page, `#/list?type=Movie,Series&IsFavorite=true&serverId=${ids.serverId}`);
+    const before = await page.evaluate(() => localStorage.getItem('layout'));
+    await setLayout('mobile');
+    try {
+      await waitApp(page, 'phone');
+      await page.waitForSelector('.amb-mylist-page .amb-ml-foot', { timeout: 30000 });
+      const over = await page.evaluate(() => document.querySelectorAll('.amb-mylist-page .cardScalable [data-action="menu"]').length);
+      check(over === 0, `${over} card menu button(s) still cover a My List poster`);
+      const menu = page.locator('.amb-mylist-page .amb-ml-menu').first();
+      const box = await menu.boundingBox();
+      check(box && Math.round(box.width) >= 44 && Math.round(box.height) >= 44, `My List card menu target is smaller than 44px: ${JSON.stringify(box)}`);
+      await menu.tap();
+      await expectVisible(page.locator('.actionSheet').first(), 'My List card menu');
+    } finally {
+      await setLayout(before);
+    }
+  });
 }
 
 async function tvRegressionTest(page, tracker, ids) {
@@ -2893,10 +2976,8 @@ async function tvRegressionTest(page, tracker, ids) {
 
 // ------------------------------------------------------------------ TV css only
 async function runTvCssOnly(browser) {
-  // Endpoint headers and content: no ?v= is the short-lived default (5 min),
-  // ?v=<version> opts into the 1-hour cache used by @import; both must be
-  // CORS-readable by TV app custom CSS.
-  let css = '';
+  // Endpoint headers and content: CORS-readable by TV app custom CSS, and
+  // never kept by a proxy, since the title art depends on who asks.
   {
     const fetchCss = async (query) => {
       const r = await fetch(`${JF}/Jellyflix/tv.css${query}`, { signal: AbortSignal.timeout(10000) });
@@ -2907,14 +2988,9 @@ async function runTvCssOnly(browser) {
       check(acao === '*', `/Jellyflix/tv.css${query} missing Access-Control-Allow-Origin: * (got "${acao}")`);
       return { r, text: await r.text() };
     };
-    const short = await fetchCss('');
-    const shortCc = short.r.headers.get('cache-control') || '';
-    check(/max-age=300\b/.test(shortCc) && /\bpublic\b/.test(shortCc), `/Jellyflix/tv.css Cache-Control should be public, max-age=300 without ?v= (got "${shortCc}")`);
-    const versioned = await fetchCss(`?v=${encodeURIComponent(BUILD.version)}`);
-    const longCc = versioned.r.headers.get('cache-control') || '';
-    check(/max-age=3600\b/.test(longCc) && /\bpublic\b/.test(longCc), `/Jellyflix/tv.css?v=… Cache-Control should be public, max-age=3600 (got "${longCc}")`);
-    css = short.text;
-    check(css === versioned.text, 'tv.css body differs between plain and ?v= requests');
+    const { r, text: css } = await fetchCss('');
+    const cc = r.headers.get('cache-control') || '';
+    check(/\bprivate\b/.test(cc) && /\bno-store\b/.test(cc), `/Jellyflix/tv.css Cache-Control should be private, no-store (got "${cc}")`);
     check(/html\.layout-tv/.test(css), 'tv.css does not contain html.layout-tv rules');
     check(!/html\.jellyflix\b/.test(css), 'tv.css still contains html.jellyflix selectors (should be scoped to html.layout-tv)');
     check(/CSS-only build for .*TV apps/.test(css), 'tv.css header missing "CSS-only build ... TV apps"');
@@ -2960,6 +3036,8 @@ async function runTvCssOnly(browser) {
         const s = getComputedStyle(el);
         return { position: s.position, height: parseFloat(s.height), bg: s.backgroundImage };
       });
+      // The Home art is picked at random: off for the picture.
+      await saveConfigApi(page, { TvArt: false });
       // Inject tv.css the way a TV app uses it (Dashboard > Custom CSS with
       // @import url(".../Jellyflix/tv.css")). The @import keeps the stylesheet
       // base URL at /Jellyflix/, so its fonts/InterVariable.woff2 resolves to
@@ -2976,12 +3054,42 @@ async function runTvCssOnly(browser) {
       check(after.position === 'absolute', `tv.css did not make .skinHeader absolute (position=${after.position}, before=${before.position})`);
       check(Math.abs(after.height - wantHeight) < 2, `tv.css .skinHeader height is ${after.height}px, expected ${wantHeight.toFixed(2)}px (5.6vw)`);
       check(/gradient/.test(after.bg), `tv.css .skinHeader background gradient missing (${after.bg})`);
+      // The player page lies over the video: a page colour there hides the film.
+      const pageBg = await page.evaluate(() => {
+        const el = document.createElement('div');
+        el.id = 'videoOsdPage';
+        el.className = 'page libraryPage';
+        document.querySelector('.mainAnimatedPages').appendChild(el);
+        const bg = getComputedStyle(el).backgroundColor;
+        el.remove();
+        return bg;
+      });
+      check(pageBg === 'rgba(0, 0, 0, 0)', `tv.css paints the player page (${pageBg}): it would cover the video`);
       await installFreeze(page);
       await waitImages(page);
       await page.waitForTimeout(300);
       const cur = path.join(OUT, 'targets', 'tv-css-only.png');
       await page.screenshot({ path: cur, fullPage: false, timeout: 30000 });
       compareImage('target:tv-css-only', cur, path.join(BASE, 'targets', 'tv-css-only.png'));
+    });
+
+    await runStep(page, tracker, 'tv-css-art', async () => {
+      const readCss = async () => (await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) })).text();
+      check(!/--amb-art-on:""/.test(await readCss()), 'tv.css carries title art while TvArt=false');
+      await saveConfigApi(page, { TvArt: true });
+      const movie = await page.evaluate(async () => {
+        const r = await window.ApiClient.getItems(window.ApiClient.getCurrentUserId(), { Recursive: true, IncludeItemTypes: 'Movie', ImageTypes: 'Backdrop', Limit: 1 });
+        return r.Items[0]?.Id;
+      });
+      check(movie, 'fixture precondition: no movie with a backdrop');
+      check((await readCss()).includes(`.btnPlaystate[data-id="${movie}"]`), 'tv.css has no art for a signed-in address');
+      await goto(page, `#/details?id=${movie}`);
+      await page.addStyleTag({ content: `@import url("${JF}/Jellyflix/tv.css?art=1");` });
+      await page.waitForFunction((id) => {
+        const button = document.querySelector(`.itemDetailPage:not(.hide) .btnPlaystate[data-id="${id}"]`);
+        const s = button && getComputedStyle(button, '::before');
+        return s && s.content === '""' && s.backgroundImage.includes(`/Items/${id}/Images/Backdrop`);
+      }, movie, { timeout: 15000 }).catch(() => { throw new Error('the details page shows no art with TvArt=true'); });
     });
   } finally {
     await ctx.close().catch(() => {});
@@ -3024,6 +3132,7 @@ try {
       if (kind === 'external' || kind === 'other-scheme') tracker.state.blocked.add(url);
       return route.abort('blockedbyclient');
     });
+    await page.route(NEXT_UP, noNextUp);
     await page.addInitScript(initScript);
     if (size === 'tv') await page.addInitScript(() => { try { localStorage.setItem('layout', 'tv'); } catch { /* about:blank */ } });
 
@@ -3079,7 +3188,7 @@ try {
       await tvRemoteTest(page, tracker, continueIds);
       await tvRegressionTest(page, tracker, ids);
     }
-    if (size === 'phone') await phoneRegressionTest(page, tracker);
+    if (size === 'phone') await phoneRegressionTest(page, tracker, ids);
 
     if (size === 'desktop') {
       await previewTest(page, tracker);

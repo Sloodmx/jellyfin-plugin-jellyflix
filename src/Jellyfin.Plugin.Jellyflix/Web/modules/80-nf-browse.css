@@ -405,6 +405,19 @@ html.jellyflix .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root:first-c
   background: #fff !important;
   color: #000 !important;
 }
+/* "New Collection" / "New Playlist": a white button on its own */
+html.jellyflix .amb-nfb-libbar .MuiButton-contained:not(.MuiButtonGroup-grouped) {
+  background: #fff !important;
+  color: #000 !important;
+  border-radius: 4px;
+  box-shadow: none;
+  min-height: 36px;
+  padding: 4px 16px;
+  font-weight: 700;
+}
+html.jellyflix .amb-nfb-libbar .MuiButton-contained:not(.MuiButtonGroup-grouped):hover {
+  background: rgba(255, 255, 255, 0.75) !important;
+}
 html.jellyflix .amb-nfb-libbar .MuiButtonGroup-contained .MuiButton-root:first-child:hover {
   background: rgba(255, 255, 255, 0.75) !important;
 }
@@ -845,13 +858,33 @@ html.jellyflix .amb-nfb-detail #childrenContent .itemsContainer {
 }
 /* Genre, studio and person pages are poster grids: use the full width instead of the
    text column of the other details pages, with as many posters per line as
-   My List and the libraries (same steps as the client's .portraitCard). */
+   My List and the libraries (same steps as the client's .portraitCard). The
+   size is set on the page: Jellyfin Enhanced adds a grid of its own there. */
+@media (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
+    --amb-nfb-poster: 33.3333%;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+    padding-right: 0 !important;
+    margin-right: -0.3em;
+  }
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .itemsContainer.vertical-wrap > .overflowPortraitCard {
+    width: var(--amb-nfb-poster);
+  }
+}
+@media (min-width: 500px) and (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
+    --amb-nfb-poster: 25%;
+  }
+}
 @media (min-width: 801px) {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
+    --amb-nfb-poster: 20%;
+  }
   html.jellyflix:not(.layout-tv) .itemDetailPage:is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) .detailPagePrimaryContent .detailSection {
     max-width: none;
   }
   html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
-    --amb-nfb-poster: 20%;
     padding-right: 0 !important; /* .padded-right is !important */
     margin-right: -0.3em;
   }
@@ -860,35 +893,35 @@ html.jellyflix .amb-nfb-detail #childrenContent .itemsContainer {
   }
 }
 @media (min-width: 1200px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 16.6667%;
   }
 }
 @media (min-width: 1400px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 14.2857%;
   }
 }
 @media (min-width: 1600px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 12.5%;
   }
 }
 @media (min-width: 1920px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 11.1111%;
   }
 }
 @media (min-width: 2100px) {
-  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 10%;
   }
 }
 @media (min-width: 1000px) {
-  html.jellyflix.amb-size-small:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix.amb-size-small:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 11.1111%;
   }
-  html.jellyflix.amb-size-large:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) #childrenContent .itemsContainer.vertical-wrap {
+  html.jellyflix.amb-size-large:not(.layout-tv) :is(.amb-nfb-genre, .amb-nfb-studio, .amb-nfb-person) {
     --amb-nfb-poster: 20%;
   }
 }
@@ -1006,9 +1039,13 @@ html.jellyflix.amb-r-admin .page a:not(.emby-button):not(.MuiButtonBase-root) {
   html.jellyflix .amb-nfb-libbar > .MuiButton-root:first-child .MuiButton-endIcon {
     margin-left: 10px;
   }
-  /* Netflix mobile grid: three posters per row, no captions */
-  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardFooter,
-  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardText {
+  /* Netflix mobile grid: three posters per row, no captions. Episodes keep
+     theirs: they all show the poster of their series. */
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard):not([data-type="Episode"]) .cardFooter,
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard):not([data-type="Episode"]) .cardText {
+    display: none;
+  }
+  html.jellyflix.amb-r-library .itemsContainer.vertical-wrap .card[data-type="Episode"] .cardText ~ .cardText ~ .cardText {
     display: none;
   }
   html.jellyflix.amb-r-library .itemsContainer.vertical-wrap :is(.portraitCard, .overflowPortraitCard) .cardBox-bottompadded {
@@ -1259,8 +1296,7 @@ html.jellyflix.amb-r-search .cardText-secondary {
 
 /* Search page: same 4% gutter as the header and the home rows. */
 html.jellyflix.amb-r-search .searchResults .sectionTitle,
-html.jellyflix.amb-r-search .amb-explore,
-html.jellyflix.amb-r-search [class*='nfb-explore'] {
+html.jellyflix.amb-r-search .amb-nfb-explore {
   padding-left: 4% !important;
 }
 
@@ -1533,6 +1569,33 @@ html.jellyflix .amb-mylist-page .amb-ml-year {
   color: rgba(255, 255, 255, 0.55);
   margin-top: 2px;
 }
+/* Card menu: a plain icon at the end of the year line, with a 44px target. */
+html.jellyflix .amb-mylist-page .amb-ml-foot.has-menu {
+  position: relative;
+  min-height: 38px;
+}
+html.jellyflix .amb-mylist-page .amb-ml-menu {
+  position: absolute;
+  right: -6px !important;
+  bottom: -8px !important;
+  left: auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 4px 10px !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+html.jellyflix .amb-mylist-page .amb-ml-menu .cardOverlayButtonIcon {
+  width: 20px !important;
+  height: 20px !important;
+  background: transparent !important;
+  font-size: 20px !important;
+}
 html.jellyflix .amb-mylist-page .amb-mylist-head {
   padding-left: 10px;
 }
@@ -1547,6 +1610,67 @@ html.jellyflix .amb-mylist-page .itemsContainer > .amb-ml-group {
 }
 html.jellyflix .amb-mylist-page .itemsContainer > .amb-ml-group:first-child {
   margin-top: 0;
+}
+/* Same title, at the same place, as on the library pages, whose 56px bar
+   starts right under the header (4% gutter, the page itself has 3.3%). */
+html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer {
+  box-sizing: border-box;
+  min-height: 56px;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html.jellyflix:not(.layout-tv) .amb-mylist-page :is(.amb-mylist-head, .amb-ml-group) {
+  padding-left: 0.7vw;
+}
+html.jellyflix:not(.layout-tv) .amb-mylist-page .amb-mylist-h1 {
+  font-size: clamp(24px, 2.6vw, 38px);
+  letter-spacing: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (max-width: 800px), (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer {
+    min-height: 52px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .amb-mylist-h1 {
+    font-size: 22px;
+  }
+}
+/* No room for the count beside the title: under it. */
+@media (max-width: 800px) {
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer {
+    gap: 0;
+    margin-bottom: 14px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer > .amb-mylist-head {
+    position: relative;
+  }
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .amb-mylist-count {
+    position: absolute;
+    top: 100%;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+}
+/* The web client shows icon buttons up to 40em: one row, and they only get
+   narrower than 44px when a long title needs the room. */
+@media (max-width: 40em) {
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer {
+    flex-wrap: nowrap !important;
+    min-height: 44px;
+    margin-top: -9px;
+  }
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer > button {
+    flex: 0 1 44px;
+    min-width: 38px;
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  html.jellyflix:not(.layout-tv) .amb-mylist-page .itemsViewSettingsContainer > .amb-mylist-head {
+    flex: none;
+  }
 }
 /* My List page: the "Recently added" ribbon collided with the episode count. */
 html.jellyflix .amb-mylist-page .nf-ribbon {

@@ -324,8 +324,8 @@ VT_README_DEMO=1 bash tests/visual/setup.sh \
 # from tests/visual, same JF_URL as the tests
 cd tests/visual
 npm run readme -- --out=/tmp/readme-shots   # writes PNG + WebP there
-# the repository tracks only the ten .webp files in assets/screens
-cp /tmp/readme-shots/{home,preview,top10,details,mylist,library,login,player,phone,settings}.webp \
+# the repository tracks only the .webp files in assets/screens
+cp /tmp/readme-shots/*.webp \
   ../../assets/screens/
 # (plain `npm run readme` writes PNG + WebP into assets/screens; delete the
 #  intermediate .png files before committing so only .webp stays tracked.)
