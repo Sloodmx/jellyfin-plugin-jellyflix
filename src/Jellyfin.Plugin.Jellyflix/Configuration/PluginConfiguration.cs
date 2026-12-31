@@ -269,7 +269,7 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool HideAvatarChange { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether tv.css shows title art on Home and the details
+    /// Gets or sets a value indicating whether tv.css shows title art on the details
     /// pages. Only sent to addresses a user has signed in from during the last 30 days.
     /// </summary>
     public bool TvArt { get; set; } = true;

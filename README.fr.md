@@ -42,7 +42,7 @@ Nécessite **Jellyfin 12.4 ou plus récent**. Non affilié à Netflix, Inc., à 
 
 ## Nouveautés de la 1.5
 
-- **TV Samsung :** tous les écrans sont redessinés, avec une image de fond sur l'accueil et les pages de titres. Les utilisateurs n'ont rien à régler sur leur TV.
+- **TV Samsung :** tous les écrans sont redessinés, avec une image de fond sur les pages de titres. Les utilisateurs n'ont rien à régler sur leur TV.
 - **Continuer à regarder** affiche aussi l'épisode suivant de chaque série commencée.
 - **Flèche Retour :** ramène à la page précédente, là où vous l'aviez laissée.
 - **Lecteur :** l'heure de fin est à côté du volume, et il n'y a plus qu'un seul écran de pause quand Jellyfin Enhanced est installé.
@@ -150,7 +150,7 @@ L'application Samsung Tizen embarque sa propre copie du client web ; le script d
 
 N'utilisez cette importation que pour les applications TV qui **ne peuvent pas charger le client web depuis votre serveur** et ne reçoivent donc pas le script injecté. La feuille de style est limitée à la mise en page TV : les navigateurs ne sont pas affectés. Elle restyle les couleurs, polices, cartes, pages de détails et le lecteur ; les parties construites par le script (bandeau, rangées streaming, Top 10, aperçu au survol) nécessitent le script. Elle fonctionne aussi quand **Activer l'habillage** est décoché.
 
-Les images de fond de l'accueil et des pages de détails s'affichent d'elles-mêmes, sans rien régler sur la TV, dès qu'un utilisateur s'est connecté depuis la même adresse IP au cours des 30 derniers jours. Après la toute première connexion, ou si l'adresse IP change, fermez puis rouvrez l'application. Un titre ajouté pendant que l'application est ouverte reçoit son image au prochain lancement. Derrière un reverse proxy, réglez d'abord les **proxys connus** de Jellyfin : sinon tous les visiteurs semblent avoir la même adresse et recevraient les images. **Title art in TV apps**, dans l'onglet TV, les désactive (voir [Confidentialité](#confidentialité)).
+Les images de fond des pages de détails s'affichent d'elles-mêmes, sans rien régler sur la TV, dès qu'un utilisateur s'est connecté depuis la même adresse IP au cours des 30 derniers jours. Après la toute première connexion, ou si l'adresse IP change, fermez puis rouvrez l'application. Un titre ajouté pendant que l'application est ouverte reçoit son image au prochain lancement. Derrière un reverse proxy, réglez d'abord les **proxys connus** de Jellyfin : sinon tous les visiteurs semblent avoir la même adresse et recevraient les images. **Title art in TV apps**, dans l'onglet TV, les désactive (voir [Confidentialité](#confidentialité)).
 
 Pour mettre votre propre logo en haut à gauche de la TV, remplissez **TV logo URL** dans le même onglet. Les autres réglages TV s'y trouvent aussi, avec la ligne d'importation prête à copier.
 
@@ -208,7 +208,7 @@ Tableau de bord > Plugins > Jellyflix. La page est découpée en onglets (Marque
 | **TV** | | |
 | URL du logo TV (`TvLogoUrl`) | vide | Image optionnelle (https://... ou /chemin) affichée en haut à gauche sur les TV, carrée ou large. Vide = logo de la marque, ou celui de Jellyfin s'il n'y en a pas. |
 | Affiche de la série pour les nouveaux épisodes (`TvSeriesPosters`) | activé | Dans les rangées d'ajouts récents, un nouvel épisode seul montre l'affiche de sa série au lieu de sa propre image. |
-| Images de fond des applications TV (`TvArt`) | activé | Pour les TV qui utilisent la ligne d'importation `tv.css` : image de fond sur l'accueil et les pages de détails. Envoyées seulement aux adresses IP depuis lesquelles un utilisateur s'est connecté - voir [Confidentialité](#confidentialité). |
+| Images de fond des applications TV (`TvArt`) | activé | Pour les TV qui utilisent la ligne d'importation `tv.css` : image de fond sur les pages de détails. Envoyées seulement aux adresses IP depuis lesquelles un utilisateur s'est connecté - voir [Confidentialité](#confidentialité). |
 | **Avancé** | | |
 | Activer l'habillage | activé | Désactivez pour retrouver le client web d'origine sans désinstaller. |
 | Recherche dans l'en-tête | activé | Icône de recherche dans la barre du haut ouvrant un champ de recherche. |

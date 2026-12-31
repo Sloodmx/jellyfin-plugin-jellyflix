@@ -23,7 +23,6 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 internal static class TvArtService
 {
     private const int MaxTitles = 5000;
-    private const int HomeTitles = 20;
     private const int MaxCacheEntries = 50;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(1);
     private static readonly ConcurrentDictionary<string, CacheEntry> Cache = new();
@@ -49,7 +48,7 @@ internal static class TvArtService
             Cache[key] = entry;
         }
 
-        return Build(entry.Titles, Random.Shared.Next());
+        return Build(entry.Titles);
     }
 
     /// <summary>
@@ -57,9 +56,8 @@ internal static class TvArtService
     /// they also work behind a base path.
     /// </summary>
     /// <param name="titles">Titles, latest first.</param>
-    /// <param name="seed">Picks the Home picture.</param>
     /// <returns>The CSS.</returns>
-    internal static string Build(IReadOnlyList<Title> titles, int seed)
+    internal static string Build(IReadOnlyList<Title> titles)
     {
         if (titles.Count == 0)
         {
@@ -67,14 +65,6 @@ internal static class TvArtService
         }
 
         var css = new StringBuilder(titles.Count * 160);
-        var home = titles.Where(t => t.OnHome).Take(HomeTitles).ToArray();
-        if (home.Length > 0)
-        {
-            css.Append("html.layout-tv:not(.jellyflix){--amb-home-on:\"\";--amb-home-top:10vw;--amb-home-pad:7vw;--amb-home-art:");
-            AppendUrl(css, home[(seed & int.MaxValue) % home.Length].Id);
-            css.Append("}\n");
-        }
-
         foreach (var title in titles)
         {
             var id = title.Id.ToString("N", CultureInfo.InvariantCulture);
@@ -129,8 +119,7 @@ internal static class TvArtService
             {
                 if (titles.Count < MaxTitles && seen.Add(item.Id))
                 {
-                    var kind = item.GetBaseItemKind();
-                    titles.Add(new Title(item.Id, kind == BaseItemKind.Series, kind != BaseItemKind.BoxSet));
+                    titles.Add(new Title(item.Id, item.GetBaseItemKind() == BaseItemKind.Series));
                 }
             }
         }
@@ -143,8 +132,7 @@ internal static class TvArtService
     /// </summary>
     /// <param name="Id">Item id.</param>
     /// <param name="IsSeries">Whether seasons and episodes use it too.</param>
-    /// <param name="OnHome">Whether Home may show it.</param>
-    internal sealed record Title(Guid Id, bool IsSeries, bool OnHome);
+    internal sealed record Title(Guid Id, bool IsSeries);
 
     private sealed record CacheEntry(List<Title> Titles, DateTime ExpiresUtc);
 }
