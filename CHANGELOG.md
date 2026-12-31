@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.5.0.3] - 2026-12-31
 
 ### Changed
 - Samsung TVs: Home has a plain background, with the libraries and rows at the top. Title art stays on the movie and series pages.
