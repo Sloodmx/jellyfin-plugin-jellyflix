@@ -2,6 +2,22 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.5.0.2] - 2026-12-31
+
+### Added
+- Settings: a TV tab with everything about TVs, including the import line for the Samsung app with a copy button.
+- TVs: a logo of your own at the top left, square or wide (`TvLogoUrl`). Empty, TVs use the brand logo, or Jellyfin's when there is none.
+- Samsung and LG apps: in the recently added rows, a lone new episode shows the poster of its series instead of a crop of its own picture. Can be turned off in the TV tab.
+
+### Changed
+- Seerr cards of a title without any description show the poster and the request button instead of "No information available".
+
+### Fixed
+- Samsung apps built with Jellyfin's 10.11 client: cast, similar titles and the other rows of the details pages started in the middle of the screen. Colours and labels that stayed stock on that client now match.
+- Samsung: title art was missing when the TV reaches the server by its local address and `tv.css` by the public one.
+- Older Samsung TVs: spacing and positions that their browser did not understand.
+- Seerr cards: titles described only in English still had no description when Seerr itself is set to another language. With a TMDb API key, Jellyflix now looks it up in the user's language, then English, then the original language.
+
 ## [1.5.0.1] - 2026-12-31
 
 ### Changed
