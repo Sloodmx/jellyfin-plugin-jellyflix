@@ -127,7 +127,7 @@ updates `manifest.json` on the `manifest` branch.
   breaking a page when Jellyfin changes. Remove listeners and timers when nodes
   go away.
 - Keep the server endpoints anonymous only when needed (`Config`, `tv.css`,
-  `BrandLogo`, `LoginBackdrops`); anything user-specific must require
+  `BrandLogo`, `TvLogo`, `LoginBackdrops`); anything user-specific must require
   authentication and scope data to the current user.
 
 ### Tests and visual baselines

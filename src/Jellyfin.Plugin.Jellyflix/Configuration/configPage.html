@@ -13,6 +13,7 @@
             #JellyflixConfigPage .amb-cfg-intro { opacity: .8; max-width: 52em; }
             #JellyflixConfigPage .amb-cfg-tabs { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 3; display: flex; flex-wrap: wrap; gap: .4em; padding: .6em 0; margin: 0 0 1em; background: var(--theme-body-background, #101010); }
             #JellyflixConfigPage .amb-cfg-tab { border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.04); color: inherit; border-radius: 999px; padding: .45em 1.1em; font: inherit; cursor: pointer; }
+            @media (max-width: 500px) { #JellyflixConfigPage .amb-cfg-tab { padding: .45em .75em; } }
             #JellyflixConfigPage .amb-cfg-tab:hover { background: rgba(255,255,255,.1); }
             #JellyflixConfigPage .amb-cfg-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
             #JellyflixConfigPage .amb-cfg-tab.is-active { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
@@ -49,6 +50,9 @@
             #JellyflixConfigPage .amb-cfg-update legend { font-weight: 600; padding: 0 .4em; }
             #JellyflixConfigPage .amb-cfg-update-actions { display: flex; flex-wrap: wrap; gap: .6em; margin: .8em 0 .2em; }
             #JellyflixConfigPage .amb-cfg-update-status { min-height: 1.2em; margin: .4em 0; }
+            #JellyflixConfigPage .amb-cfg-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin: .8em 0 0; }
+            #JellyflixConfigPage .amb-cfg-copy input { flex: 1 1 16em; width: auto; min-width: 0; box-sizing: border-box; }
+            #JellyflixConfigPage .amb-cfg-copy button { margin: 0; }
             #JellyflixConfigPage .amb-wg-page { margin: 0 0 1em; padding: .8em 1em 1em; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; background: rgba(255,255,255,.05); }
             #JellyflixConfigPage .amb-wg-head { display: flex; align-items: center; gap: .4em; margin: 0 0 .6em; }
             #JellyflixConfigPage .amb-wg-head label { display: flex; align-items: center; gap: .6em; flex: 1; font-weight: 600; cursor: pointer; }
@@ -70,7 +74,7 @@
                 <form id="JellyflixConfigForm" novalidate>
                     <div class="verticalSection">
                         <h2 class="sectionTitle">Jellyflix</h2>
-                        <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung Tizen and TV apps that cannot inject the script: add <code>@import url("https://your-server/Jellyflix/tv.css");</code> to Dashboard &gt; General &gt; Custom CSS. LG webOS loads the script through Jellyfin web injection and needs nothing extra.</p>
+                        <p class="amb-cfg-intro">A Netflix-style skin for the Jellyfin web client. Changes apply on the next page load (F5). Fully native apps (Android TV, Google TV, Swiftfin, Roku) draw their own interface. Samsung TVs need one more step: see the TV tab.</p>
                     </div>
 
                     <div id="JellyflixLoadError" class="amb-cfg-error amb-cfg-load-error" role="alert" hidden>
@@ -86,6 +90,7 @@
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-player" aria-controls="amb-cfg-panel-player" aria-selected="false" tabindex="-1" data-tab="player">Player</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-signin" aria-controls="amb-cfg-panel-signin" aria-selected="false" tabindex="-1" data-tab="signin">Sign-in</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-guide" aria-controls="amb-cfg-panel-guide" aria-selected="false" tabindex="-1" data-tab="guide">Guide</button>
+                        <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-tv" aria-controls="amb-cfg-panel-tv" aria-selected="false" tabindex="-1" data-tab="tv">TV</button>
                         <button type="button" role="tab" class="amb-cfg-tab" id="amb-cfg-tab-advanced" aria-controls="amb-cfg-panel-advanced" aria-selected="false" tabindex="-1" data-tab="advanced">Advanced</button>
                     </div>
 
@@ -468,6 +473,39 @@
                         </div>
                     </div>
 
+                    <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-tv" role="tabpanel" aria-labelledby="amb-cfg-tab-tv" tabindex="0" data-tab="tv">
+                        <h3 class="sectionTitle">TV</h3>
+                        <div class="inputContainer">
+                            <input id="TvLogoUrl" name="TvLogoUrl" type="text" is="emby-input" maxlength="300" label="TV logo URL" />
+                            <div class="fieldDescription">Optional image (https://... or /path) shown top left on TVs, square or wide. PNG, JPEG, GIF, WebP or AVIF, best without empty margins. Empty uses the brand logo, or Jellyfin's own when there is none. Restart the app on the TV to see a change.</div>
+                            <div class="fieldDescription amb-cfg-field-error" id="TvLogoUrlError" role="alert" hidden></div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="TvSeriesPosters" name="TvSeriesPosters" type="checkbox" is="emby-checkbox" />
+                                <span>Series poster for new episodes</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">In the recently added rows, a single new episode shows the poster of its series instead of its own picture.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="TvArt" name="TvArt" type="checkbox" is="emby-checkbox" />
+                                <span>Title art in TV apps</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">For TVs using the import line below: art on Home and the details pages, with nothing to set on the TV. Only sent to IP addresses a user has signed in from in the last 30 days; the plugin keeps that list on the server. Turning this off deletes it.</div>
+                        </div>
+                        <fieldset class="amb-cfg-update">
+                            <legend>Samsung TV app</legend>
+                            <div class="fieldDescription">Paste this line in Dashboard &gt; Branding (General on older versions) &gt; Custom CSS, save, then restart the app on the TV. If the TV connects to another address than this browser, put that address in the line.</div>
+                            <div class="amb-cfg-copy">
+                                <input id="TvImportLine" type="text" class="emby-input" readonly aria-label="Import line for the Samsung TV app" />
+                                <button type="button" id="TvImportCopy" is="emby-button" class="raised emby-button"><span>Copy</span></button>
+                            </div>
+                            <p id="TvImportStatus" class="fieldDescription amb-cfg-update-status" role="status"></p>
+                            <div class="fieldDescription">Only the Samsung Tizen app needs it. LG TVs and TV browsers get the skin by themselves; Android TV, Fire TV, Apple TV and Roku apps draw their own interface and are not affected.</div>
+                        </fieldset>
+                    </div>
+
                     <div class="verticalSection amb-cfg-section" id="amb-cfg-panel-advanced" role="tabpanel" aria-labelledby="amb-cfg-tab-advanced" tabindex="0" data-tab="advanced">
                         <h3 class="sectionTitle">Advanced</h3>
                         <div class="checkboxContainer checkboxContainer-withDescription">
@@ -483,13 +521,6 @@
                                 <span>Search in the header</span>
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Search icon in the top bar that opens a search field.</div>
-                        </div>
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="TvArt" name="TvArt" type="checkbox" is="emby-checkbox" />
-                                <span>Title art in TV apps (tv.css)</span>
-                            </label>
-                            <div class="fieldDescription checkboxFieldDescription">For TVs using the tv.css import line: art on Home and the details pages, with nothing to set on the TV. Only sent to IP addresses a user has signed in from in the last 30 days; the plugin keeps that list on the server. Turning this off deletes it.</div>
                         </div>
                         <fieldset class="amb-cfg-update">
                             <legend>Plugin updates</legend>
@@ -520,9 +551,9 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["TvArt", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["TvArt", "TvSeriesPosters", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
-                texts: ["BrandName", "BrandLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
+                texts: ["BrandName", "BrandLogoUrl", "TvLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio", "UpdateChannel"]
             };
 
@@ -586,7 +617,7 @@
                     formError.hidden = true;
                 }
 
-                var VALIDATED = ['BrandLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].concat(JellyflixConfig.ints);
+                var VALIDATED = ['BrandLogoUrl', 'TvLogoUrl', 'ForgotPasswordUrl', 'TmdbApiKey'].concat(JellyflixConfig.ints);
 
                 function setFieldError(key, message) {
                     var el = page.querySelector('#' + key + 'Error');
@@ -633,7 +664,7 @@
                     }
                 }
 
-                function isBrandLogoUrl(value) {
+                function isLogoUrl(value) {
                     if (value === '') {
                         return true;
                     }
@@ -846,7 +877,7 @@
                         var value = input.value.trim();
                         var label = key === 'ImageUrl' ? null : input.closest('.amb-wg-page').querySelector('[data-wg="' + key.replace('Url', 'Label') + '"]');
                         var message = '';
-                        if (!isBrandLogoUrl(value)) {
+                        if (!isLogoUrl(value)) {
                             message = 'Enter an http(s):// address or a server-relative /path, or leave empty.';
                         } else if (!value && label && label.value.trim()) {
                             message = 'Enter the address this button opens, or clear its label.';
@@ -1254,6 +1285,24 @@
                 page.addEventListener('pagehide', unbindLeave);
                 page.addEventListener('viewdestroy', unbindLeave);
 
+                var importLine = byId(form, 'TvImportLine');
+                if (window.ApiClient && typeof window.ApiClient.getUrl === 'function') {
+                    importLine.value = '@import url("' + ApiClient.getUrl('Jellyflix/tv.css') + '");';
+                }
+                byId(form, 'TvImportCopy').addEventListener('click', function () {
+                    var status = byId(form, 'TvImportStatus');
+                    // navigator.clipboard is missing over plain http: copy the selected field.
+                    importLine.focus();
+                    importLine.select();
+                    var copied = false;
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (e) {
+                        /* the line stays selected */
+                    }
+                    status.textContent = copied ? 'Copied.' : 'The line is selected: press Ctrl+C to copy it.';
+                });
+
                 var channelSelect = byId(form, 'UpdateChannel');
                 var checkUpdateBtn = byId(form, 'CheckUpdateBtn');
                 var installUpdateBtn = byId(form, 'InstallUpdateBtn');
@@ -1463,14 +1512,15 @@
                     clearFormError();
                     clearFieldErrors();
 
-                    var brandLogo = byId(form, 'BrandLogoUrl').value.trim();
                     var forgotPassword = byId(form, 'ForgotPasswordUrl').value.trim();
                     var tmdbKey = byId(form, 'TmdbApiKey').value.trim();
                     var invalid = false;
-                    if (!isBrandLogoUrl(brandLogo)) {
-                        setFieldError('BrandLogoUrl', 'Enter an http(s):// URL or a server-relative /path, or leave empty.');
-                        invalid = true;
-                    }
+                    ['BrandLogoUrl', 'TvLogoUrl'].forEach(function (k) {
+                        if (!isLogoUrl(byId(form, k).value.trim())) {
+                            setFieldError(k, 'Enter an http(s):// URL or a server-relative /path, or leave empty.');
+                            invalid = true;
+                        }
+                    });
                     if (!isForgotPasswordUrl(forgotPassword)) {
                         setFieldError('ForgotPasswordUrl', 'Enter an http(s):// URL, or leave empty.');
                         invalid = true;

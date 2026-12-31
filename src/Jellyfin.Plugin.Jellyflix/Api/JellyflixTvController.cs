@@ -60,7 +60,7 @@ public class JellyflixTvController : ControllerBase
 
         // Depends on who asks: no proxy or CDN may keep a copy.
         Response.Headers.CacheControl = "private, no-store";
-        return Content(ReadTvCss() + ReadArt(), "text/css; charset=utf-8");
+        return Content(ReadTvCss() + TvLogoCss.Build(Plugin.Instance?.Configuration) + ReadArt(), "text/css; charset=utf-8");
     }
 
     private string ReadArt()

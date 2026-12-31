@@ -1,8 +1,6 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.Jellyflix.Configuration;
@@ -24,17 +22,8 @@ namespace Jellyfin.Plugin.Jellyflix.Api;
 [AllowAnonymous]
 public class JellyflixController : ControllerBase
 {
-    private const int MaxLogoBytes = 5 * 1024 * 1024;
     private const string LogoCacheControl = "no-cache";
     private const string AssetImmutableCacheControl = "public, max-age=31536000, immutable";
-    private static readonly TimeSpan LogoFreshFor = TimeSpan.FromHours(6);
-    private static readonly TimeSpan LogoFailureBackoff = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan LogoFetchTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan LogoConnectTimeout = TimeSpan.FromSeconds(5);
-    private static readonly SemaphoreSlim LogoRefreshLock = new(1, 1);
-    private static readonly object BackgroundGate = new();
-    private static volatile LogoSnapshot? _logo;
-    private static Task? _backgroundRefresh;
 
     private readonly ILibraryManager _libraryManager;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -71,47 +60,32 @@ public class JellyflixController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> GetBrandLogo(CancellationToken cancellationToken)
+    public Task<ActionResult> GetBrandLogo(CancellationToken cancellationToken)
+        => GetLogoAsync(LogoProxy.Brand, cancellationToken);
+
+    /// <summary>
+    /// Gets the logo of the TV layout: the TV logo, or the brand logo when no
+    /// TV logo is set. Same rules as <see cref="GetBrandLogo"/>.
+    /// </summary>
+    /// <param name="fallback">Whether to answer with Jellyfin's logo when the image
+    /// is unavailable. A stylesheet cannot tell, and would leave an empty space.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The image.</returns>
+    [HttpGet("TvLogo")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status304NotModified)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetTvLogo([FromQuery] bool fallback, CancellationToken cancellationToken)
     {
-        Response.Headers.CacheControl = "no-store";
-        var url = (Plugin.Instance?.Configuration.BrandLogoUrl ?? string.Empty).Trim();
-        if (!ConfigValidation.IsAbsoluteHttpUrl(url))
+        var proxy = string.IsNullOrWhiteSpace(Plugin.Instance?.Configuration.TvLogoUrl) ? LogoProxy.Brand : LogoProxy.Tv;
+        var result = await GetLogoAsync(proxy, cancellationToken).ConfigureAwait(false);
+        if (fallback && result is NotFoundResult)
         {
-            return NotFound();
+            result = GetJellyfinLogo();
+            Response.Headers.CacheControl = "no-store";
         }
 
-        var now = DateTime.UtcNow;
-        var snapshot = _logo;
-        if (snapshot is not null && snapshot.Url == url)
-        {
-            if (snapshot.Bytes.Length > 0 && now - snapshot.FetchedUtc < LogoFreshFor)
-            {
-                return ServeLogo(snapshot);
-            }
-
-            if (snapshot.Bytes.Length > 0)
-            {
-                if (now >= snapshot.FailureUntilUtc)
-                {
-                    TriggerBackgroundRefresh(url);
-                }
-
-                return ServeLogo(snapshot);
-            }
-
-            if (now < snapshot.FailureUntilUtc)
-            {
-                return NotFound();
-            }
-        }
-
-        var refreshed = await RefreshAsync(url, cancellationToken).ConfigureAwait(false);
-        if (refreshed is null || refreshed.Url != url || refreshed.Bytes.Length == 0)
-        {
-            return NotFound();
-        }
-
-        return ServeLogo(refreshed);
+        return result;
     }
 
     /// <summary>
@@ -250,7 +224,14 @@ public class JellyflixController : ControllerBase
         return File(stream, contentType + "; charset=utf-8");
     }
 
-    private ActionResult ServeLogo(LogoSnapshot snapshot)
+    private async Task<ActionResult> GetLogoAsync(LogoProxy proxy, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        var snapshot = await proxy.GetAsync(_logger, cancellationToken).ConfigureAwait(false);
+        return snapshot is null ? NotFound() : ServeLogo(snapshot);
+    }
+
+    private ActionResult ServeLogo(LogoProxy.Snapshot snapshot)
     {
         var etag = snapshot.ETag;
         Response.Headers.ETag = etag;
@@ -264,195 +245,6 @@ public class JellyflixController : ControllerBase
         }
 
         return File(snapshot.Bytes, snapshot.ContentType);
-    }
-
-    private async Task<LogoSnapshot?> RefreshAsync(string url, CancellationToken callerToken)
-    {
-        await LogoRefreshLock.WaitAsync(callerToken).ConfigureAwait(false);
-        try
-        {
-            var config = Plugin.Instance?.Configuration;
-            if (config is not null && !string.Equals((config.BrandLogoUrl ?? string.Empty).Trim(), url, StringComparison.Ordinal))
-            {
-                // The configured URL changed while this refresh was queued: never
-                // store or serve bytes for the old URL.
-                return _logo;
-            }
-
-            var now = DateTime.UtcNow;
-            var current = _logo;
-            if (current is not null && current.Url == url)
-            {
-                if (current.Bytes.Length > 0 && now - current.FetchedUtc < LogoFreshFor)
-                {
-                    return current;
-                }
-
-                if (now < current.FailureUntilUtc)
-                {
-                    return current;
-                }
-            }
-
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
-            timeoutCts.CancelAfter(LogoFetchTimeout);
-            try
-            {
-                var fetched = await FetchLogoAsync(url, timeoutCts.Token).ConfigureAwait(false);
-                if (fetched is not null)
-                {
-                    now = DateTime.UtcNow;
-                    var success = new LogoSnapshot(
-                        url,
-                        fetched.Bytes,
-                        fetched.ContentType,
-                        BuildETag(fetched.Bytes),
-                        now,
-                        DateTime.MinValue);
-                    _logo = success;
-                    return success;
-                }
-
-                _logger.LogWarning("Jellyflix: brand logo response rejected or unavailable");
-            }
-            catch (OperationCanceledException) when (callerToken.IsCancellationRequested)
-            {
-                // The visitor disconnected: do not poison the cache or backoff.
-                throw;
-            }
-            catch (Exception ex) when (ex is HttpRequestException
-                or IOException
-                or TimeoutException
-                or OperationCanceledException
-                or InvalidOperationException
-                or UriFormatException)
-            {
-                _logger.LogWarning(ex, "Jellyflix: brand logo fetch failed");
-            }
-
-            now = DateTime.UtcNow;
-            current = _logo;
-            LogoSnapshot failed;
-            if (current is not null && current.Url == url)
-            {
-                failed = current with { FailureUntilUtc = now + LogoFailureBackoff };
-            }
-            else
-            {
-                failed = new LogoSnapshot(url, Array.Empty<byte>(), string.Empty, string.Empty, DateTime.MinValue, now + LogoFailureBackoff);
-            }
-
-            _logo = failed;
-            return failed;
-        }
-        finally
-        {
-            LogoRefreshLock.Release();
-        }
-    }
-
-    private async Task<FetchedLogo?> FetchLogoAsync(string url, CancellationToken token)
-    {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
-            || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return null;
-        }
-
-        using var handler = new SocketsHttpHandler
-        {
-            AllowAutoRedirect = false,
-            UseCookies = false,
-            ConnectTimeout = LogoConnectTimeout
-        };
-        using var client = new HttpClient(handler, disposeHandler: true)
-        {
-            Timeout = Timeout.InfiniteTimeSpan
-        };
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-        var version = typeof(JellyflixController).Assembly.GetName().Version?.ToString() ?? "1.0";
-        request.Headers.TryAddWithoutValidation("User-Agent", "Jellyflix/" + version);
-        request.Headers.TryAddWithoutValidation("Accept", "image/png,image/jpeg,image/gif,image/webp,image/avif");
-        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
-        if (!response.IsSuccessStatusCode)
-        {
-            _logger.LogWarning("Jellyflix: brand logo host answered {Status}", (int)response.StatusCode);
-            return null;
-        }
-
-        if (response.Content.Headers.ContentLength is > MaxLogoBytes)
-        {
-            _logger.LogWarning("Jellyflix: brand logo is larger than {Max} bytes", MaxLogoBytes);
-            return null;
-        }
-
-        using var stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[16 * 1024];
-        while (true)
-        {
-            var read = await stream.ReadAsync(chunk, token).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (buffer.Length + read > MaxLogoBytes)
-            {
-                _logger.LogWarning("Jellyflix: brand logo exceeded {Max} bytes while downloading", MaxLogoBytes);
-                return null;
-            }
-
-            buffer.Write(chunk, 0, read);
-        }
-
-        var bytes = buffer.ToArray();
-        if (bytes.Length == 0)
-        {
-            return null;
-        }
-
-        var type = ImageMagic.Detect(bytes);
-        if (type is null)
-        {
-            _logger.LogWarning("Jellyflix: brand logo is not a supported raster image");
-            return null;
-        }
-
-        return new FetchedLogo(bytes, type);
-    }
-
-    private void TriggerBackgroundRefresh(string url)
-    {
-        lock (BackgroundGate)
-        {
-            if (_backgroundRefresh is { IsCompleted: false })
-            {
-                return;
-            }
-
-            _backgroundRefresh = Task.Run(async () =>
-            {
-                try
-                {
-                    await RefreshAsync(url, CancellationToken.None).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Timeout or shutdown; the failure backoff was already recorded.
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Jellyflix: brand logo background refresh failed");
-                }
-            });
-        }
-    }
-
-    private static string BuildETag(byte[] bytes)
-    {
-        var hash = SHA256.HashData(bytes);
-        return "\"" + Convert.ToHexString(hash.AsSpan(0, 8)).ToLowerInvariant() + "\"";
     }
 
     private static bool IsNotModified(StringValues ifNoneMatch, string etag)
@@ -488,14 +280,4 @@ public class JellyflixController : ControllerBase
         var trimmed = value.Trim();
         return trimmed.StartsWith("W/", StringComparison.OrdinalIgnoreCase) ? trimmed[2..].Trim() : trimmed;
     }
-
-    private sealed record LogoSnapshot(
-        string Url,
-        byte[] Bytes,
-        string ContentType,
-        string ETag,
-        DateTime FetchedUtc,
-        DateTime FailureUntilUtc);
-
-    private sealed record FetchedLogo(byte[] Bytes, string ContentType);
 }

@@ -86,6 +86,11 @@ html.jellyflix .nf-tv-brand img {
   max-width: 14vw;
   object-fit: contain;
 }
+/* Logo chosen for the TV: same size as in the Samsung app (TvLogoCss.cs). */
+html.jellyflix .nf-tv-brand.is-tv-logo img {
+  height: 4vw;
+  max-width: 12vw;
+}
 html.jellyflix .nf-tv-brand .nf-brand-default {
   display: block;
   flex: none;

@@ -22,6 +22,9 @@ public class PublicJellyflixConfig
     /// <summary>Gets or sets the brand logo height in pixels.</summary>
     public int BrandLogoSize { get; set; } = 44;
 
+    /// <summary>Gets or sets the TV logo URL (public, proxied for remote images).</summary>
+    public string TvLogoUrl { get; set; } = string.Empty;
+
     /// <summary>Gets or sets a value indicating whether the home page uses streaming-style rows.</summary>
     public bool StreamingHome { get; set; } = true;
 
@@ -176,8 +179,9 @@ public class PublicJellyflixConfig
         {
             AccentColor = c.AccentColor,
             BrandName = c.BrandName,
-            BrandLogoUrl = Configuration.ConfigValidation.PublicBrandLogoUrl(c.BrandLogoUrl),
+            BrandLogoUrl = Configuration.ConfigValidation.PublicLogoUrl(c.BrandLogoUrl, "Jellyflix/BrandLogo"),
             BrandLogoSize = c.BrandLogoSize,
+            TvLogoUrl = Configuration.ConfigValidation.PublicLogoUrl(c.TvLogoUrl, "Jellyflix/TvLogo"),
             StreamingHome = c.StreamingHome,
             ShowSearchBox = c.ShowSearchBox,
             ShowHero = c.ShowHero,
