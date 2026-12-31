@@ -81,6 +81,21 @@ public class SeerrClient
     }
 
     /// <summary>
+    /// Searches titles. Requested ones are kept, so that users see that they are.
+    /// </summary>
+    /// <param name="term">What to look for.</param>
+    /// <param name="language">Language of the texts.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The titles that are not in the library.</returns>
+    public async Task<IReadOnlyList<SeerrTitle>> SearchAsync(string term, string language, CancellationToken cancellationToken)
+    {
+        using var answer = await SendAsync(HttpMethod.Get, "search?query=" + Uri.EscapeDataString(term) + "&page=1&language=" + Uri.EscapeDataString(language), null, null, cancellationToken).ConfigureAwait(false);
+        answer.EnsureSuccessStatusCode();
+        using var json = await ReadAsync(answer, cancellationToken).ConfigureAwait(false);
+        return Parse(json.RootElement, true).DistinctBy(t => (t.IsSeries, t.TmdbId)).ToList();
+    }
+
+    /// <summary>
     /// Requests a title as a user. Every season of a series is requested.
     /// </summary>
     /// <param name="userId">Jellyfin user.</param>
@@ -119,8 +134,9 @@ public class SeerrClient
     /// Reads a Seerr list. Titles in the library, requested, or without a poster are left out.
     /// </summary>
     /// <param name="root">The answer.</param>
+    /// <param name="keepRequested">Whether requested titles that are not in the library yet are kept.</param>
     /// <returns>The titles.</returns>
-    internal static IEnumerable<SeerrTitle> Parse(JsonElement root)
+    internal static IEnumerable<SeerrTitle> Parse(JsonElement root, bool keepRequested = false)
     {
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
         {
@@ -134,7 +150,7 @@ public class SeerrClient
             var name = type == "tv" ? Text(item, "name") : Text(item, "title");
             if (type is not ("movie" or "tv") || name.Length == 0 || !poster.StartsWith('/')
                 || !item.TryGetProperty("id", out var id) || !id.TryGetInt32(out var tmdbId)
-                || IsKnown(item))
+                || (GetStatus(item) is > 1 and < 7 and var status && !(keepRequested && (status is 2 or 3))))
             {
                 continue;
             }
@@ -147,14 +163,15 @@ public class SeerrClient
                 Text(item, "overview"),
                 poster,
                 DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var day) ? day : null,
-                item.TryGetProperty("voteAverage", out var vote) && vote.TryGetSingle(out var rating) && rating > 0 ? MathF.Round(rating, 1) : null);
+                item.TryGetProperty("voteAverage", out var vote) && vote.TryGetSingle(out var rating) && rating > 0 ? MathF.Round(rating, 1) : null,
+                GetStatus(item) is 2 or 3);
         }
     }
 
-    // 1 is unknown and 7 deleted; anything between is requested or in the library, 6 is blocked.
-    private static bool IsKnown(JsonElement item)
+    // 1 is unknown and 7 deleted. 2 and 3 are requested, 4 and 5 in the library, 6 is blocked.
+    private static int GetStatus(JsonElement item)
         => item.TryGetProperty("mediaInfo", out var info) && info.ValueKind == JsonValueKind.Object
-            && info.TryGetProperty("status", out var status) && status.TryGetInt32(out var value) && value is > 1 and < 7;
+            && info.TryGetProperty("status", out var status) && status.TryGetInt32(out var value) ? value : 0;
 
     private static string Text(JsonElement item, string name)
         => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
@@ -230,5 +247,6 @@ public class SeerrClient
     /// <param name="Poster">TMDb poster path.</param>
     /// <param name="Date">First release.</param>
     /// <param name="Rating">Rating out of ten.</param>
-    public sealed record SeerrTitle(bool IsSeries, int TmdbId, string Name, string Overview, string Poster, DateTime? Date, float? Rating);
+    /// <param name="IsRequested">Whether somebody requested it.</param>
+    public sealed record SeerrTitle(bool IsSeries, int TmdbId, string Name, string Overview, string Poster, DateTime? Date, float? Rating, bool IsRequested);
 }

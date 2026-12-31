@@ -22,6 +22,9 @@ namespace Jellyfin.Plugin.Jellyflix.Requests;
 /// </summary>
 public class RequestsChannel : IChannel
 {
+    /// <summary>Where the posters are.</summary>
+    internal const string PosterBase = "https://image.tmdb.org/t/p/w500";
+
     private const int Pages = 3;
 
     // Folder id, Seerr list, English and French names.
@@ -37,6 +40,8 @@ public class RequestsChannel : IChannel
     private readonly ConcurrentDictionary<string, int> _ranks = new(StringComparer.Ordinal);
     // Last answers of Seerr, for the page of the title.
     private readonly ConcurrentDictionary<(Guid User, string Title), SeerrClient.Outcome> _outcomes = new();
+    // Titles that somebody requested, as of the last search.
+    private readonly ConcurrentDictionary<string, bool> _requested = new(StringComparer.Ordinal);
     private readonly SeerrClient _seerr;
     private readonly IServerConfigurationManager _config;
     private readonly IUserManager _users;
@@ -58,7 +63,7 @@ public class RequestsChannel : IChannel
     public string Name => IsFrench ? "Demandes" : "Requests";
 
     /// <inheritdoc />
-    public string Description => IsFrench ? "Demandez un film ou une série avec le cœur." : "Request a movie or a series with the heart.";
+    public string Description => IsFrench ? "Demandez un film ou une série." : "Request a movie or a series.";
 
     /// <inheritdoc />
     public string DataVersion => "1";
@@ -68,6 +73,8 @@ public class RequestsChannel : IChannel
 
     /// <inheritdoc />
     public ChannelParentalRating ParentalRating => ChannelParentalRating.GeneralAudience;
+
+    internal string Language => IsFrench ? "fr" : "en";
 
     internal bool IsFrench => (_config.Configuration.UICulture ?? string.Empty).StartsWith("fr", StringComparison.OrdinalIgnoreCase);
 
@@ -107,35 +114,31 @@ public class RequestsChannel : IChannel
     public void SetOutcome(Guid userId, string id, SeerrClient.Outcome outcome) => _outcomes[(userId, GetTitleKey(id))] = outcome;
 
     /// <summary>
-    /// Gets the line above the summary: how to request the title, or what became of it.
-    /// Not every app can show a message, so it is the only answer some users see.
+    /// Keeps whether somebody requested a title.
+    /// </summary>
+    /// <param name="id">Id of the title.</param>
+    /// <param name="requested">Whether it is requested.</param>
+    public void SetKnown(string id, bool requested) => _requested[GetTitleKey(id)] = requested;
+
+    /// <summary>
+    /// Whether somebody requested a title.
+    /// </summary>
+    /// <param name="id">Id of the title.</param>
+    /// <returns>True when Seerr said so in the last search.</returns>
+    public bool IsRequested(string? id) => _requested.TryGetValue(GetTitleKey(id ?? string.Empty), out var requested) && requested;
+
+    /// <summary>
+    /// Gets why the last request of a title did not work.
     /// </summary>
     /// <param name="userId">User.</param>
     /// <param name="id">Id of the title.</param>
-    /// <param name="isFavorite">Whether the heart is on.</param>
-    /// <returns>The line.</returns>
-    public string GetHint(Guid userId, string? id, bool isFavorite)
-    {
-        if (isFavorite)
-        {
-            return Describe(SeerrClient.Outcome.Sent);
-        }
+    /// <returns>The reason, or null.</returns>
+    public string? GetProblem(Guid userId, string? id)
+        => _outcomes.TryGetValue((userId, GetTitleKey(id ?? string.Empty)), out var outcome) ? Describe(outcome) : null;
 
-        return _outcomes.TryGetValue((userId, GetTitleKey(id ?? string.Empty)), out var outcome)
-            && outcome is not (SeerrClient.Outcome.Sent or SeerrClient.Outcome.AlreadyRequested)
-            ? Describe(outcome)
-            : IsFrench ? "Appuyez sur le cœur pour demander ce titre." : "Press the heart to request this title.";
-    }
-
-    /// <summary>
-    /// Puts an answer into words.
-    /// </summary>
-    /// <param name="outcome">The answer.</param>
-    /// <returns>The text.</returns>
-    public string Describe(SeerrClient.Outcome outcome) => outcome switch
+    private string? Describe(SeerrClient.Outcome outcome) => outcome switch
     {
-        SeerrClient.Outcome.Sent => IsFrench ? "Demande envoyée." : "Request sent.",
-        SeerrClient.Outcome.AlreadyRequested => IsFrench ? "Ce titre est déjà demandé." : "This title is already requested.",
+        SeerrClient.Outcome.Sent or SeerrClient.Outcome.AlreadyRequested => null,
         SeerrClient.Outcome.Refused => IsFrench ? "Demande refusée : limite atteinte ou droits manquants." : "Request refused: limit reached or missing rights.",
         SeerrClient.Outcome.NoAccount => IsFrench ? "Votre compte n'est pas relié à Seerr." : "Your account is not linked to Seerr.",
         _ => IsFrench ? "Seerr ne répond pas. Réessayez plus tard." : "Seerr does not answer. Try again later."
@@ -188,7 +191,7 @@ public class RequestsChannel : IChannel
             return Result([]);
         }
 
-        var titles = await _seerr.GetTitlesAsync(folder.Path, Pages, IsFrench ? "fr" : "en", cancellationToken).ConfigureAwait(false);
+        var titles = await _seerr.GetTitlesAsync(folder.Path, Pages, Language, cancellationToken).ConfigureAwait(false);
         return Result(titles.Select((title, index) => new ChannelItemInfo
         {
             Id = Rank(folder.Id + (title.IsSeries ? "|tv|" : "|movie|") + title.TmdbId.ToString(CultureInfo.InvariantCulture), index),
@@ -197,7 +200,7 @@ public class RequestsChannel : IChannel
             Type = ChannelItemType.Media,
             MediaType = ChannelMediaType.Video,
             ContentType = ChannelMediaContentType.Clip,
-            ImageUrl = "https://image.tmdb.org/t/p/w500" + title.Poster,
+            ImageUrl = PosterBase + title.Poster,
             ProductionYear = title.Date?.Year,
             PremiereDate = title.Date,
             CommunityRating = title.Rating,

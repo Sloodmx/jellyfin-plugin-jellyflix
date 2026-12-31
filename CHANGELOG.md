@@ -5,7 +5,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Added
-- TV apps, experimental: a Requests section with titles from Seerr (through Jellyfin Enhanced). The heart on a title requests it. Off by default, in the TV tab (`TvRequests`).
+- TV apps, experimental: a Requests section with titles from Seerr (through Jellyfin Enhanced). A Request button on each title, and the search of the Samsung app also finds titles that are not in the library. Off by default, in the TV tab (`TvRequests`).
 
 ## [1.5.0.3] - 2026-12-31
 

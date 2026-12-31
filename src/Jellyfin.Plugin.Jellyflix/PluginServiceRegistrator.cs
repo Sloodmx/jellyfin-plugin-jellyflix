@@ -39,7 +39,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SeerrClient>();
         serviceCollection.AddSingleton<RequestsChannel>();
         serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
-        serviceCollection.AddHostedService<RequestOnFavorite>();
+        serviceCollection.AddSingleton<RequestTitles>();
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

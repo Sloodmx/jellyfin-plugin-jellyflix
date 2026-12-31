@@ -5,12 +5,15 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.Querying;
 using MediaBrowser.Model.Search;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 
@@ -25,6 +28,7 @@ public class RequestsFilter : IAsyncActionFilter
 {
     private readonly RequestsChannel _channel;
     private readonly ILibraryManager _library;
+    private readonly RequestTitles _titles;
     private readonly ILogger<RequestsFilter> _logger;
 
     /// <summary>
@@ -32,11 +36,13 @@ public class RequestsFilter : IAsyncActionFilter
     /// </summary>
     /// <param name="channel">The section.</param>
     /// <param name="library">Library manager.</param>
+    /// <param name="titles">Requests and search.</param>
     /// <param name="logger">Logger.</param>
-    public RequestsFilter(RequestsChannel channel, ILibraryManager library, ILogger<RequestsFilter> logger)
+    public RequestsFilter(RequestsChannel channel, ILibraryManager library, RequestTitles titles, ILogger<RequestsFilter> logger)
     {
         _channel = channel;
         _library = library;
+        _titles = titles;
         _logger = logger;
     }
 
@@ -46,6 +52,18 @@ public class RequestsFilter : IAsyncActionFilter
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
 
+        var user = context.HttpContext.User;
+        _ = Guid.TryParse(user.FindFirst("Jellyfin-UserId")?.Value, out var userId);
+        if (await PressAsync(context, userId).ConfigureAwait(false) is { } pressed)
+        {
+            context.Result = new OkObjectResult(pressed);
+            return;
+        }
+
+        // Asked together with the library, so that the search is not slower.
+        var search = GetSearchTerm(context.HttpContext) is { } term && IsTvApp(user)
+            ? _titles.SearchAsync(userId, term, context.HttpContext.RequestAborted)
+            : null;
         var executed = await next().ConfigureAwait(false);
         if (executed.Result is not ObjectResult result)
         {
@@ -54,21 +72,32 @@ public class RequestsFilter : IAsyncActionFilter
 
         try
         {
-            var user = context.HttpContext.User;
-            _ = Guid.TryParse(user.FindFirst("Jellyfin-UserId")?.Value, out var userId);
+            if (search is not null && result.Value is QueryResult<BaseItemDto> library)
+            {
+                var found = await search.ConfigureAwait(false);
+                foreach (var item in found)
+                {
+                    Finish(item, userId);
+                }
+
+                var own = library.Items.Where(i => !IsOurs(i)).ToList();
+                result.Value = new QueryResult<BaseItemDto>(library.StartIndex, own.Count + found.Count, [.. own, .. found]);
+                return;
+            }
+
             switch (result.Value)
             {
                 case BaseItemDto single when IsOurs(single):
-                    Finish(single);
-                    if (IsTitle(single))
+                    Finish(single, userId);
+                    if (IsTitle(single) && _channel.GetProblem(userId, GetExternalId(single)) is { } problem)
                     {
-                        single.Overview = (_channel.GetHint(userId, _library.GetItemById(single.Id)?.ExternalId, single.UserData?.IsFavorite == true) + "\n\n" + single.Overview).Trim();
+                        single.Overview = (problem + "\n\n" + single.Overview).Trim();
                     }
 
                     break;
                 case QueryResult<BaseItemDto> list when list.Items.Any(IsOurs):
                     var inside = IsInside(context.HttpContext.Request.Query["parentId"]) && _channel.IsEnabledFor(userId.ToString("N"));
-                    var items = Arrange(list.Items, IsTvApp(user), inside);
+                    var items = Arrange(list.Items, IsTvApp(user), inside, userId);
                     result.Value = new QueryResult<BaseItemDto>(list.StartIndex, list.TotalRecordCount - (list.Items.Count - items.Count), items);
                     break;
                 case IReadOnlyList<BaseItemDto> plain when plain.Any(IsOurs):
@@ -98,7 +127,7 @@ public class RequestsFilter : IAsyncActionFilter
     private static bool IsTitle(BaseItemDto item) => item.Type == BaseItemKind.Video;
 
     // Elsewhere, such as in the search or the favorites, only what can be played.
-    private List<BaseItemDto> Arrange(IReadOnlyList<BaseItemDto> items, bool tv, bool inside)
+    private List<BaseItemDto> Arrange(IReadOnlyList<BaseItemDto> items, bool tv, bool inside, Guid userId)
     {
         if (!inside)
         {
@@ -107,21 +136,62 @@ public class RequestsFilter : IAsyncActionFilter
 
         foreach (var item in items)
         {
-            Finish(item);
+            Finish(item, userId);
         }
 
         return items.OrderBy(i => _channel.GetRank(_library.GetItemById(i.Id)?.ExternalId)).ToList();
     }
 
     // Without a place and a media type the apps leave out what plays or marks as watched.
-    private static void Finish(BaseItemDto item)
+    private void Finish(BaseItemDto item, Guid userId)
     {
-        if (IsTitle(item))
+        if (!IsTitle(item))
         {
-            item.LocationType = LocationType.Virtual;
-            item.MediaType = MediaType.Unknown;
-            item.PrimaryImageAspectRatio = 2d / 3;
+            return;
         }
+
+        var id = GetExternalId(item);
+        item.LocationType = LocationType.Virtual;
+        item.MediaType = MediaType.Unknown;
+        item.PrimaryImageAspectRatio = 2d / 3;
+        item.UserData ??= new UserItemDataDto { Key = item.Id.ToString("N"), ItemId = item.Id };
+        item.UserData.IsFavorite |= _channel.IsRequested(id);
+        item.UserData.Likes = item.UserData.IsFavorite || _channel.GetProblem(userId, id) is null;
+    }
+
+    private string? GetExternalId(BaseItemDto item) => _library.GetItemById(item.Id)?.ExternalId;
+
+    /// <summary>
+    /// Handles the button of a title to request, which is the favorite button of the
+    /// apps. They show the state that comes back; pressing again
+    /// asks Seerr again rather than taking the request back.
+    /// </summary>
+    private async Task<UserItemDataDto?> PressAsync(ActionExecutingContext context, Guid userId)
+    {
+        var action = (context.ActionDescriptor as ControllerActionDescriptor)?.ActionName;
+        if (action is not ("MarkFavoriteItem" or "MarkFavoriteItemLegacy" or "UnmarkFavoriteItem" or "UnmarkFavoriteItemLegacy")
+            || !context.ActionArguments.TryGetValue("itemId", out var value) || value is not Guid id || id == Guid.Empty
+            || _library.GetItemById(id) is not Video item || !IsOurs(item.ChannelId)
+            || !_channel.IsEnabledFor(userId.ToString("N")))
+        {
+            return null;
+        }
+
+        var requested = _channel.IsRequested(item.ExternalId) || await _titles.RequestAsync(userId, item).ConfigureAwait(false);
+        return new UserItemDataDto { Key = item.Id.ToString("N"), ItemId = item.Id, IsFavorite = requested, Likes = requested };
+    }
+
+    // The search of the web based apps asks for every kind of video in a query of its own.
+    private static string? GetSearchTerm(HttpContext context)
+    {
+        var query = context.Request.Query;
+        return HttpMethods.IsGet(context.Request.Method)
+            && query["searchTerm"].ToString() is { Length: > 0 } term
+            && string.Equals(query["mediaTypes"], "Video", StringComparison.OrdinalIgnoreCase)
+            && query["excludeItemTypes"].ToString().Contains("Movie", StringComparison.OrdinalIgnoreCase)
+            && query["parentId"].ToString().Length == 0
+            ? term
+            : null;
     }
 
     private bool IsInside(string? parentId)

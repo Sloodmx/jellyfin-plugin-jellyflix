@@ -64,6 +64,32 @@ public class RequestsTests
         Assert.Null(titles[1].Date);
     }
 
+    [Fact]
+    public void Parse_KeepsRequestedTitlesInTheSearch()
+    {
+        using var json = JsonDocument.Parse("""
+            {"results":[
+              {"id":1,"mediaType":"movie","title":"New","posterPath":"/a.jpg"},
+              {"id":2,"mediaType":"movie","title":"Pending","posterPath":"/a.jpg","mediaInfo":{"status":2}},
+              {"id":3,"mediaType":"movie","title":"Processing","posterPath":"/a.jpg","mediaInfo":{"status":3}},
+              {"id":4,"mediaType":"movie","title":"Partly there","posterPath":"/a.jpg","mediaInfo":{"status":4}},
+              {"id":5,"mediaType":"movie","title":"There","posterPath":"/a.jpg","mediaInfo":{"status":5}},
+              {"id":6,"mediaType":"movie","title":"Blocked","posterPath":"/a.jpg","mediaInfo":{"status":6}}
+            ]}
+            """);
+
+        Assert.Equal(
+            [("New", false), ("Pending", true), ("Processing", true)],
+            SeerrClient.Parse(json.RootElement, true).Select(t => (t.Name, t.IsRequested)));
+    }
+
+    [Fact]
+    public void Css_NamesTheButtonInBothLanguages()
+    {
+        Assert.Contains("content:\"Demander\"", RequestsCss.Build(true), System.StringComparison.Ordinal);
+        Assert.Contains("content:\"Request\"", RequestsCss.Build(false), System.StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("[]")]

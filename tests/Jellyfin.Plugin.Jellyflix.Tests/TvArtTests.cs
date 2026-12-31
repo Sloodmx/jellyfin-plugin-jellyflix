@@ -116,7 +116,7 @@ public sealed class TvArtTests : IDisposable
         var library = DispatchProxy.Create<ILibraryManager, DelegateLibraryProxy>();
         ((DelegateLibraryProxy)(object)library).OnGetItemList = () => throw new InvalidOperationException("a stranger must not reach the library");
         var logger = new CapturingLogger<JellyflixTvController>();
-        var controller = new JellyflixTvController(library, null!, NewStore(), logger)
+        var controller = new JellyflixTvController(library, null!, NewStore(), null!, logger)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
