@@ -18,6 +18,12 @@ html.jellyflix .mainAnimatedPage,
 html.jellyflix .page {
   background-color: #141414;
 }
+/* Jellyfin's "Backdrops" display setting: pages paint only the first screen
+   dark, so the film art showed behind the rows below a hard line. Plain
+   background everywhere but on TV; the video player keeps its transparent one. */
+html.jellyflix:not(.layout-tv) .backgroundContainer.withBackdrop:not(.backgroundContainer-transparent) {
+  background: #141414;
+}
 html.jellyflix *,
 html.jellyflix *::before,
 html.jellyflix *::after {
