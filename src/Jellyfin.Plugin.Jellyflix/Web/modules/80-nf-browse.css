@@ -1074,6 +1074,16 @@ html.jellyflix.amb-r-admin .page a:not(.emby-button):not(.MuiButtonBase-root) {
   html.jellyflix .amb-nfb-empty ul {
     padding-left: 22px;
   }
+  /* Bottom tab bar: the page has a fixed height, so its own bottom padding
+     does not follow a longer content. Jellyfin's lists bring their own room,
+     these blocks need it too (the Seerr row only when it stands alone, outside
+     the results). */
+  html.jellyflix.nf-has-tabbar.nf-chrome #searchPage > :is(.searchSuggestions, .amb-nfb-empty, .jellyseerr-section) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+  html.jellyflix.nf-has-tabbar.nf-chrome .amb-nfb-popular {
+    padding-bottom: 0;
+  }
   html.jellyflix .toastContainer {
     padding-bottom: calc(72px + env(safe-area-inset-bottom)) !important;
   }

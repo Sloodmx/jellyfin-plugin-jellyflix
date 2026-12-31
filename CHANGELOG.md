@@ -2,6 +2,16 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.5.0.1] - 2026-12-31
+
+### Changed
+- Search: the Seerr logo Jellyfin Enhanced puts in the search field is hidden, and the cross that clears the text takes its place. Seerr results are still listed.
+
+### Fixed
+- Seerr cards: a title could say "No information available" in one row and show its description in another. The description now comes from the title itself when the list has none.
+- Phones, search: the names of the last suggested titles are no longer hidden by the bottom bar.
+- Home and libraries on computers and phones: with Jellyfin's Backdrops setting on, film art no longer shows behind the rows.
+
 ## [1.5.0.0] - 2026-12-31
 
 ### Added
