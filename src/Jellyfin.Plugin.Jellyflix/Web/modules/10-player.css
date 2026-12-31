@@ -1497,3 +1497,9 @@ html.jellyflix.amb-player-skin.layout-tv .skip-button {
   padding: 0 1.9vw !important;
   font-size: 1.35vw !important;
 }
+
+/* One pause screen: Jellyfin Enhanced's stays hidden while ours is on
+   (dropOtherPause in 10-player.js closes it). */
+html.jellyflix.amb-pause-screen #pause-screen-overlay {
+  display: none !important;
+}

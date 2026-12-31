@@ -1486,6 +1486,42 @@
   }
 
   var tvTabs = [];
+  /* Plugin tabs of Home, remembered (also after a reload) for the pages that do
+     not hold Home's tab strip. */
+  var homeTabs = [];
+  var homeTabsUser = null;
+  var homeTabsGone = 0;
+
+  function rememberHomeTabs(live, strip) {
+    var c = api();
+    var user = (c && c.getCurrentUserId && c.getCurrentUserId()) || '';
+    var store = 'jellyflix-home-tabs-' + user;
+    if (homeTabsUser !== user) {
+      homeTabsUser = user;
+      homeTabsGone = 0;
+      try { homeTabs = JSON.parse(sessionStorage.getItem(store)) || []; } catch (e) { homeTabs = []; }
+    }
+    if (live.length) {
+      homeTabsGone = 0;
+    } else if (strip && homeTabs.length && route() === '/home') {
+      // Plugins add their tabs a moment after Home is shown.
+      if (!homeTabsGone) {
+        homeTabsGone = Date.now();
+        setTimeout(schedule, 5100);
+      }
+      if (Date.now() - homeTabsGone < 5000) {
+        return homeTabs;
+      }
+    } else {
+      return homeTabs;
+    }
+    if (JSON.stringify(live) !== JSON.stringify(homeTabs)) {
+      homeTabs = live;
+      try { sessionStorage.setItem(store, JSON.stringify(live)); } catch (e) { /* this page only */ }
+    }
+    return homeTabs;
+  }
+
   /* Home and the library pages share one tab strip, rebuilt by each page. Only
      home's holds plugin tabs; a library's own tabs (Genres, Collections...)
      are not navigation entries. A strip first seen on another page stays
@@ -1582,6 +1618,7 @@
     // Recommendations tab). Their buttons live in Jellyfin's own tab strip,
     // which Jellyflix hides on desktop but still exposes in the DOM.
     var strip = nativeHomeStrip();
+    var live = [];
     Array.prototype.forEach.call(
       strip ? strip.querySelectorAll('.emby-tab-button[data-index], .emby-tab-button[id]') : [],
       function (btn) {
@@ -1594,10 +1631,22 @@
         if (!label) {
           return;
         }
-        var click = function () {
-          // The TV bar keeps this entry on pages where the button is gone.
-          if (!btn.isConnected) {
-            openHomeTab(id ? '[id="' + id + '"]' : '[data-index="' + idx + '"]');
+        live.push({ id: id, idx: idx, label: label });
+      }
+    );
+    rememberHomeTabs(live, strip).forEach(function (tab) {
+      var id = tab.id;
+      var sel = id ? '[id="' + id + '"]' : '[data-index="' + tab.idx + '"]';
+      addEntry({
+        key: id || ('nativeTab_' + tab.idx),
+        label: tab.label,
+        plugin: true,
+        click: function () {
+          var s = nativeHomeStrip();
+          var btn = s && s.querySelector(sel);
+          // Only Home opens its tabs, even when its strip is still in the page.
+          if (!btn || (route() !== '/home' && !isTouchPhone())) {
+            openHomeTab(sel);
             return;
           }
           if (isTouchPhone()) {
@@ -1606,16 +1655,10 @@
             location.hash = '#/home?tab=' + btn.getAttribute('data-index') + (own ? '&jeTab=' + encodeURIComponent(own[1]) : '');
             return;
           }
-          try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + idx; }
-        };
-        addEntry({
-          key: id || ('nativeTab_' + idx),
-          label: label,
-          plugin: true,
-          click: click
-        });
-      }
-    );
+          try { btn.click(); } catch (e) { location.hash = '#/home?tab=' + tab.idx; }
+        }
+      });
+    });
 
     // Plugin pages exposed as sidebar entries (Jellyfin Enhanced standalone
     // pages, Plugin Pages links). Jellyflix hides the stock drawer, so surface

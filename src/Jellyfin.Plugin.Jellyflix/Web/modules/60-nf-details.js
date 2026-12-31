@@ -781,12 +781,14 @@
 
   function setup(page, id) {
     page.setAttribute('data-nf-id', id);
-    page.classList.remove('amb-nf');
+    page.classList.remove('amb-nf', 'amb-nf-season');
     page.querySelectorAll('.amb-nf-info, .amb-nf-more, .amb-nf-badge-top, .amb-nf-coll').forEach(function (n) { n.remove(); });
     page.querySelectorAll('.amb-nf-hidden').forEach(function (n) { n.classList.remove('amb-nf-hidden'); });
     page._nf = null;
     A.getItem(id).then(function (item) {
-      if (page.getAttribute('data-nf-id') !== id || !TYPES[item.Type]) { return; }
+      if (page.getAttribute('data-nf-id') !== id) { return; }
+      page.classList.toggle('amb-nf-season', item.Type === 'Season');
+      if (!TYPES[item.Type]) { return; }
       var s = { id: id, item: item, info: buildInfo(item), more: null };
       page._nf = s;
       keepMainFavorite(page);
