@@ -210,7 +210,8 @@ html.layout-tv:not(.jellyflix) .homePage #favoritesTab {
 
 /* ---- Art: full screen behind Home and the details, never behind a grid ----
    The TV client only draws it when Settings > Display > Backdrops is on for
-   that TV (off by default): every screen has to hold without it. */
+   that TV (off by default). The server provides it otherwise (see below), but
+   every screen has to hold without it. */
 /* The page colour sits on <html>: a body background would cover the art. */
 html.layout-tv:not(.jellyflix) body {
   background: transparent !important;
@@ -333,6 +334,66 @@ html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimated
   margin-top: -6.4vw;
   padding-top: 6.4vw;
   background: #141414;
+}
+
+/* Art without the TV's Backdrops setting. The server adds the address of the
+   pictures at the end of tv.css, for the TVs of signed-in users only; without
+   them the variables are empty and nothing is drawn. */
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .homePage,
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage:not(.hide) {
+  position: relative !important;
+  z-index: 0;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .homePage #homeTab::before {
+  content: var(--amb-home-on);
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 56.25vw;
+  background-image:
+    linear-gradient(90deg, rgba(20, 20, 20, 0.96) 0%, rgba(20, 20, 20, 0.88) 26%, rgba(20, 20, 20, 0.42) 52%, rgba(20, 20, 20, 0) 74%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0) 46%, rgba(20, 20, 20, 0.72) 74%, #141414 96%),
+    var(--amb-home-art);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%, cover;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .homePage #homeTab .homeSectionsContainer {
+  margin-top: var(--amb-home-top, 0);
+  padding-top: var(--amb-home-pad, 0);
+}
+/* The watched button and the link to the series are the only elements of the
+   page that carry the id of the title: the art hangs on them. Nothing between
+   them and the page may be positioned or stacked. */
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .btnPlaystate,
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .parentName a {
+  position: static !important;
+  z-index: auto !important;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .btnPlaystate::before,
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .parentName a::before {
+  content: var(--amb-art-on);
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 56.25vw;
+  background-image:
+    linear-gradient(90deg, rgba(20, 20, 20, 0.96) 0%, rgba(20, 20, 20, 0.88) 26%, rgba(20, 20, 20, 0.42) 52%, rgba(20, 20, 20, 0) 74%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0) 40%, rgba(20, 20, 20, 0.75) 68%, #141414 92%),
+    var(--amb-art);
+  background-position: center top;
+  background-repeat: no-repeat;
+  background-size: 100% 100%, 100% 100%, cover;
+  pointer-events: none;
+}
+/* The poster waits under the art. */
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .detailImageContainer.hide-mobile {
+  z-index: -2;
 }
 
 /* ---- Rows ---- */

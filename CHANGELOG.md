@@ -6,13 +6,16 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 
 ### Added
 - Player: the controls show when the movie or episode ends, next to the volume.
+- TV apps using only `tv.css` (Samsung): title art on Home and the details pages without turning on Backdrops on each TV. Only sent to IP addresses a user has signed in from in the last 30 days, and can be turned off in the Advanced tab. Behind a reverse proxy, Jellyfin's Known proxies must be set.
 
 ### Changed
 - Continue Watching: also shows the next episode of each series you have started, sorted with the titles in progress by last watched. The row used to disappear as soon as the current episode was finished. A series that was only opened, with no episode watched, stays out. The title no longer has the user's name, and with a mouse the remove button is only in the hover card.
-- TV apps using only `tv.css`: every screen is redrawn. Details fill the screen, with the title, summary, buttons and audio/subtitle choices at the lower left and the first row in sight. Home rows slide over the art instead of sharing the screen with it, grids have a plain background, and header, rows, search and player share the same margins. Works with the TV's Backdrops setting on or off (off by default: details then show the poster on the right).
+- TV apps using only `tv.css`: every screen is redrawn. Details fill the screen, with the title, summary, buttons and audio/subtitle choices at the lower left and the first row in sight. Home rows slide over the art instead of sharing the screen with it, grids have a plain background, and header, rows, search and player share the same margins.
 - Home: the pause button of the billboard is gone. It already stops while the mouse or the keyboard focus is on it.
 
 ### Fixed
+- `tv.css`: no more dark frame and double ring around the pictures, posters in collections have the normal size, the header photo matches the other buttons, less empty space under Home and above titles, watched and favorite no longer look like the focused button, and larger text, menus and settings.
+- `tv.css` is no longer empty when the skin is turned off.
 - Pause screen: the year, rating and length no longer touch the title's logo.
 - `tv.css`: the focused Play button no longer covers the button next to it, and opening a title no longer scrolls its name out of the screen.
 - Person, genre and studio pages: the posters Jellyfin Enhanced adds ("More with ...") all have the same size again.

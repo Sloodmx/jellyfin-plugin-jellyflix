@@ -19,9 +19,15 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<UserPreferenceStore>();
         serviceCollection.AddSingleton<WelcomeStore>();
         serviceCollection.AddSingleton<AvatarGuardFilter>();
+        serviceCollection.AddSingleton<KnownAddressStore>();
+        serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
-        serviceCollection.Configure<MvcOptions>(options => options.Filters.Add<AvatarGuardFilter>());
+        serviceCollection.Configure<MvcOptions>(options =>
+        {
+            options.Filters.Add<AvatarGuardFilter>();
+            options.Filters.AddService<KnownAddressFilter>();
+        });
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }
