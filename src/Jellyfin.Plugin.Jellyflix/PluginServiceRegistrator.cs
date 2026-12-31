@@ -22,6 +22,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<KnownAddressStore>();
         serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<BrandingTokenFilter>();
+        serviceCollection.AddSingleton<SeriesPosterFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
@@ -29,6 +30,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.Add<AvatarGuardFilter>();
             options.Filters.AddService<KnownAddressFilter>();
             options.Filters.AddService<BrandingTokenFilter>();
+            options.Filters.AddService<SeriesPosterFilter>();
         });
         MediaSourceManagerProxy.Register(serviceCollection);
     }
