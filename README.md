@@ -162,7 +162,9 @@ The Samsung Tizen app ships its own copy of the web client, so the plugin script
    ```
 2. Save and restart the app on the TV.
 
-Use this import only for TV apps that **cannot load the web client from your server** and therefore cannot receive the injected script. The build is scoped to the TV layout, so browsers are not affected. It restyles colours, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. For title art on the details page, turn on **Settings > Display > Backdrops** on the TV; without it the poster is shown.
+Use this import only for TV apps that **cannot load the web client from your server** and therefore cannot receive the injected script. The build is scoped to the TV layout, so browsers are not affected. It restyles colours, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. It also works with **Enable the skin** turned off.
+
+Title art on Home and the details pages shows by itself, with nothing to set on the TV, once a user has signed in from the same IP address in the last 30 days. After the very first sign-in, or when the IP address changes, close and reopen the app. A title added while the app is open gets its art at the next start. Behind a reverse proxy, set Jellyfin's **Known proxies** first: otherwise every visitor seems to have the same address and would receive the art. **Title art in TV apps** in the Advanced tab turns it off (see [Privacy](#privacy)).
 
 ## Settings
 
@@ -218,6 +220,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
+| Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on Home and the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | Update channel (`UpdateChannel`) | `latest` | `latest`: stable GitHub releases. `dev`: rolling build from the `dev` branch (`dev-latest`). Only used by the **Check for updates** / **Install update** buttons below it; never updates automatically. |
 
 **TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source, the Trending This Week recipe, the calendar and next-episode lookups, and for fetching upcoming or missing episodes of a series when Jellyfin lacks virtual placeholders. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and the direct TMDb lookups; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list/calendar/next-episode badges simply show what Jellyfin already knows.
@@ -280,6 +283,7 @@ endpoint it adds.
   `/Jellyflix/tv.css`, `/Jellyflix/fonts/InterVariable.woff2`,
   `/Jellyflix/BrandLogo` (configured logo only) and `/Jellyflix/LoginBackdrops`
   (empty unless the poster wall is enabled).
+- **TV title art** (`TvArt`, on by default): a stylesheet request carries no account, so `/Jellyflix/tv.css` lists title ids (movies, series and collections those users may see) only for IP addresses a user has signed in from in the last 30 days; anyone else gets the style alone. Someone on the same network as a user can therefore read that list. The addresses and user ids are kept in `DataPath/jellyflix/addresses.json` on the server and deleted when the option is turned off.
 - **Signed-in endpoints:** `GET /Jellyflix/Top10`, `GET /Jellyflix/Upcoming/{seriesId}`, `GET /Jellyflix/Calendar` and `GET /Jellyflix/NextEpisodes` require a signed-in user; the browser then loads the matched library items with that user's Jellyfin token, so Jellyfin's own permissions apply. `GET`/`POST /Jellyflix/Me` requires a signed-in user and only reads/updates that user's own audio-version choice. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` additionally require a Jellyfin administrator.
 - **Buffering quality limit:** stored only in the browser's `localStorage` (`jellyflix-buffer-limit-v1`) with the user id, target bitrate, previous bitrate, network type (local or remote) and a 2-hour expiry; no personal data or tokens. While it applies, Jellyfin's own saved quality setting in this browser holds the limited bitrate; it goes back to automatic when the limit is restored or expires.
 - **Per-user data:** the audio-version choice is stored in

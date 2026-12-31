@@ -2037,14 +2037,11 @@ async function configPageTest(page, tracker, ids) {
       await poll(async () => !(await indexHasPlugin()), { timeout: 8000, interval: 250, message: 'Enabled=false did not stop index.html injection' });
       const offCss = await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) });
       check(offCss.ok, `tv.css while disabled returned HTTP ${offCss.status}`);
-      check((await offCss.text()).trim() === '', 'tv.css should return an empty stylesheet while Enabled=false');
-      check(/no-cache/.test(offCss.headers.get('cache-control') || ''), 'tv.css while disabled should not be cached (Cache-Control: no-cache)');
+      check(/html\.layout-tv/.test(await offCss.text()), 'tv.css should still serve styles while Enabled=false: only the import line uses it');
     } finally {
       await saveConfigApi(page, { Enabled: true }).catch(() => {});
     }
     await poll(indexHasPlugin, { timeout: 8000, interval: 250, message: 'Enabled=true did not restore index.html injection' });
-    const onCss = await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) });
-    check(onCss.ok && /html\.layout-tv/.test(await onCss.text()), 'tv.css should serve styles again after Enabled=true');
   });
 }
 
@@ -2979,10 +2976,8 @@ async function tvRegressionTest(page, tracker, ids) {
 
 // ------------------------------------------------------------------ TV css only
 async function runTvCssOnly(browser) {
-  // Endpoint headers and content: no ?v= is the short-lived default (5 min),
-  // ?v=<version> opts into the 1-hour cache used by @import; both must be
-  // CORS-readable by TV app custom CSS.
-  let css = '';
+  // Endpoint headers and content: CORS-readable by TV app custom CSS, and
+  // never kept by a proxy, since the title art depends on who asks.
   {
     const fetchCss = async (query) => {
       const r = await fetch(`${JF}/Jellyflix/tv.css${query}`, { signal: AbortSignal.timeout(10000) });
@@ -2993,14 +2988,9 @@ async function runTvCssOnly(browser) {
       check(acao === '*', `/Jellyflix/tv.css${query} missing Access-Control-Allow-Origin: * (got "${acao}")`);
       return { r, text: await r.text() };
     };
-    const short = await fetchCss('');
-    const shortCc = short.r.headers.get('cache-control') || '';
-    check(/max-age=300\b/.test(shortCc) && /\bpublic\b/.test(shortCc), `/Jellyflix/tv.css Cache-Control should be public, max-age=300 without ?v= (got "${shortCc}")`);
-    const versioned = await fetchCss(`?v=${encodeURIComponent(BUILD.version)}`);
-    const longCc = versioned.r.headers.get('cache-control') || '';
-    check(/max-age=3600\b/.test(longCc) && /\bpublic\b/.test(longCc), `/Jellyflix/tv.css?v=… Cache-Control should be public, max-age=3600 (got "${longCc}")`);
-    css = short.text;
-    check(css === versioned.text, 'tv.css body differs between plain and ?v= requests');
+    const { r, text: css } = await fetchCss('');
+    const cc = r.headers.get('cache-control') || '';
+    check(/\bprivate\b/.test(cc) && /\bno-store\b/.test(cc), `/Jellyflix/tv.css Cache-Control should be private, no-store (got "${cc}")`);
     check(/html\.layout-tv/.test(css), 'tv.css does not contain html.layout-tv rules');
     check(!/html\.jellyflix\b/.test(css), 'tv.css still contains html.jellyflix selectors (should be scoped to html.layout-tv)');
     check(/CSS-only build for .*TV apps/.test(css), 'tv.css header missing "CSS-only build ... TV apps"');
@@ -3046,6 +3036,8 @@ async function runTvCssOnly(browser) {
         const s = getComputedStyle(el);
         return { position: s.position, height: parseFloat(s.height), bg: s.backgroundImage };
       });
+      // The Home art is picked at random: off for the picture.
+      await saveConfigApi(page, { TvArt: false });
       // Inject tv.css the way a TV app uses it (Dashboard > Custom CSS with
       // @import url(".../Jellyflix/tv.css")). The @import keeps the stylesheet
       // base URL at /Jellyflix/, so its fonts/InterVariable.woff2 resolves to
@@ -3079,6 +3071,25 @@ async function runTvCssOnly(browser) {
       const cur = path.join(OUT, 'targets', 'tv-css-only.png');
       await page.screenshot({ path: cur, fullPage: false, timeout: 30000 });
       compareImage('target:tv-css-only', cur, path.join(BASE, 'targets', 'tv-css-only.png'));
+    });
+
+    await runStep(page, tracker, 'tv-css-art', async () => {
+      const readCss = async () => (await fetch(`${JF}/Jellyflix/tv.css`, { signal: AbortSignal.timeout(10000) })).text();
+      check(!/--amb-art-on:""/.test(await readCss()), 'tv.css carries title art while TvArt=false');
+      await saveConfigApi(page, { TvArt: true });
+      const movie = await page.evaluate(async () => {
+        const r = await window.ApiClient.getItems(window.ApiClient.getCurrentUserId(), { Recursive: true, IncludeItemTypes: 'Movie', ImageTypes: 'Backdrop', Limit: 1 });
+        return r.Items[0]?.Id;
+      });
+      check(movie, 'fixture precondition: no movie with a backdrop');
+      check((await readCss()).includes(`.btnPlaystate[data-id="${movie}"]`), 'tv.css has no art for a signed-in address');
+      await goto(page, `#/details?id=${movie}`);
+      await page.addStyleTag({ content: `@import url("${JF}/Jellyflix/tv.css?art=1");` });
+      await page.waitForFunction((id) => {
+        const button = document.querySelector(`.itemDetailPage:not(.hide) .btnPlaystate[data-id="${id}"]`);
+        const s = button && getComputedStyle(button, '::before');
+        return s && s.content === '""' && s.backgroundImage.includes(`/Items/${id}/Images/Backdrop`);
+      }, movie, { timeout: 15000 }).catch(() => { throw new Error('the details page shows no art with TvArt=true'); });
     });
   } finally {
     await ctx.close().catch(() => {});
