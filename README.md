@@ -209,7 +209,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on Home and the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | Update channel (`UpdateChannel`) | `latest` | `latest`: stable GitHub releases. `dev`: rolling build from the `dev` branch (`dev-latest`). Only used by the **Check for updates** / **Install update** buttons below it; never updates automatically. |
 
-**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source, the Trending This Week recipe, the calendar and next-episode lookups, and for fetching upcoming or missing episodes of a series when Jellyfin lacks virtual placeholders. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and the direct TMDb lookups; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list/calendar/next-episode badges simply show what Jellyfin already knows.
+**TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source, the Trending This Week recipe, the calendar and next-episode lookups, and for fetching upcoming or missing episodes of a series when Jellyfin lacks virtual placeholders. It also finds the description of Seerr cards that have none. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and the direct TMDb lookups; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list/calendar/next-episode badges simply show what Jellyfin already knows.
 
 ## Privacy
 
@@ -248,6 +248,11 @@ endpoint it adds.
   results (daily/weekly trends and popular movies/series) are cached for about
   1 hour; upcoming/missing-episode lookups are cached for up to 6 hours (with a
   shorter retry delay after failures).
+- **Descriptions of Seerr cards (server-side).** When a signed-in user opens a
+  Seerr card (Jellyfin Enhanced) that has no description and Seerr has none
+  either, your Jellyflix server asks TMDb for it (`GET /Jellyflix/Overview/{type}/{id}`)
+  with the same API key. TMDb gets the title's number, not who asked. The answer is
+  kept for up to 6 hours. Without a key, TMDb is not asked.
 
   *This product uses the TMDb API but is not endorsed or certified by TMDb.*
   ![TMDb](assets/tmdb-logo.svg)
@@ -297,7 +302,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
 - `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
 - `GET /Jellyflix/Welcome` returns the welcome guide and `POST /Jellyflix/Welcome/Seen` remembers that the user has closed it, in `DataPath/jellyflix/welcome.json`. Both need a signed-in user: the pages are never part of the public settings.
-- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` are administrator-only update helpers for the `latest` / `dev` channels.
+- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids. `GET /Jellyflix/Overview/{type}/{id}` returns the TMDb description of a movie, series or collection to signed-in users. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` are administrator-only update helpers for the `latest` / `dev` channels.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
 - Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.
 

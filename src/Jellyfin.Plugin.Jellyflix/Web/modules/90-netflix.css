@@ -2494,9 +2494,19 @@ html.jellyflix body .jellyseerr-card .jellyseerr-meta {
     max-width: 100%;
     min-height: 44px;
   }
-  html.jellyflix:not(.layout-tv) body .jellyseerr-card .cardScalable:has(> .jellyseerr-overview) :is(.jellyseerr-media-badge, .jellyseerr-status-badge) {
+  html.jellyflix:not(.layout-tv) body .jellyseerr-card .cardScalable:has(> .jellyseerr-overview:not(.nf-no-text)) :is(.jellyseerr-media-badge, .jellyseerr-status-badge) {
     visibility: hidden;
   }
+}
+
+/* No summary anywhere: the poster stays visible, with the request button. */
+html.jellyflix body .jellyseerr-card .jellyseerr-overview.nf-no-text {
+  background: linear-gradient(transparent 60%, rgba(0, 0, 0, 0.7));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.jellyflix body .jellyseerr-card .jellyseerr-overview.nf-no-text .content {
+  display: none;
 }
 
 /* Seerr category pages (Pixar, a network, a genre): the top bar already has
