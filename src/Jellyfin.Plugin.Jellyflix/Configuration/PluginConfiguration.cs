@@ -293,6 +293,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool TvUpcoming { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the Home of the Samsung app gets the
+    /// rows of the Jellyflix home that are turned on (Top 10, genres, holidays...).
+    /// </summary>
+    public bool TvRows { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether TV apps get a section to request titles from
     /// the Seerr server set in Jellyfin Enhanced.
     /// </summary>

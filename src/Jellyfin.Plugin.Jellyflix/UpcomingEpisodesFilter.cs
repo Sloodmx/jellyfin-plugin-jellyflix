@@ -11,9 +11,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using Jellyfin.Plugin.Jellyflix.Api;
+using Jellyfin.Plugin.Jellyflix.TvHome;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Dto;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dto;
@@ -85,8 +87,7 @@ public class UpcomingEpisodesFilter : IAsyncActionFilter
         ArgumentNullException.ThrowIfNull(next);
 
         var principal = context.HttpContext.User;
-        if (Plugin.Instance?.Configuration is not { TvUpcoming: true }
-            || principal.FindFirst("Jellyfin-Client")?.Value != "Jellyfin for Tizen"
+        if (principal.FindFirst("Jellyfin-Client")?.Value != "Jellyfin for Tizen"
             || !Guid.TryParse(principal.FindFirst("Jellyfin-UserId")?.Value, out var userId))
         {
             await next().ConfigureAwait(false);
@@ -105,6 +106,7 @@ public class UpcomingEpisodesFilter : IAsyncActionFilter
 
         var executed = await next().ConfigureAwait(false);
         if (action != "GetEpisodes"
+            || Plugin.Instance?.Configuration is not { TvUpcoming: true }
             || !IsSeasonPage(context.ActionArguments)
             || executed.Result is not ObjectResult { Value: QueryResult<BaseItemDto> list } result)
         {
@@ -194,13 +196,62 @@ public class UpcomingEpisodesFilter : IAsyncActionFilter
         return (date, string.Format(CultureInfo.InvariantCulture, airs, date), badge, left);
     }
 
+    /// <summary>
+    /// Makes the card of an episode of the calendar: the poster of the series, and
+    /// the day it airs. It opens the page of the episode.
+    /// </summary>
+    /// <param name="day">Calendar event.</param>
+    /// <param name="series">Its series.</param>
+    /// <param name="today">Current day.</param>
+    /// <returns>The card.</returns>
+    internal BaseItemDto ToCard(CalendarEpisodeDto day, Series series, DateTime today)
+    {
+        ArgumentNullException.ThrowIfNull(day);
+        ArgumentNullException.ThrowIfNull(series);
+        var language = _config.Configuration.UICulture;
+        var season = _library.GetItemList(new InternalItemsQuery
+        {
+            IncludeItemTypes = [BaseItemKind.Season],
+            AncestorIds = [series.Id],
+            IndexNumber = day.SeasonNumber
+        }).FirstOrDefault(s => s.IndexNumber is not null);
+        var episode = new UpcomingEpisodeDto
+        {
+            Id = string.Create(CultureInfo.InvariantCulture, $"day-{day.SeasonNumber}-{day.EpisodeNumber}-{day.Date}"),
+            Name = day.EpisodeName,
+            IndexNumber = day.EpisodeNumber,
+            ParentIndexNumber = day.SeasonNumber,
+            SeasonName = season?.Name ?? TvHomeText.Get("season", language, day.SeasonNumber?.ToString(CultureInfo.InvariantCulture)),
+            AirDate = day.Date,
+            Overview = day.Overview
+        };
+        var (id, known) = Remember(episode, series.Id, season?.Id);
+        var dto = ToDto(id, known, series);
+        AddPictures(dto, series);
+        var date = GetAirDate(episode);
+        var name = (date - today).Days switch
+        {
+            0 => TvHomeText.Get("today", language),
+            1 => TvHomeText.Get("tomorrow", language),
+            _ => Describe(date, today, language).Date
+        };
+
+        // The app would write the numbers first: the day matters more here.
+        dto.IndexNumber = null;
+        dto.ParentIndexNumber = null;
+        dto.Name = day.SeasonNumber is { } part && day.EpisodeNumber is { } number
+            ? string.Create(CultureInfo.InvariantCulture, $"{name} · {TvHomeText.Get("episode", language, part.ToString(CultureInfo.InvariantCulture))}:E{number}")
+            : name;
+        return dto;
+    }
+
     private static DateTime GetAirDate(UpcomingEpisodeDto episode)
         => DateTime.TryParseExact(episode.AirDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
             ? day
             : episode.PremiereDate ?? DateTime.Today;
 
     // The app opens the page of a row by its id: TMDb episodes get a made up one.
-    private (Guid Id, Known Known) Remember(UpcomingEpisodeDto episode, Guid seriesId, Guid seasonId)
+    private (Guid Id, Known Known) Remember(UpcomingEpisodeDto episode, Guid seriesId, Guid? seasonId)
     {
         var known = new Known(episode, seriesId, seasonId);
         if (!Guid.TryParse(episode.Id, out var id))
@@ -257,16 +308,24 @@ public class UpcomingEpisodesFilter : IAsyncActionFilter
         var (_, airs, _, left) = Describe(GetAirDate(known.Episode), DateTime.Today, _config.Configuration.UICulture);
         var dto = ToDto(id, known, series);
         dto.Overview = (airs + " · " + left + "\n\n" + known.Episode.Overview).Trim();
+        AddPictures(dto, series);
+        return dto;
+    }
+
+    private void AddPictures(BaseItemDto dto, Series series)
+    {
         var parent = _dtos.GetBaseItemDto(series, new DtoOptions());
         if (parent.ImageTags?.TryGetValue(ImageType.Primary, out var poster) == true)
         {
             dto.SeriesPrimaryImageTag = poster;
+            dto.ParentPrimaryImageItemId = series.Id;
+            dto.ParentPrimaryImageTag = poster;
+            dto.PrimaryImageAspectRatio = 2d / 3;
         }
 
         dto.ParentBackdropItemId = series.Id;
         dto.ParentBackdropImageTags = parent.BackdropImageTags;
-        return dto;
     }
 
-    private sealed record Known(UpcomingEpisodeDto Episode, Guid SeriesId, Guid SeasonId);
+    private sealed record Known(UpcomingEpisodeDto Episode, Guid SeriesId, Guid? SeasonId);
 }

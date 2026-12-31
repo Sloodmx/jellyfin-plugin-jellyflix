@@ -28,7 +28,7 @@ public class PublicConfigTests
 
         var configProps = typeof(PluginConfiguration).GetProperties().Select(p => p.Name).ToHashSet();
         var dtoProps = typeof(PublicJellyflixConfig).GetProperties().Select(p => p.Name).ToHashSet();
-        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel", "WelcomePages", "WelcomeRevision", "TvArt", "TvSeriesPosters", "TvUpcoming", "TvRequests" };
+        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel", "WelcomePages", "WelcomeRevision", "TvArt", "TvSeriesPosters", "TvUpcoming", "TvRows", "TvRequests" };
         var computedProps = new[] { "HasTmdb" };
 
         Assert.DoesNotContain("TmdbApiKey", dtoProps);

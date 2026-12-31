@@ -1,5 +1,6 @@
 using Jellyfin.Plugin.Jellyflix.Api;
 using Jellyfin.Plugin.Jellyflix.Requests;
+using Jellyfin.Plugin.Jellyflix.TvHome;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Plugins;
@@ -27,6 +28,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SeriesPosterFilter>();
         serviceCollection.AddSingleton<RequestsFilter>();
         serviceCollection.AddSingleton<UpcomingEpisodesFilter>();
+        serviceCollection.AddSingleton<TvHomeRows>();
+        serviceCollection.AddSingleton<TvHomeFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
@@ -37,6 +40,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<SeriesPosterFilter>();
             options.Filters.AddService<RequestsFilter>();
             options.Filters.AddService<UpcomingEpisodesFilter>();
+            options.Filters.AddService<TvHomeFilter>();
         });
         serviceCollection.AddSingleton<SeerrClient>();
         serviceCollection.AddSingleton<RequestsChannel>();
