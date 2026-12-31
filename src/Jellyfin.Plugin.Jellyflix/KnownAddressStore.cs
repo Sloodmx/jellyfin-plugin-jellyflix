@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MediaBrowser.Common.Configuration;
 using Microsoft.Extensions.Logging;
@@ -26,6 +28,7 @@ public class KnownAddressStore
     private readonly IApplicationPaths _applicationPaths;
     private readonly object _lock = new();
     private Dictionary<string, Dictionary<Guid, DateTime>>? _seen;
+    private byte[]? _tokenKey;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="KnownAddressStore"/> class.
@@ -37,6 +40,8 @@ public class KnownAddressStore
         _logger = logger;
         _applicationPaths = applicationPaths;
     }
+
+    private string TokenKeyPath => Path.Combine(_applicationPaths.DataPath, "jellyflix", "tv.key");
 
     private string FilePath => Path.Combine(_applicationPaths.DataPath, "jellyflix", "addresses.json");
 
@@ -76,6 +81,22 @@ public class KnownAddressStore
     /// <param name="address">Remote address.</param>
     /// <returns>User ids, empty for an unknown address.</returns>
     public Guid[] GetUsers(IPAddress address) => GetUsers(address, DateTime.UtcNow);
+
+    /// <summary>
+    /// Creates a token that stands for an address without showing it. It is the
+    /// same all week, so that a TV does not load its stylesheet twice, and works
+    /// for 7 to 14 days.
+    /// </summary>
+    /// <param name="address">Remote address.</param>
+    /// <returns>The token, safe in a URL.</returns>
+    public string CreateToken(IPAddress address) => CreateToken(address, DateTime.UtcNow);
+
+    /// <summary>
+    /// Gets the users seen at the address a token was made for.
+    /// </summary>
+    /// <param name="token">Token.</param>
+    /// <returns>User ids, empty for a wrong or old token.</returns>
+    public Guid[] GetUsers(string? token) => GetUsers(token, DateTime.UtcNow);
 
     /// <summary>
     /// Forgets every address.
@@ -127,6 +148,36 @@ public class KnownAddressStore
         }
     }
 
+    internal string CreateToken(IPAddress address, DateTime now)
+    {
+        var expires = ((DateOnly.FromDateTime(now).DayNumber / 7) + 2) * 7;
+        lock (_lock)
+        {
+            return Sign(GetKey(address), expires);
+        }
+    }
+
+    internal Guid[] GetUsers(string? token, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now).DayNumber;
+        if (token is not { Length: < 100 }
+            || !int.TryParse(token.Split('.')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var expires)
+            || expires <= today
+            || expires > today + 14)
+        {
+            return [];
+        }
+
+        var given = Encoding.UTF8.GetBytes(token);
+        lock (_lock)
+        {
+            var address = Load().Keys.FirstOrDefault(key => CryptographicOperations.FixedTimeEquals(given, Encoding.UTF8.GetBytes(Sign(key, expires))));
+            return address is null
+                ? []
+                : Load()[address].Where(u => now - u.Value < Lifetime).Select(u => u.Key).ToArray();
+        }
+    }
+
     private static void Prune(Dictionary<string, Dictionary<Guid, DateTime>> seen, DateTime now)
     {
         foreach (var (key, users) in seen.ToArray())
@@ -146,6 +197,39 @@ public class KnownAddressStore
         {
             seen.Remove(old.Key);
         }
+    }
+
+    private string Sign(string address, int expires)
+    {
+        var day = expires.ToString(CultureInfo.InvariantCulture);
+        return day + "." + Convert.ToHexString(HMACSHA256.HashData(LoadTokenKey(), Encoding.UTF8.GetBytes(day + "\n" + address)));
+    }
+
+    // Kept on disk: the client may hold the custom CSS across a server restart.
+    private byte[] LoadTokenKey()
+    {
+        if (_tokenKey is not null)
+        {
+            return _tokenKey;
+        }
+
+        try
+        {
+            if (File.Exists(TokenKeyPath) && File.ReadAllBytes(TokenKeyPath) is { Length: 32 } saved)
+            {
+                return _tokenKey = saved;
+            }
+
+            _tokenKey = RandomNumberGenerator.GetBytes(32);
+            Directory.CreateDirectory(Path.GetDirectoryName(TokenKeyPath)!);
+            File.WriteAllBytes(TokenKeyPath, _tokenKey);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Jellyflix: could not keep {Path}", TokenKeyPath);
+        }
+
+        return _tokenKey ??= RandomNumberGenerator.GetBytes(32);
     }
 
     private Dictionary<string, Dictionary<Guid, DateTime>> Load()

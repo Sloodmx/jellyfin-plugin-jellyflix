@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -47,7 +48,8 @@ public class JellyflixTvController : ControllerBase
     /// Dashboard &gt; General is applied). Import it with
     /// <c>@import url("https://your-server/Jellyflix/tv.css");</c>.
     /// Served even when the skin is off: only that import line uses it.
-    /// The title art is only added for addresses a user has signed in from.
+    /// The title art is only added for addresses a user has signed in from: the
+    /// one asking, or the one <see cref="BrandingTokenFilter"/> put in <c>k</c>.
     /// </summary>
     /// <returns>The stylesheet.</returns>
     [HttpGet("tv.css")]
@@ -70,7 +72,9 @@ public class JellyflixTvController : ControllerBase
 
         try
         {
-            var users = _addresses.GetUsers(HttpContext.GetNormalizedRemoteIP());
+            var users = _addresses.GetUsers(HttpContext.GetNormalizedRemoteIP())
+                .Union(_addresses.GetUsers(Request.Query["k"].ToString()))
+                .ToArray();
             return users.Length == 0 ? string.Empty : TvArtService.GetCss(_libraryManager, _userManager, users);
         }
         catch (Exception ex)

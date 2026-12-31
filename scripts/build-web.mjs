@@ -205,14 +205,14 @@ async function loadEsbuild() {
   }
 }
 
-async function minifyWith(esbuild, loader, text) {
+async function minifyWith(esbuild, loader, text, target) {
   if (!esbuild) return normalizeEol(text).trim() + '\n';
   const result = await esbuild.transform(text, {
     loader,
     minify: true,
     charset: 'utf8',
     legalComments: 'none',
-    target: loader === 'js' ? 'es2020' : undefined,
+    target,
   });
   if (result.warnings && result.warnings.length > 0) {
     for (const warning of result.warnings) {
@@ -239,9 +239,10 @@ export async function buildWebAssets(options = {}) {
   const cssRaw = composeCss(webDir, manifest);
   const tvRaw = composeTvCss(webDir, manifest);
 
-  const js = await minifyWith(esbuild, 'js', jsRaw);
+  const js = await minifyWith(esbuild, 'js', jsRaw, 'es2020');
   const css = await minifyWith(esbuild, 'css', cssRaw);
-  const tv = `${'/* Jellyflix TV stylesheet: CSS-only build for stock TV apps (no script). */\n'}${(await minifyWith(esbuild, 'css', tvRaw)).trim()}\n`;
+  // Samsung TVs from 2021 run Chromium 76.
+  const tv = `${'/* Jellyflix TV stylesheet: CSS-only build for stock TV apps (no script). */\n'}${(await minifyWith(esbuild, 'css', tvRaw, 'chrome76')).trim()}\n`;
 
   // Invariants for the CSS-only build: no script-only state classes, no boot
   // curtain and no selectors that escaped the layout-tv scope.

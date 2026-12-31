@@ -21,12 +21,14 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<AvatarGuardFilter>();
         serviceCollection.AddSingleton<KnownAddressStore>();
         serviceCollection.AddSingleton<KnownAddressFilter>();
+        serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
         {
             options.Filters.Add<AvatarGuardFilter>();
             options.Filters.AddService<KnownAddressFilter>();
+            options.Filters.AddService<BrandingTokenFilter>();
         });
         MediaSourceManagerProxy.Register(serviceCollection);
     }
