@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -21,10 +22,15 @@ namespace Jellyfin.Plugin.Jellyflix.Requests;
 public class RequestTitles : IDisposable
 {
     private const string SearchPrefix = "search|";
-    private const int MaxFound = 20;
-    private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(6);
+    private const int MaxFound = 16;
+    private const int MaxAnswers = 200;
+
+    // The app shows nothing, not even the library, before this has answered.
+    private static readonly TimeSpan SearchTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan KeepAnswer = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan KeepFound = TimeSpan.FromDays(7);
 
+    private readonly ConcurrentDictionary<string, (Task<IReadOnlyList<SeerrClient.SeerrTitle>> Titles, DateTime Until)> _answers = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _creating = new(1, 1);
     private readonly SeerrClient _seerr;
     private readonly RequestsChannel _channel;
@@ -88,6 +94,7 @@ public class RequestTitles : IDisposable
             outcome = SeerrClient.Outcome.Failed;
         }
 
+        _answers.Clear();
         _channel.SetOutcome(userId, item.ExternalId, outcome);
         var requested = outcome is SeerrClient.Outcome.Sent or SeerrClient.Outcome.AlreadyRequested;
         if (_users.GetUserById(userId) is { } user)
@@ -119,7 +126,7 @@ public class RequestTitles : IDisposable
     /// <returns>The titles, empty when Seerr does not answer.</returns>
     public async Task<IReadOnlyList<BaseItemDto>> SearchAsync(Guid userId, string term, CancellationToken cancellationToken)
     {
-        if (term.Trim().Length < 2 || !_channel.IsEnabledFor(userId.ToString("N")) || _users.GetUserById(userId) is not { } user)
+        if (term.Trim().Length < 3 || !_channel.IsEnabledFor(userId.ToString("N")) || _users.GetUserById(userId) is not { } user)
         {
             return [];
         }
@@ -128,7 +135,7 @@ public class RequestTitles : IDisposable
         {
             using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             limit.CancelAfter(SearchTimeout);
-            var titles = await _seerr.SearchAsync(term.Trim(), _channel.Language, limit.Token).ConfigureAwait(false);
+            var titles = await AskAsync(term.Trim()).WaitAsync(limit.Token).ConfigureAwait(false);
             if (titles.Count == 0 || GetChannel() is not { } channel)
             {
                 return [];
@@ -180,6 +187,25 @@ public class RequestTitles : IDisposable
         {
             _creating.Dispose();
         }
+    }
+
+    // An answer that comes too late is there for the next time.
+    private Task<IReadOnlyList<SeerrClient.SeerrTitle>> AskAsync(string term)
+    {
+        var key = _channel.Language + term.ToUpperInvariant();
+        if (_answers.TryGetValue(key, out var known) && known.Until > DateTime.UtcNow && !known.Titles.IsFaulted && !known.Titles.IsCanceled)
+        {
+            return known.Titles;
+        }
+
+        if (_answers.Count >= MaxAnswers)
+        {
+            _answers.Clear();
+        }
+
+        var titles = _seerr.SearchAsync(term, _channel.Language, CancellationToken.None);
+        _answers[key] = (titles, DateTime.UtcNow + KeepAnswer);
+        return titles;
     }
 
     private Channel? GetChannel()

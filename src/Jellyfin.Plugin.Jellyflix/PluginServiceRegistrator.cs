@@ -28,6 +28,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<SeriesPosterFilter>();
         serviceCollection.AddSingleton<RequestsFilter>();
         serviceCollection.AddSingleton<UpcomingEpisodesFilter>();
+        serviceCollection.AddSingleton<TvSearchFilter>();
         serviceCollection.AddSingleton<TvHomeRows>();
         serviceCollection.AddSingleton<TvHomeFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
@@ -40,6 +41,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<SeriesPosterFilter>();
             options.Filters.AddService<RequestsFilter>();
             options.Filters.AddService<UpcomingEpisodesFilter>();
+            options.Filters.AddService<TvSearchFilter>();
             options.Filters.AddService<TvHomeFilter>();
         });
         serviceCollection.AddSingleton<SeerrClient>();

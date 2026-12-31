@@ -409,8 +409,25 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][dat
 }
 
 /* Requests: the lists are buttons too, and their titles have nothing to mark as watched. */
+/* The four lists fill the line: the titles of the first one start below. */
 html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] {
-  width: auto !important;
+  box-sizing: border-box;
+  width: 25% !important;
+  margin-bottom: 4.4vw !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] + .card[data-type="Video"] {
+  position: relative;
+  contain: none !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] + .card[data-type="Video"]::before {
+  position: absolute;
+  top: -2.9vw;
+  left: 0.3vw;
+  color: #fff;
+  font-size: 1.5vw;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText,
 html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText * {
@@ -440,10 +457,11 @@ html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardBox {
   background: rgba(109, 109, 110, 0.6) !important;
 }
 html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText {
-  padding: 1.1vw 2.2vw !important;
+  padding: 1.1vw 1vw !important;
   color: #fff !important;
   font-size: 1.35vw !important;
   font-weight: 600 !important;
+  text-align: center !important;
 }
 html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"]:focus .cardBox {
   background: #fff !important;

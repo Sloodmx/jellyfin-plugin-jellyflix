@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
+using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Dto;
@@ -29,6 +31,8 @@ public class RequestsFilter : IAsyncActionFilter
     private readonly RequestsChannel _channel;
     private readonly ILibraryManager _library;
     private readonly RequestTitles _titles;
+    private readonly IChannelManager _channels;
+    private readonly IUserManager _users;
     private readonly ILogger<RequestsFilter> _logger;
 
     /// <summary>
@@ -37,12 +41,16 @@ public class RequestsFilter : IAsyncActionFilter
     /// <param name="channel">The section.</param>
     /// <param name="library">Library manager.</param>
     /// <param name="titles">Requests and search.</param>
+    /// <param name="channels">Channel manager.</param>
+    /// <param name="users">User manager.</param>
     /// <param name="logger">Logger.</param>
-    public RequestsFilter(RequestsChannel channel, ILibraryManager library, RequestTitles titles, ILogger<RequestsFilter> logger)
+    public RequestsFilter(RequestsChannel channel, ILibraryManager library, RequestTitles titles, IChannelManager channels, IUserManager users, ILogger<RequestsFilter> logger)
     {
         _channel = channel;
         _library = library;
         _titles = titles;
+        _channels = channels;
+        _users = users;
         _logger = logger;
     }
 
@@ -98,7 +106,12 @@ public class RequestsFilter : IAsyncActionFilter
                 case QueryResult<BaseItemDto> list when list.Items.Any(IsOurs):
                     var inside = IsInside(context.HttpContext.Request.Query["parentId"]) && _channel.IsEnabledFor(userId.ToString("N"));
                     var items = Arrange(list.Items, IsTvApp(user), inside, userId);
-                    result.Value = new QueryResult<BaseItemDto>(list.StartIndex, list.TotalRecordCount - (list.Items.Count - items.Count), items);
+                    if (inside && user.FindFirst("Jellyfin-Client")?.Value == "Jellyfin for Tizen")
+                    {
+                        items.AddRange(await GetFirstListAsync(items, userId, context.HttpContext.RequestAborted).ConfigureAwait(false));
+                    }
+
+                    result.Value = new QueryResult<BaseItemDto>(list.StartIndex, list.TotalRecordCount - list.Items.Count + items.Count, items);
                     break;
                 case IReadOnlyList<BaseItemDto> plain when plain.Any(IsOurs):
                     result.Value = plain.Where(i => !IsOurs(i)).ToList();
@@ -140,6 +153,27 @@ public class RequestsFilter : IAsyncActionFilter
         }
 
         return items.OrderBy(i => _channel.GetRank(_library.GetItemById(i.Id)?.ExternalId)).ToList();
+    }
+
+    // The section itself only has the lists: the titles of the first one fill its page.
+    private async Task<List<BaseItemDto>> GetFirstListAsync(List<BaseItemDto> lists, Guid userId, CancellationToken cancellationToken)
+    {
+        if (lists.Count == 0 || lists.Any(IsTitle) || lists[0].ChannelId is not { } channelId || _users.GetUserById(userId) is not { } user)
+        {
+            return [];
+        }
+
+        try
+        {
+            var query = new InternalItemsQuery(user) { ChannelIds = [channelId], ParentId = lists[0].Id, DtoOptions = new DtoOptions() };
+            var titles = await _channels.GetChannelItems(query, cancellationToken).ConfigureAwait(false);
+            return Arrange(titles.Items, true, true, userId).Where(IsTitle).ToList();
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Jellyflix: the requests section only shows its lists");
+            return [];
+        }
     }
 
     // Without a place and a media type the apps leave out what plays or marks as watched.

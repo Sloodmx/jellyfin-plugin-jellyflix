@@ -68,16 +68,15 @@ public class SeerrClient
     /// <returns>The titles.</returns>
     public async Task<IReadOnlyList<SeerrTitle>> GetTitlesAsync(string path, int pages, string language, CancellationToken cancellationToken)
     {
-        var titles = new List<SeerrTitle>();
-        for (var page = 1; page <= pages; page++)
+        var titles = await Task.WhenAll(Enumerable.Range(1, pages).Select(async page =>
         {
             using var answer = await SendAsync(HttpMethod.Get, path + "?page=" + page.ToString(CultureInfo.InvariantCulture) + "&language=" + Uri.EscapeDataString(language), null, null, cancellationToken).ConfigureAwait(false);
             answer.EnsureSuccessStatusCode();
             using var json = await ReadAsync(answer, cancellationToken).ConfigureAwait(false);
-            titles.AddRange(Parse(json.RootElement));
-        }
+            return Parse(json.RootElement).ToList();
+        })).ConfigureAwait(false);
 
-        return titles.DistinctBy(t => (t.IsSeries, t.TmdbId)).ToList();
+        return titles.SelectMany(t => t).DistinctBy(t => (t.IsSeries, t.TmdbId)).ToList();
     }
 
     /// <summary>

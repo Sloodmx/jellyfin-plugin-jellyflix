@@ -17,6 +17,7 @@ internal static class RequestsCss
         // The second class leaves alone a library title that was liked in an old app.
         const string Button = "html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnPlaystate.hide ~ .detailButton.btnUserRating";
         const string Found = "html.layout-tv:not(.jellyflix) .verticalSection:has(.itemsContainer > .card[data-type=\"Video\"][data-mediatype=\"Unknown\"]:first-child) > .sectionTitle";
+        const string First = "html.layout-tv:not(.jellyflix) .libraryPage .card[data-type=\"ChannelFolderItem\"] + .card[data-type=\"Video\"]";
         return Button + "[data-likes=\"true\"]," + Button + "[data-likes=\"false\"]{width:auto!important;min-width:0!important;padding:0 2vw!important;border-radius:.3vw!important}\n"
             + Button + "[data-likes=\"true\"]:not(:focus):not([data-isfavorite=\"true\"]){background:#e50914!important}\n"
             + Button + "[data-likes=\"true\"] .detailButton-icon," + Button + "[data-likes=\"false\"] .detailButton-icon{display:none!important}\n"
@@ -24,6 +25,7 @@ internal static class RequestsCss
             + Button + "[data-likes=\"true\"] .detailButton-content::after{content:\"" + (french ? "Demander" : "Request") + "\"}\n"
             + Button + "[data-likes=\"true\"][data-isfavorite=\"true\"] .detailButton-content::after{content:\"" + (french ? "Demandé" : "Requested") + "\"}\n"
             + Button + "[data-likes=\"false\"] .detailButton-content::after{content:\"" + (french ? "Demande impossible" : "Request failed") + "\"}\n"
+            + First + "::before{content:\"" + (french ? "Tendances" : "Trending") + "\"}\n"
             + Found + "{font-size:0!important}\n"
             + Found + "::after{content:\"" + (french ? "À demander" : "To request") + "\";font-size:1.5vw}\n";
     }
