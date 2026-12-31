@@ -46,7 +46,7 @@ html.layout-tv:not(.jellyflix) body:not(.withSectionTabs) .skinHeader:not(.osdHe
   align-items: flex-start !important;
   box-sizing: border-box;
   width: 100%;
-  height: 20vw;
+  height: 9vw;
   padding: 0 !important;
 }
 html.layout-tv:not(.jellyflix) body:not(.withSectionTabs) .skinHeader:not(.osdHeader) .headerTop > * {
@@ -76,6 +76,16 @@ html.layout-tv:not(.jellyflix) .skinHeader .pageTitle {
   white-space: nowrap;
   font-size: 1.7vw;
   font-weight: 700;
+}
+/* Stock is a flex box: a long title was cut without its dots. */
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .pageTitle:not(.hide):not(.pageTitleWithLogo) {
+  display: block;
+  height: auto;
+  line-height: 1.4;
+}
+/* Long library name: leave the room to the tabs. */
+html.layout-tv:not(.jellyflix) body.withSectionTabs .skinHeader .pageTitle {
+  max-width: 24vw;
 }
 html.layout-tv:not(.jellyflix) .skinHeader .pageTitleWithLogo {
   width: 9vw;
@@ -137,9 +147,65 @@ html.layout-tv:not(.jellyflix) .skinHeader .headerButton:focus {
   color: #141414 !important;
   transform: none !important;
 }
+/* Buttons added by other plugins: same box as ours, and white only when focused. */
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > button {
+  flex: none;
+  box-sizing: border-box;
+  width: 3vw !important;
+  height: 3vw !important;
+  min-width: 0 !important;
+  margin: 0 0 0 0.4vw !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: none !important;
+}
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > button:not(:focus):not(:hover) {
+  background-color: transparent !important;
+  color: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > button > .material-icons {
+  color: inherit !important;
+  font-size: 1.75vw !important;
+}
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > button > svg {
+  width: 1.75vw !important;
+  height: 1.75vw !important;
+}
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > button > img {
+  width: 2.2vw !important;
+  height: 2.2vw !important;
+}
+/* Profile photo: the client draws it as a second button inside the first one,
+   zoomed 1.8 times. Smaller than its button, the white focus shows around it. */
+html.layout-tv:not(.jellyflix) .skinHeader:not(.osdHeader) .headerRight > .headerUserButton.headerUserButtonRound {
+  margin-right: 0.35vw !important;
+}
+html.layout-tv:not(.jellyflix) .skinHeader .headerUserButton > .headerUserButtonRound {
+  display: block;
+  flex: none;
+  width: 2.2vw;
+  height: 2.2vw;
+  max-height: none;
+  margin: 0 auto;
+  transform: none;
+}
+html.layout-tv:not(.jellyflix) .skinHeader .headerUserButton:focus > .headerUserButtonRound {
+  box-shadow: 0 0 0 0.16vw #141414;
+}
 html.layout-tv:not(.jellyflix) .page.withTabs,
 html.layout-tv:not(.jellyflix) .page.pageWithAbsoluteTabs {
   padding-top: 6.4vw !important;
+}
+/* The client pads both the page and the tab: twice the space under Home. */
+html.layout-tv:not(.jellyflix) .homePage,
+html.layout-tv:not(.jellyflix) .homePage .tabContent {
+  padding-bottom: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .homePage #homeTab .homeSectionsContainer,
+html.layout-tv:not(.jellyflix) .homePage #favoritesTab {
+  box-sizing: border-box;
+  padding-bottom: 2.5vw !important;
 }
 
 /* ---- Art: full screen behind Home and the details, never behind a grid ----
@@ -186,7 +252,7 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"],
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] {
   width: auto !important;
   min-width: 0 !important;
-  margin: 0 0.8vw 0 0 !important;
+  margin: 0 0.38vw 0 0.42vw !important;
   padding: 0 !important;
   flex: 0 0 auto;
 }
@@ -194,8 +260,8 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .ca
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardScalable {
   display: none !important;
 }
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardBox,
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardBox {
+html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="CollectionFolder"] .cardBox,
+html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="UserView"] .cardBox {
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 0.3vw !important;
@@ -224,6 +290,35 @@ html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="U
   display: none !important;
 }
 
+/* Same line when the user picked "library buttons" for this section. */
+html.layout-tv:not(.jellyflix) .libraryPage.homePage .verticalSection > .homeLibraryButtonContainer.itemsContainer {
+  margin: 0 !important;
+  padding: 0.6vw 4vw 0 !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .homeLibraryButton {
+  width: auto !important;
+  min-width: 0;
+  max-width: 40vw;
+  margin: 0 0.8vw 0.8vw 0 !important;
+  padding: 0.85vw 1.7vw !important;
+  border-radius: 0.3vw !important;
+  background: rgba(109, 109, 110, 0.6) !important;
+  color: #fff !important;
+  font-size: 1.2vw !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .homeLibraryButton:focus {
+  outline: 0 !important;
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .homePage .homeLibraryIcon {
+  margin-right: 0.6vw;
+  font-size: 1.5vw;
+}
+
 /* With art, the rows start lower and carry their own page colour: they slide
    over the picture instead of sharing the screen with it. */
 html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .homePage .tabContent {
@@ -249,11 +344,25 @@ html.layout-tv:not(.jellyflix) .overflowBackdropCard,
 html.layout-tv:not(.jellyflix) .overflowThumbCard {
   width: 22.4vw !important;
 }
-html.layout-tv:not(.jellyflix) .overflowPortraitCard:not(.personCard) .cardFooter,
-html.layout-tv:not(.jellyflix) .overflowPortraitCard:not(.personCard) .cardText,
-html.layout-tv:not(.jellyflix) .overflowSquareCard .cardFooter,
-html.layout-tv:not(.jellyflix) .overflowSquareCard .cardText {
-  display: none !important;
+/* A movie or series poster already carries its title. Seasons, people, albums
+   and playlists look alike without their name. */
+html.layout-tv:not(.jellyflix) .overflowPortraitCard[data-type="Movie"] .cardBox > .cardText,
+html.layout-tv:not(.jellyflix) .overflowPortraitCard[data-type="Series"] .cardBox > .cardText,
+html.layout-tv:not(.jellyflix) .overflowPortraitCard[data-type="Movie"] .cardFooter,
+html.layout-tv:not(.jellyflix) .overflowPortraitCard[data-type="Series"] .cardFooter {
+  display: none;
+}
+/* No poster, only an icon: show the title (TVs without :has() keep the icon). */
+html.layout-tv:not(.jellyflix) .overflowPortraitCard:has(.cardImageContainer > .cardImageIcon) .cardBox > .cardText {
+  display: block;
+}
+/* No picture and no icon: the client writes the title inside the frame. */
+html.layout-tv:not(.jellyflix) .card .cardImageContainer > .cardDefaultText {
+  max-height: 100%;
+  padding: 0 1vw !important;
+  color: #e5e5e5;
+  font-size: 1.15vw !important;
+  text-align: center !important;
 }
 html.layout-tv:not(.jellyflix) .libraryPage .sectionTitle {
   margin: 0 !important;
@@ -282,16 +391,22 @@ html.layout-tv:not(.jellyflix) .libraryPage .verticalSection > .itemsContainer.p
 }
 /* The picture, not its invisible margin, lines up with the row title. */
 html.layout-tv:not(.jellyflix) .emby-scroller > .scrollSlider {
-  margin-left: -0.3125vw;
+  margin-left: -0.42vw;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
-}
-html.layout-tv:not(.jellyflix) .homePage .section0 .emby-scroller > .scrollSlider {
-  margin-left: 0;
 }
 html.layout-tv:not(.jellyflix) .card .cardBox {
   margin: 0.3125vw !important;
   padding: 0 !important;
+}
+/* A card with a title under it must not push its neighbours down. */
+html.layout-tv:not(.jellyflix) .emby-scroller > .scrollSlider > .card {
+  align-self: flex-start;
+  vertical-align: top;
+}
+/* Room for the focus ring between two cards. */
+html.layout-tv:not(.jellyflix) .emby-scroller .card .cardBox {
+  margin: 0.42vw !important;
 }
 html.layout-tv:not(.jellyflix) .verticalSection .sectionTitleContainer {
   margin: 0 !important;
@@ -322,9 +437,26 @@ html.layout-tv:not(.jellyflix) .card:focus .cardText-first {
   color: #fff;
 }
 html.layout-tv:not(.jellyflix) .card .mediaSourceIndicator {
-  width: 1.4vw;
-  height: 1.4vw;
+  width: 1.5vw;
+  height: 1.5vw;
   font-size: 0.75vw;
+}
+html.layout-tv:not(.jellyflix) .card .mediaSourceIndicator .material-icons {
+  font-size: 1vw;
+}
+/* Watched mark and episode count: legible from a sofa. */
+html.layout-tv:not(.jellyflix) body .card .playedIndicator {
+  width: 1.5vw !important;
+  height: 1.5vw !important;
+}
+html.layout-tv:not(.jellyflix) body .card .playedIndicator .indicatorIcon {
+  font-size: 1vw !important;
+}
+html.layout-tv:not(.jellyflix) .card .countIndicator {
+  min-width: 1.5vw !important;
+  height: 1.5vw !important;
+  border-radius: 0.75vw !important;
+  font-size: 0.9vw !important;
 }
 html.layout-tv:not(.jellyflix) .card .itemProgressBar {
   height: 0.25vw !important;
@@ -338,6 +470,12 @@ html.layout-tv:not(.jellyflix) .card.show-focus:focus .cardBox {
 html.layout-tv:not(.jellyflix) .card .cardScalable,
 html.layout-tv:not(.jellyflix) .card .cardImageContainer {
   border-radius: 0.42vw !important;
+}
+/* The TV client frames every picture with a thick transparent border: it showed
+   as a dark frame, pushed the picture off the row title and doubled the ring. */
+html.layout-tv:not(.jellyflix) .card.show-focus .cardBox .cardScalable,
+html.layout-tv:not(.jellyflix) .card.show-focus .cardBox.visualCardBox {
+  border: 0 !important;
 }
 /* Links and buttons turned white with white text on them. */
 html.layout-tv:not(.jellyflix) .button-link:focus,
@@ -353,25 +491,46 @@ html.layout-tv:not(.jellyflix) .itemDetailsGroup .button-link.show-focus:focus {
 }
 
 /* ---- Details ----
-   One block at the lower left: logo or title, facts, summary, buttons,
-   tracks, credits. The stock wrappers dissolve into one grid: rows 1 to 6 are
-   that block, everything else (episodes, seasons, cast...) follows. The
-   ::before gives the block its height, so the next row stays in sight; a
-   longer text simply grows it. */
+   One block: logo or title, facts, summary, buttons, tracks, credits. It
+   starts at the top beside the poster, or sits at the lower left over the art.
+   The stock wrappers dissolve into one grid: rows 1 to 6 are that block,
+   everything else (episodes, seasons, cast...) follows. The ::before gives the
+   block its height, so the next row stays in sight; a longer text grows it. */
 html.layout-tv:not(.jellyflix) .itemDetailPage:not(.hide) {
   display: grid;
   grid-template-columns: 100%;
-  grid-template-rows: 1fr auto auto auto auto auto;
+  grid-template-rows: auto auto auto auto auto 1fr;
   justify-items: start;
-  padding: 0 0 4vw !important;
+  /* At least the height of .headerTop: the client does not scroll by less, and
+     the last row of a short page stayed cut by the screen. */
+  padding: 0 0 9vw !important;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage:not(.hide) {
+  grid-template-rows: 1fr auto auto auto auto auto;
   /* Scrolls with the page: the rows never share the screen with the art. */
-  background: linear-gradient(180deg, rgba(20, 20, 20, 0) 34vw, #141414 54vw) !important;
+  background: linear-gradient(180deg, rgba(20, 20, 20, 0) 30vw, #141414 48vw) !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage::before {
   content: '';
   grid-area: 1 / 1 / 7 / 2;
-  height: 43.5vw;
+  height: 36.5vw;
   pointer-events: none;
+}
+/* A square picture (collection, playlist, album) is less tall. */
+html.layout-tv:not(.jellyflix) .itemDetailPage:has(.detailImageContainer.hide-mobile .squareCard)::before {
+  height: 28vw;
+}
+html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage::before {
+  height: 40vw;
+}
+/* Browser window, lower than a TV screen */
+@media (min-aspect-ratio: 19/10) {
+  html.layout-tv:not(.jellyflix) .itemDetailPage::before {
+    height: 33vw;
+  }
+  html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage::before {
+    height: 35vw;
+  }
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailPageWrapperContainer,
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailPagePrimaryContainer,
@@ -393,11 +552,16 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo {
   left: auto !important;
   right: auto !important;
   width: 28vw !important;
-  height: 9.5vw !important;
+  height: 8vw !important;
   margin: 7vw 0 1vw 4vw !important;
   background-size: contain !important;
   background-repeat: no-repeat !important;
   background-position: left bottom !important;
+}
+@media (min-aspect-ratio: 19/10) {
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo {
+    height: 6vw !important;
+  }
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo.hide {
   display: none !important;
@@ -450,6 +614,11 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .itemMiscInfo {
   color: #d2d2d2;
   font-size: 1.15vw;
 }
+html.layout-tv:not(.jellyflix) .itemDetailPage .mediaInfoOfficialRating {
+  padding: 0.1vw 0.4vw !important;
+  font-size: 0.9vw !important;
+  line-height: 1.3 !important;
+}
 html.layout-tv:not(.jellyflix) .itemDetailPage .overview {
   margin: 0.9vw 0 0 !important;
   padding: 0 !important;
@@ -467,8 +636,19 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .overview-controls {
   justify-content: flex-start !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .overview-expand {
-  margin: 0.3vw 0 0 -1vw !important;
+  margin: 0.5vw 0 0 -0.7vw !important;
+  padding: 0.45vw 0.7vw !important;
+  border-radius: 0.3vw !important;
   font-size: 1.05vw;
+  line-height: 1.3;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview-expand:focus,
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview-expand:focus:hover {
+  outline: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #141414 !important;
+  transform: none !important;
 }
 /* People: date and place of birth */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailSectionContent > :not(.overview):not(.overview-controls) {
@@ -502,6 +682,19 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButto
 html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton:focus {
   transform: none !important;
 }
+/* Watched, favourite: red when on, the white disc is only for the focus. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played:not(.btnPlay):not(:focus),
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating:not(.btnPlay):not(:focus) {
+  background: #e50914 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played:not(:focus) .detailButton-icon::before,
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating:not(:focus) .detailButton-icon::before {
+  color: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnPlaystate.playstatebutton-played:focus .detailButton-icon::before,
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .detailButton.btnUserRating.ratingbutton-withrating:focus .detailButton-icon::before {
+  color: #e50914 !important;
+}
 
 /* Audio and subtitles: two boxes side by side, name above the choice. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections:not(.hide) {
@@ -532,7 +725,7 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections .selectLabel {
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections .emby-select {
   width: 100% !important;
-  height: 2.7vw;
+  height: 3.2vw;
   margin: 0 !important;
   padding: 0 2.6vw 0 1vw !important;
   border: 0 !important;
@@ -552,10 +745,14 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections .selectArrowCont
   top: auto !important;
   right: 0.8vw !important;
   bottom: 0;
-  height: 2.7vw;
+  height: 3.2vw;
+  margin: 0 !important;
   display: flex;
   align-items: center;
   font-size: 1.1vw;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections .selectArrow {
+  margin: 0 !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .trackSelections .emby-select:focus ~ .selectArrowContainer {
   color: #141414 !important;
@@ -591,30 +788,58 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup .content {
   padding: 0;
   overflow: visible;
 }
-html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup .content a {
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup .content a,
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup .focuscontainer-x a {
+  margin: 0 1.6vw 0 0 !important;
   padding: 0 !important;
   color: #e5e5e5;
+  font-size: 1.05vw;
   font-weight: 500;
+}
+/* Links spaced out, without the commas: the focus box covered them. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .itemDetailsGroup .focuscontainer-x {
+  font-size: 0;
 }
 
 /* No art: the poster takes the right side, so the page is never half empty. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile {
   display: block !important;
   position: absolute !important;
-  top: 8vw;
+  top: 7vw;
   right: 4vw;
   left: auto;
-  width: 23vw;
+  width: 19vw;
   height: auto;
   margin: 0 !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .card {
   position: static !important;
   float: none !important;
-  width: 23vw !important;
+  width: 19vw !important;
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard {
+  width: 30vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardBox {
+  margin: 0 !important;
+}
+@media (min-aspect-ratio: 19/10) {
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile,
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .card:not(.backdropCard) {
+    width: 17vw !important;
+  }
+}
+/* No picture: nothing, not a grey square. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardScalable,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardPadder {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardImageContainer[data-src=''] {
+  display: none !important;
 }
 html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage .detailImageContainer.hide-mobile {
   display: none !important;
@@ -630,6 +855,41 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .verticalSection {
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .verticalSection .verticalSection {
   padding-left: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .verticalSection .sectionTitleContainer.padded-left {
+  padding-left: 0 !important;
+}
+/* Albums: track number and length no larger than the title */
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItem-indexnumberleft {
+  flex: 0 0 auto;
+  width: 2.6vw;
+  min-width: 0;
+  margin: 0 !important;
+  color: #a3a3a3;
+  font-size: 1.2vw;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemMediaInfo {
+  font-size: 1.05vw;
+}
+/* Playlists, albums: the only line of a row is its title. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secondary:first-child {
+  color: #e5e5e5;
+  font-size: 1.2vw !important;
+}
+/* Collections: seven posters from edge to edge, as in the libraries. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .collectionItems {
+  width: 100%;
+  min-width: 0;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .collectionItems .verticalSection > .itemsContainer.collectionItemsContainer {
+  margin: 0 0 0 -0.3125vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .collectionItems .portraitCard,
+html.layout-tv:not(.jellyflix) .itemDetailPage .collectionItems .squareCard {
+  width: 13.2vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .collectionItems .backdropCard {
+  width: 23.1vw !important;
 }
 /* The scrolled cards leave by the edge of the screen, as on Home. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .emby-scroller {
@@ -682,18 +942,48 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .listItem .listItemBodyText.secon
 }
 
 /* ---- Library grids: seven posters from edge to edge, tools on the left ---- */
+/* The genre / studio / "see all" page (#/list) has its own wrapper with a second
+   margin, and text buttons: same frame and same icons as the libraries. */
+html.layout-tv:not(.jellyflix) .libraryPage.noSecondaryNavPage:not([id]):not(.itemDetailPage) {
+  padding-top: 6.4vw !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage > .alphaPicker + .padded-left {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemsViewSettingsContainer > .listTextButton-autohide {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .itemsViewSettingsContainer > .listIconButton-autohide:not(.hide) {
+  display: inline-flex !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .itemsViewSettingsContainer,
 html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .flex.focuscontainer-x {
   justify-content: flex-start !important;
   padding: 0.6vw 4vw 1vw 3.4vw !important;
 }
+html.layout-tv:not(.jellyflix) .libraryPage .itemsViewSettingsContainer .paging,
 html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .flex.focuscontainer-x .paging {
   order: 9;
   margin-left: 0.8vw;
+}
+/* Under the grid: only the page arrows, when there are any. */
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer ~ .flex.focuscontainer-x {
+  justify-content: flex-start !important;
+  padding: 0.6vw 4vw 1vw 3.4vw !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer ~ .flex.focuscontainer-x .paging {
+  margin-left: 0.6vw;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer ~ .flex.focuscontainer-x .listPaging > span:only-child {
+  display: none;
 }
 html.layout-tv:not(.jellyflix) .listPaging {
   color: #a3a3a3;
   font-size: 1.05vw !important;
 }
+html.layout-tv:not(.jellyflix) .libraryPage .itemsViewSettingsContainer .paper-icon-button-light,
+html.layout-tv:not(.jellyflix) .libraryPage .listPaging .paper-icon-button-light,
 html.layout-tv:not(.jellyflix) .libraryPage .paper-icon-button-light.autoSize {
   width: 2.9vw;
   height: 2.9vw;
@@ -701,56 +991,603 @@ html.layout-tv:not(.jellyflix) .libraryPage .paper-icon-button-light.autoSize {
   padding: 0;
   font-size: 1.05vw;
 }
+html.layout-tv:not(.jellyflix) .libraryPage .itemsViewSettingsContainer .paper-icon-button-light .material-icons,
+html.layout-tv:not(.jellyflix) .libraryPage .listPaging .paper-icon-button-light .material-icons,
 html.layout-tv:not(.jellyflix) .libraryPage .paper-icon-button-light.autoSize .material-icons {
   font-size: 1.65vw;
 }
+html.layout-tv:not(.jellyflix) .libraryPage .itemsViewSettingsContainer .paper-icon-button-light:focus,
+html.layout-tv:not(.jellyflix) .libraryPage .listPaging .paper-icon-button-light:focus,
 html.layout-tv:not(.jellyflix) .libraryPage .paper-icon-button-light.autoSize:focus {
   background: #fff !important;
   color: #141414 !important;
   transform: none !important;
 }
+/* A filter is on: the client's bubble is blue, and has to stay on its button. */
+html.layout-tv:not(.jellyflix) .btnFilter-wrapper,
+html.layout-tv:not(.jellyflix) .libraryPage .btnFilter {
+  position: relative;
+}
+html.layout-tv:not(.jellyflix) .filterIndicator {
+  top: 0.1vw;
+  right: 0.1vw;
+  width: 1.1vw;
+  height: 1.1vw;
+  background: #e50914;
+  box-shadow: none;
+  color: #fff;
+  font-size: 0.75vw;
+}
+/* Some tabs (Favourites) lack .vertical-wrap. */
+html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .itemsContainer:not(.vertical-list),
 html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap {
+  flex-wrap: wrap;
+  justify-content: flex-start;
   padding-left: 3.6875vw !important;
   padding-right: 3.6875vw !important;
 }
+html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .itemsContainer > .portraitCard,
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .portraitCard,
+html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .itemsContainer > .squareCard,
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .squareCard {
+  width: 14.28% !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .pageTabContent > .itemsContainer > .card,
 html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card {
   margin-bottom: 1.1vw;
 }
+/* "List" view: same rows and same focus as the episodes. */
+html.layout-tv:not(.jellyflix) .libraryPage:not(.itemDetailPage) .itemsContainer.vertical-list {
+  box-sizing: border-box;
+  padding: 0 4vw 0 3.4vw !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage:not(.itemDetailPage) .vertical-list > .listItem {
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 0.4vw 0.6vw !important;
+  border: 0 !important;
+  border-radius: 0.42vw;
+  font-size: 1.2vw;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage:not(.itemDetailPage) .vertical-list > .listItem:focus {
+  outline: 0 !important;
+  background: #333 !important;
+  box-shadow: inset 0 0 0 0.2vw #fff !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage .noItemsMessage p {
+  color: #d2d2d2;
+  font-size: 1.2vw;
+  line-height: 1.5;
+}
+
+/* Letters: centred in the right margin, sharing whatever height the screen has
+   (a browser window is often shorter than 16:9). */
 html.layout-tv:not(.jellyflix) .alphaPicker-fixed {
-  top: 9vw !important;
+  align-self: stretch;
+  top: 7.2vw !important;
   right: 0.9vw !important;
-  bottom: auto !important;
+  bottom: 1.6vw !important;
+}
+html.layout-tv:not(.jellyflix) .alphaPicker-fixed .alphaPickerRow {
+  height: 100%;
+  justify-content: flex-start;
 }
 html.layout-tv:not(.jellyflix) .alphaPicker-fixed .alphaPickerButton {
-  width: 1.6vw !important;
-  height: 1.6vw !important;
+  display: flex;
+  flex: 0 1 1.75vw;
+  align-items: center;
+  justify-content: center;
+  width: 2vw !important;
+  height: auto !important;
+  min-height: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
-  border-radius: 50%;
-  color: #a3a3a3;
-  font-size: 0.9vw !important;
-  line-height: 1.6vw;
+  border-radius: 0.3vw;
+  color: #a3a3a3 !important;
+  font-size: 1.1vw !important;
+  line-height: 1 !important;
 }
-html.layout-tv:not(.jellyflix) .alphaPicker-fixed .alphaPickerButton:focus,
 html.layout-tv:not(.jellyflix) .alphaPicker-fixed .alphaPickerButton-selected {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .alphaPicker-fixed .alphaPickerButton:focus {
   background: #fff !important;
   color: #141414 !important;
   transform: none !important;
 }
 
-/* ---- Sign-in: clear of the logo ---- */
+/* ---- Forms: sign-in, settings, dialogs ----
+   The stock text is 20px whatever the screen: these containers give their
+   content a size that follows it. */
+html.layout-tv:not(.jellyflix) .standalonePage,
+html.layout-tv:not(.jellyflix) .userPreferencesPage,
+html.layout-tv:not(.jellyflix) .dialogContainer,
+html.layout-tv:not(.jellyflix) .toastContainer {
+  font-size: 1.2vw;
+}
+/* Buttons: grey, white only under the focus, never zoomed. */
+html.layout-tv:not(.jellyflix) .raised,
+html.layout-tv:not(.jellyflix) .raised.button-submit,
+html.layout-tv:not(.jellyflix) .raised.button-submit:hover,
+html.layout-tv:not(.jellyflix) .fab {
+  background: #333 !important;
+  color: #fff !important;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .raised:hover,
+html.layout-tv:not(.jellyflix) .raised.button-submit:hover,
+html.layout-tv:not(.jellyflix) .fab:hover {
+  background: #404040 !important;
+}
+html.layout-tv:not(.jellyflix) .raised:focus,
+html.layout-tv:not(.jellyflix) .raised.button-submit:focus,
+html.layout-tv:not(.jellyflix) .fab:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .raised.block {
+  min-height: 3.2vw;
+  margin: 0 0 0.8vw !important;
+  padding: 0.7vw 1vw !important;
+}
+html.layout-tv:not(.jellyflix) .dialogContainer .paper-icon-button-light:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  transform: none !important;
+}
+/* Fields: label, box, help text, all on the same left edge. */
+html.layout-tv:not(.jellyflix) .inputContainer .emby-input:not(.searchfields-txtSearch),
+html.layout-tv:not(.jellyflix) .emby-textarea,
+html.layout-tv:not(.jellyflix) .emby-select-withcolor {
+  min-height: 3.2vw;
+  border: 0 !important;
+  border-radius: 0.3vw !important;
+  background: #333 !important;
+  color: #fff !important;
+  font-size: 1.2vw;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .inputContainer .emby-input:not(.searchfields-txtSearch),
+html.layout-tv:not(.jellyflix) .emby-textarea {
+  padding: 0.6vw 1vw !important;
+}
+html.layout-tv:not(.jellyflix) .emby-select-withcolor {
+  padding: 0 3vw 0 1vw !important;
+  text-overflow: ellipsis;
+}
+html.layout-tv:not(.jellyflix) .emby-select-withcolor > option {
+  background: #202020;
+  color: #fff;
+}
+html.layout-tv:not(.jellyflix) .inputContainer .emby-input:not(.searchfields-txtSearch):focus,
+html.layout-tv:not(.jellyflix) .emby-textarea:focus,
+html.layout-tv:not(.jellyflix) .emby-select-withcolor:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .emby-select-withcolor:focus ~ .selectArrowContainer {
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .standalonePage .inputLabel,
+html.layout-tv:not(.jellyflix) .userPreferencesPage .inputLabel,
+html.layout-tv:not(.jellyflix) .userPreferencesPage .selectLabel,
+html.layout-tv:not(.jellyflix) .dialogContainer .inputLabel,
+html.layout-tv:not(.jellyflix) .dialogContainer .selectLabel {
+  display: block;
+  height: 1.6vw;
+  margin: 0 0 0.4vw !important;
+  color: #d2d2d2;
+  font-size: 1.1vw;
+  line-height: 1.6vw;
+}
+/* The arrow follows the box, also when a help text makes the block taller. */
+html.layout-tv:not(.jellyflix) .userPreferencesPage .selectArrowContainer,
+html.layout-tv:not(.jellyflix) .dialogContainer .selectContainer:not(.selectContainer-inline) .selectArrowContainer {
+  display: flex;
+  align-items: center;
+  top: 2vw !important;
+  right: 0.9vw !important;
+  bottom: auto !important;
+  height: 3.2vw;
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage .selectArrow,
+html.layout-tv:not(.jellyflix) .dialogContainer .selectArrow {
+  margin: 0 !important;
+  font-size: 1.8vw;
+}
+html.layout-tv:not(.jellyflix) .fieldDescription {
+  margin-top: 0.5vw;
+  padding-left: 0 !important;
+  color: #a3a3a3;
+  font-size: 1.05vw;
+  line-height: 1.45;
+}
+html.layout-tv:not(.jellyflix) .fieldDescription.checkboxFieldDescription {
+  margin-top: 0;
+  padding-left: 2.9vw !important;
+}
+html.layout-tv:not(.jellyflix) .emby-checkbox-label {
+  height: 2.4vw;
+  padding-left: 2.9vw !important;
+}
+html.layout-tv:not(.jellyflix) .emby-checkbox-label .checkboxOutline {
+  top: 0.2vw;
+  width: 2vw;
+  height: 2vw;
+  border-width: 0.15vw;
+  border-radius: 0.3vw;
+}
+html.layout-tv:not(.jellyflix) .emby-checkbox-label .checkboxIcon {
+  font-size: 1.7vw;
+}
+/* On = filled, focused = a ring around it: they can be told apart. */
+html.layout-tv:not(.jellyflix) .emby-checkbox:focus + span + .checkboxOutline {
+  overflow: visible;
+  border-color: #fff !important;
+  box-shadow: 0 0 0 0.2vw #141414, 0 0 0 0.45vw #fff;
+}
+
+/* ---- Sign-in: one column, clear of the logo ---- */
 html.layout-tv:not(.jellyflix) #loginPage {
-  padding: 6vw 0 4vw !important;
+  padding: 6vw 0 3vw !important;
+}
+html.layout-tv:not(.jellyflix) #loginPage > div {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 4vw !important;
+}
+html.layout-tv:not(.jellyflix) #loginPage .manualLoginForm,
+html.layout-tv:not(.jellyflix) #loginPage .readOnlyContent {
+  width: 30vw;
+  max-width: none;
+  margin: 0 auto !important;
+}
+html.layout-tv:not(.jellyflix) #loginPage .manualLoginForm > div {
+  margin-top: 0 !important;
+  padding: 0 !important;
+}
+html.layout-tv:not(.jellyflix) #loginPage .manualLoginForm > .justify-content-center {
+  justify-content: flex-start;
+}
+/* Forgotten password, PIN, new server: same column. */
+html.layout-tv:not(.jellyflix) .standalonePage form {
+  box-sizing: border-box;
+  width: 30vw;
+}
+html.layout-tv:not(.jellyflix) .standalonePage .card .cardText {
+  text-align: center !important;
+}
+html.layout-tv:not(.jellyflix) #loginPage #divUsers {
+  margin-bottom: 1.6vw;
+}
+html.layout-tv:not(.jellyflix) #loginPage #divUsers .card {
+  width: 11vw !important;
+}
+html.layout-tv:not(.jellyflix) .standalonePage form h2,
+html.layout-tv:not(.jellyflix) .standalonePage h1 {
+  margin: 0 0 1.6vw !important;
+  padding: 0;
+  font-size: 2vw !important;
+  font-weight: 700;
+  line-height: 1.3;
+}
+html.layout-tv:not(.jellyflix) .standalonePage .inputContainer {
+  margin-bottom: 1.3vw;
+}
+html.layout-tv:not(.jellyflix) #loginPage .checkboxContainer {
+  margin-bottom: 1.3vw;
+}
+html.layout-tv:not(.jellyflix) #loginPage .loginDisclaimerContainer {
+  margin-top: 0.8vw;
+}
+
+/* ---- Settings: one centred column ---- */
+html.layout-tv:not(.jellyflix) .userPreferencesPage form,
+html.layout-tv:not(.jellyflix) .userPreferencesPage .readOnlyContent {
+  box-sizing: border-box;
+  width: 56vw;
+  max-width: none;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage .selectContainer,
+html.layout-tv:not(.jellyflix) .userPreferencesPage .inputContainer,
+html.layout-tv:not(.jellyflix) .userPreferencesPage .checkboxContainer {
+  margin-bottom: 1.6vw;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage .headerUsername {
+  padding-left: 0.9vw !important;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage a.listItem-border {
+  border: 0 !important;
+  border-radius: 0.42vw;
+  color: #e5e5e5;
+  font-weight: 500;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage a.listItem-border:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage a.listItem-border .listItem {
+  min-height: 3.4vw;
+  padding: 0 0.9vw;
+  background: transparent !important;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage a.listItem-border .listItemBody {
+  padding: 0 1.2vw;
+}
+html.layout-tv:not(.jellyflix) .userPreferencesPage .mdl-slider:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 0.45vw rgba(255, 255, 255, 0.45);
+}
+/* Profile: the picture was 200px whatever the screen. */
+html.layout-tv:not(.jellyflix) #userProfilePage .readOnlyContent {
+  margin-bottom: 2vw !important;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage .imagePlaceHolder {
+  flex: none;
+  width: 9vw;
+  max-width: none !important;
+  height: 9vw;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage #image {
+  width: 9vw !important;
+  height: 9vw !important;
+  border-radius: 0.42vw;
+  background-size: cover !important;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage #uploadImage:focus ~ #image {
+  box-shadow: 0 0 0 0.2vw #141414, 0 0 0 0.45vw #fff;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage .readOnlyContent > div:last-child {
+  align-items: flex-start !important;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage .readOnlyContent .raised {
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) #userProfilePage .username {
+  font-size: 2vw !important;
+  font-weight: 700;
+}
+
+/* ---- Menus: a panel over the dimmed page or video ----
+   The stock sheet hides the whole screen behind a plain colour. */
+html.layout-tv:not(.jellyflix) .actionSheet.actionsheet-fullscreen {
+  align-items: center;
+  background: rgba(0, 0, 0, 0.35) !important;
+}
+html.layout-tv:not(.jellyflix) .actionsheet-fullscreen .actionSheetContent {
+  flex: 0 1 auto;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-width: 30vw;
+  max-width: 60vw;
+  padding: 1vw !important;
+  border-radius: 0.42vw;
+  background: #181818;
+  text-align: left;
+}
+html.layout-tv:not(.jellyflix) .actionsheet-fullscreen .actionSheetTitle {
+  margin: 0.6vw 0 1vw !important;
+  padding: 0 1vw;
+  font-size: 1.5vw;
+  font-weight: 700;
+}
+html.layout-tv:not(.jellyflix) .actionsheet-fullscreen .actionSheetText {
+  margin: 0 0 1vw;
+  padding: 0 1vw;
+  color: #a3a3a3;
+}
+html.layout-tv:not(.jellyflix) .actionsheet-fullscreen .actionSheetScroller {
+  width: 100%;
+  max-width: none;
+  max-height: 72vh;
+}
+html.layout-tv:not(.jellyflix) .actionSheet .actionSheetMenuItem {
+  min-height: 3.2vw;
+  padding: 0 1vw;
+  border-radius: 0.3vw;
+  color: #e5e5e5;
+}
+html.layout-tv:not(.jellyflix) .actionSheet .actionSheetMenuItem:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .actionSheet .actionsheetMenuItemIcon {
+  margin: 0 1vw 0 0 !important;
+}
+html.layout-tv:not(.jellyflix) .actionSheet .actionsheetListItemBody {
+  padding: 0.4vw 0 !important;
+}
+/* A flex box cuts a long name without the dots. */
+html.layout-tv:not(.jellyflix) .actionSheet .actionSheetItemText {
+  display: block;
+}
+html.layout-tv:not(.jellyflix) .actionSheet .actionSheetItemAsideText {
+  margin: 0 0 0 3vw;
+}
+/* Only there with a mouse: beside the panel, not over the page title. The
+   margins cancel its width, so the panel stays centred. */
+html.layout-tv:not(.jellyflix) .actionSheet .btnCloseActionSheet {
+  position: static;
+  flex: none;
+  width: 3vw;
+  height: 3vw;
+  margin: 0 1vw 0 -4vw;
+  padding: 0;
+}
+
+/* ---- Dialogs ---- */
+html.layout-tv:not(.jellyflix) .formDialog.dialog-fullscreen {
+  background: #141414 !important;
+}
+/* Questions and messages: the page stays visible behind. */
+html.layout-tv:not(.jellyflix) .formDialog.dialog-fullscreen.align-items-center {
+  background: rgba(20, 20, 20, 0.94) !important;
+}
+html.layout-tv:not(.jellyflix) .formDialog .formDialogHeaderTitle {
+  font-size: 1.7vw;
+  font-weight: 700;
+}
+html.layout-tv:not(.jellyflix) .formDialog.align-items-center .formDialogHeaderTitle {
+  margin-left: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .formDialog .formDialogFooterItem {
+  min-width: 12vw;
+  margin: 0.4vw !important;
+  justify-content: center;
+}
+html.layout-tv:not(.jellyflix) .formDialog .subtitleSearchForm .btnSubmit {
+  margin-top: 1.2vw !important;
+}
+/* Full page dialogs: same header line and margins as the pages. */
+html.layout-tv:not(.jellyflix) .formDialog .formDialogHeader:not(.formDialogHeader-clear) {
+  box-sizing: border-box;
+  height: 5.6vw;
+  padding: 0 4vw 0 3.25vw;
+  background: transparent !important;
+}
+html.layout-tv:not(.jellyflix) .formDialog .formDialogHeader .paper-icon-button-light {
+  width: 3vw;
+  height: 3vw;
+  margin: 0;
+  padding: 0;
+}
+html.layout-tv:not(.jellyflix) .formDialog .dialogContentInner h2 {
+  font-size: 1.5vw;
+  font-weight: 700;
+}
+html.layout-tv:not(.jellyflix) .formDialog .formDialogHeader .dialogHeader {
+  margin-right: -0.75vw;
+}
+html.layout-tv:not(.jellyflix) .formDialog.dialog-fullscreen .dialogContentInner:not(.dialog-content-centered) {
+  padding-left: 4vw !important;
+  padding-right: 4vw !important;
+}
+html.layout-tv:not(.jellyflix) .formDialog .mediaInfoContent {
+  width: auto;
+}
+html.layout-tv:not(.jellyflix) .formDialog .mediaInfoLabel {
+  color: #a3a3a3;
+  font-weight: 400;
+}
+html.layout-tv:not(.jellyflix) .listItemIcon:not(.listItemIcon-transparent) {
+  background-color: #333;
+}
+html.layout-tv:not(.jellyflix) .formDialog .listItem:focus {
+  background: #fff !important;
+  color: #141414 !important;
+  transform: none !important;
+}
+/* The scrolling area takes the focus when nothing else has it: no line. */
+html.layout-tv:not(.jellyflix) .formDialogContent:focus {
+  outline: 0 !important;
+}
+/* Back arrow hidden (no mouse): the title keeps the page margin. */
+html.layout-tv:not(.jellyflix) .mouseIdle-tv .formDialog:not(.align-items-center) .formDialogHeaderTitle {
+  margin-left: 0.75vw !important;
+}
+/* Sort: the focused choice was marked by a faint blue halo. */
+html.layout-tv:not(.jellyflix) .centeredDialog {
+  max-height: 90vh;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog h2 {
+  font-size: 1.5vw;
+  font-weight: 700;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio {
+  display: flex;
+  align-items: center;
+  height: 2.3vw;
+  margin: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio__label {
+  padding: 0.25vw 0.6vw;
+  border-radius: 0.25vw;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio__focus-circle {
+  display: none;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle,
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle {
+  color: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .centeredDialog .mdl-radio__button:focus ~ .mdl-radio__label {
+  background: #fff;
+  color: #141414;
+}
+/* Filters: as tall as its content, names clear of the arrows. */
+html.layout-tv:not(.jellyflix) .dynamicFilterDialog {
+  top: 10vh !important;
+  bottom: auto !important;
+  left: 50% !important;
+  width: 28vw !important;
+  max-height: 80vh !important;
+  margin-left: -14vw !important;
+}
+html.layout-tv:not(.jellyflix) .dynamicFilterDialog .filterDialogContent {
+  padding: 1.2vw !important;
+}
+html.layout-tv:not(.jellyflix) .dynamicFilterDialog .emby-collapse {
+  margin: 0;
+}
+html.layout-tv:not(.jellyflix) .emby-collapsible-button {
+  padding: 0.8vw 1vw !important;
+  border: 0;
+  border-radius: 0.3vw;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .emby-collapsible-button:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .emby-collapsible-title {
+  font-size: 1.2vw;
+}
+html.layout-tv:not(.jellyflix) .dynamicFilterDialog .collapseContent {
+  background: transparent;
+}
+html.layout-tv:not(.jellyflix) .dynamicFilterDialog .resetFilters {
+  width: 100%;
+  justify-content: center;
+  margin: 0.8vw 0 0 !important;
+  font-size: 1.1vw;
+}
+
+/* ---- Messages: inside the screen margins ---- */
+html.layout-tv:not(.jellyflix) .toastContainer {
+  padding: 0 4vw 3vw !important;
+}
+html.layout-tv:not(.jellyflix) .toast {
+  font-size: 1.2vw;
 }
 
 /* ---- Search: letters a remote can aim at, suggestions on the left edge ---- */
+html.layout-tv:not(.jellyflix) #searchPage {
+  padding-top: 6.4vw !important;
+}
 html.layout-tv:not(.jellyflix) #searchPage .searchFields {
-  padding: 1vw 4vw 1.4vw !important;
+  padding: 0.6vw 4vw 1.8vw !important;
 }
 html.layout-tv:not(.jellyflix) #searchPage .searchFields .inputContainer {
   margin: 0 !important;
 }
+/* An empty label pushed the field down, not the magnifier. */
+html.layout-tv:not(.jellyflix) #searchPage .searchFields .inputLabel {
+  display: none;
+}
+html.layout-tv:not(.jellyflix) #searchPage .searchfields-txtSearch {
+  height: 3.4vw;
+  border: 0 !important;
+}
+html.layout-tv:not(.jellyflix) #searchPage .searchfields-txtSearch:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
 html.layout-tv:not(.jellyflix) #searchPage .searchfields-icon {
+  align-self: center;
   margin: 0 0.8vw 0 0 !important;
   font-size: 1.9vw;
 }
@@ -767,8 +1604,8 @@ html.layout-tv:not(.jellyflix) #searchPage .alphaPickerButton {
   margin: 0 0.22vw 0.3vw 0 !important;
   padding: 0 !important;
   border-radius: 0.3vw;
-  color: #d2d2d2;
-  font-size: 1.15vw !important;
+  color: #d2d2d2 !important;
+  font-size: 1.25vw !important;
   line-height: 2.7vw;
   text-align: center;
   transform: none !important;
@@ -781,14 +1618,24 @@ html.layout-tv:not(.jellyflix) #searchPage .searchSuggestions {
   padding-top: 0 !important;
   text-align: left !important;
 }
+html.layout-tv:not(.jellyflix) #searchPage .searchSuggestions .sectionTitle {
+  margin-bottom: 0.6vw !important;
+}
 html.layout-tv:not(.jellyflix) #searchPage .searchSuggestions .button-link {
-  padding: 0.35vw 0 !important;
+  margin-left: -0.7vw !important;
+  padding: 0.35vw 0.7vw !important;
   color: #d2d2d2;
   font-size: 1.15vw;
 }
+html.layout-tv:not(.jellyflix) #searchPage .searchSuggestions .button-link:focus {
+  box-shadow: none !important;
+}
 
 /* ---- Player: no heart, chapter arrows, repeat mode or window button ---- */
-html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons :is(.btnUserRating, .btnPreviousChapter, .btnNextChapter, .btnPip),
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .btnUserRating,
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .btnPreviousChapter,
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .btnNextChapter,
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .btnPip,
 html.layout-tv:not(.jellyflix) .actionSheet .actionSheetMenuItem[data-id="repeatmode"] {
   display: none;
 }
@@ -798,14 +1645,44 @@ html.layout-tv:not(.jellyflix) .videoOsdBottom .osdControls {
   max-width: none;
   padding: 0 4vw !important;
 }
+/* The stock height limit pulled the title up to the edge of the screen. */
 html.layout-tv:not(.jellyflix) .osdHeader .headerTop {
   height: 5.6vw;
+  max-height: none;
   box-sizing: border-box;
   padding: 0 4vw !important;
 }
 html.layout-tv:not(.jellyflix) .osdHeader .pageTitle {
+  display: block;
+  height: auto;
   max-width: 80vw;
-  font-size: 1.9vw;
+  line-height: 1.4;
+}
+/* The stock spacing is in em: same place at every resolution. */
+html.layout-tv:not(.jellyflix) .videoOsdBottom {
+  font-size: 1.04vw;
+}
+/* Times and buttons start and end on the screen margins. */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .osdTextContainer {
+  margin-bottom: 0;
+  padding: 0;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .osdPositionText {
+  margin-right: 0.6vw !important;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .osdDurationText {
+  margin-left: 0.6vw !important;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons {
+  margin: 0 -0.7vw;
+}
+/* Empty on a TV, but its margin left a hole in the row. */
+html.layout-tv:not(.jellyflix) .videoOsdBottom .volumeButtons {
+  margin: 0;
+  padding: 0;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .sliderMarker.watched {
+  background-color: #fff;
 }
 html.layout-tv:not(.jellyflix) .videoOsdBottom .osdPositionText,
 html.layout-tv:not(.jellyflix) .videoOsdBottom .osdDurationText,
@@ -813,11 +1690,14 @@ html.layout-tv:not(.jellyflix) .videoOsdBottom .osdTimeText {
   font-size: 1.15vw;
   font-variant-numeric: tabular-nums;
 }
-html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button {
-  width: 3.4vw;
-  height: 3.4vw;
-  margin: 0 0.4vw 0 0;
-  padding: 0;
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .paper-icon-button-light {
+  width: 3.4vw !important;
+  height: 3.4vw !important;
+  margin: 0 0.4vw 0 0 !important;
+  padding: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons .btnVideoOsdSettings {
+  margin-right: 0 !important;
 }
 html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button .material-icons {
   font-size: 2vw !important;
@@ -836,4 +1716,60 @@ html.layout-tv:not(.jellyflix) .videoOsdBottom .buttons button:focus .material-i
 }
 html.layout-tv:not(.jellyflix) .videoOsdBottom .osdPositionSlider:focus::-webkit-slider-thumb {
   box-shadow: 0 0 0 0.45vw rgba(255, 255, 255, 0.45) !important;
+}
+/* Next episode, skip intro, playback info: sizes that follow the screen. */
+html.layout-tv:not(.jellyflix) .upNextContainer {
+  box-sizing: border-box;
+  width: 32vw;
+  margin: 0 4vw 4vw 0 !important;
+  padding: 1.6vw;
+  border-radius: 0.42vw;
+  background: #181818;
+  font-size: 1.2vw;
+}
+html.layout-tv:not(.jellyflix) .upNextContainer > div {
+  min-width: 0;
+}
+html.layout-tv:not(.jellyflix) .upNextDialog-nextVideoText {
+  font-size: 1.2vw;
+  font-weight: 400;
+}
+html.layout-tv:not(.jellyflix) .upNextDialog-countdownText {
+  color: #fff;
+}
+html.layout-tv:not(.jellyflix) .upNextDialog-title {
+  width: auto;
+  font-size: 1.5vw;
+}
+html.layout-tv:not(.jellyflix) .upNextDialog-buttons {
+  width: auto;
+  justify-content: flex-start;
+}
+html.layout-tv:not(.jellyflix) .upNextDialog-button {
+  margin: 0 0.8vw 0 0;
+}
+html.layout-tv:not(.jellyflix) .skip-button-container {
+  bottom: 11vw;
+}
+html.layout-tv:not(.jellyflix) .skip-button {
+  margin: 0 4vw 0 auto;
+  padding: 0.9vw 1.5vw;
+  border-radius: 0.3vw;
+  background: #333 !important;
+  color: #fff !important;
+  font-size: 1.25vw;
+  transform: none !important;
+}
+html.layout-tv:not(.jellyflix) .skip-button:focus {
+  background: #fff !important;
+  color: #141414 !important;
+}
+html.layout-tv:not(.jellyflix) .playerStats {
+  top: 6vw;
+  left: 4vw !important;
+  border-radius: 0.42vw;
+  font-size: 1vw;
+}
+html.layout-tv:not(.jellyflix) .playerStats-content {
+  font-size: 1vw;
 }
