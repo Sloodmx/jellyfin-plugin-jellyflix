@@ -15,6 +15,7 @@ html.jellyflix.layout-tv body .nf-card-wrap > .nf-card-remove {
 /* The web client sizes its own screens (toolbars, dialogs, settings, search)
    from a root font that stays at 20px: grow it with panels above 1080p. */
 html.jellyflix.layout-tv {
+  font-size: 20px; /* 2021 TVs do not know max() */
   font-size: max(20px, 1.0417vw);
 }
 
@@ -84,6 +85,11 @@ html.jellyflix .nf-tv-brand img {
   width: auto;
   max-width: 14vw;
   object-fit: contain;
+}
+/* Logo chosen for the TV: same size as in the Samsung app (TvLogoCss.cs). */
+html.jellyflix .nf-tv-brand.is-tv-logo img {
+  height: 4vw;
+  max-width: 12vw;
 }
 html.jellyflix .nf-tv-brand .nf-brand-default {
   display: block;

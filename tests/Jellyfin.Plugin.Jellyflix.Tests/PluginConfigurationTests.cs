@@ -193,6 +193,21 @@ public class PluginConfigurationTests
     }
 
     [Fact]
+    public void ConfigPage_KeepsTheTvSettingsInTheTvTab()
+    {
+        var html = ReadConfigPage();
+        var start = html.IndexOf("id=\"amb-cfg-panel-tv\"", StringComparison.Ordinal);
+        var end = html.IndexOf("id=\"amb-cfg-panel-advanced\"", StringComparison.Ordinal);
+        Assert.True(start > 0 && end > start);
+        foreach (var id in new[] { "TvLogoUrl", "TvLogoUrlError", "TvArt", "TvSeriesPosters", "TvImportLine", "TvImportCopy" })
+        {
+            Assert.InRange(html.IndexOf($" id=\"{id}\"", StringComparison.Ordinal), start, end);
+        }
+
+        Assert.Contains("aria-controls=\"amb-cfg-panel-tv\"", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Config_SurvivesXmlRoundTrip()
     {
         var c = new PluginConfiguration
@@ -288,9 +303,10 @@ public class PluginConfigurationTests
     [InlineData("http://example.com/logo.png")]
     public void Normalize_AcceptsSafeBrandLogoUrls(string url)
     {
-        var c = new PluginConfiguration { BrandLogoUrl = url };
+        var c = new PluginConfiguration { BrandLogoUrl = url, TvLogoUrl = url };
         ConfigValidation.Normalize(c);
         Assert.Equal(url, c.BrandLogoUrl);
+        Assert.Equal(url, c.TvLogoUrl);
     }
 
     [Theory]
@@ -303,9 +319,10 @@ public class PluginConfigurationTests
     [InlineData("ftp://example.com/logo.png")]
     public void Normalize_RejectsUnsafeBrandLogoUrls(string url)
     {
-        var c = new PluginConfiguration { BrandLogoUrl = url };
+        var c = new PluginConfiguration { BrandLogoUrl = url, TvLogoUrl = url };
         ConfigValidation.Normalize(c);
         Assert.Equal(string.Empty, c.BrandLogoUrl);
+        Assert.Equal(string.Empty, c.TvLogoUrl);
     }
 
     [Fact]
@@ -387,6 +404,7 @@ public class PluginConfigurationTests
             AccentColor = null!,
             BrandName = null!,
             BrandLogoUrl = null!,
+            TvLogoUrl = null!,
             DefaultAudio = null!,
             Top10Source = null!,
             RowOrder = null!,

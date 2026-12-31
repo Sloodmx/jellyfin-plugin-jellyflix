@@ -52,7 +52,8 @@ internal static class ConfigValidation
         c.AccentColor = AccentColorRegex.IsMatch(accent) ? accent : DefaultAccent;
 
         c.BrandName = CleanText(c.BrandName, 60);
-        c.BrandLogoUrl = SafeBrandLogoUrl(c.BrandLogoUrl) ?? string.Empty;
+        c.BrandLogoUrl = SafeLogoUrl(c.BrandLogoUrl) ?? string.Empty;
+        c.TvLogoUrl = SafeLogoUrl(c.TvLogoUrl) ?? string.Empty;
         c.FeaturedTag = CleanText(c.FeaturedTag, 80);
         c.FeaturedTitle = CleanText(c.FeaturedTitle, 80);
         c.ForgotPasswordUrl = SafeHttpUrl(c.ForgotPasswordUrl) ?? string.Empty;
@@ -223,12 +224,12 @@ internal static class ConfigValidation
     }
 
     /// <summary>
-    /// Validates the configured brand logo URL: empty, absolute http(s) or a
+    /// Validates a configured logo URL: empty, absolute http(s) or a
     /// server-relative single-slash path. Returns null when invalid.
     /// </summary>
     /// <param name="url">URL to check.</param>
     /// <returns>The trimmed safe URL or null.</returns>
-    public static string? SafeBrandLogoUrl(string? url)
+    public static string? SafeLogoUrl(string? url)
     {
         var raw = (url ?? string.Empty).Trim();
         if (raw.Length == 0 || raw.Length > 300 || ContainsUnsafeChars(raw))
@@ -245,13 +246,14 @@ internal static class ConfigValidation
     }
 
     /// <summary>
-    /// Value exposed publicly for the brand logo. Absolute http(s) addresses are
+    /// Value exposed publicly for a logo. Absolute http(s) addresses are
     /// replaced with the local proxy path so the upstream host and any query
     /// tokens stay private. Server-relative and relative local paths are kept.
     /// </summary>
     /// <param name="url">Configured logo URL.</param>
+    /// <param name="proxyPath">Path that serves the image, such as "Jellyflix/BrandLogo".</param>
     /// <returns>The public logo URL.</returns>
-    public static string PublicBrandLogoUrl(string? url)
+    public static string PublicLogoUrl(string? url, string proxyPath)
     {
         var raw = (url ?? string.Empty).Trim();
         if (raw.Length == 0 || ContainsUnsafeChars(raw))
@@ -267,7 +269,7 @@ internal static class ConfigValidation
         if (Uri.TryCreate(raw, UriKind.Absolute, out var uri))
         {
             return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps
-                ? "Jellyflix/BrandLogo"
+                ? proxyPath
                 : string.Empty;
         }
 

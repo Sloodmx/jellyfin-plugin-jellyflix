@@ -25,6 +25,7 @@
     BrandName: '',
     BrandLogoUrl: '',
     BrandLogoSize: 44,
+    TvLogoUrl: '',
     StreamingHome: true,
     ShowSearchBox: true,
     ShowHero: true,
@@ -1006,7 +1007,7 @@
   }
 
   function brandLogoUrl() {
-    var raw = String(cfg.BrandLogoUrl || '').trim();
+    var raw = String((isTv() && cfg.TvLogoUrl) || cfg.BrandLogoUrl || '').trim();
     if (!raw) {
       return '';
     }
@@ -1027,8 +1028,8 @@
     return (h >>> 0).toString(16);
   }
 
-  function brandHash() {
-    return fnv1a(String(cfg.BrandLogoUrl || '') + '|' + (cfg.BrandLogoSize | 0));
+  function brandHash(url) {
+    return fnv1a(url + '|' + (cfg.BrandLogoSize | 0));
   }
 
   /* Logos are often drawn in the middle of a large transparent canvas
@@ -1039,9 +1040,10 @@
   function logoSource(url) {
     url = String(url || '');
     var proxy = base + 'Jellyflix/BrandLogo';
-    var v = 'v=' + brandHash();
-    if (url === proxy || url.indexOf(proxy + '?') === 0) {
-      return proxy + '?' + v;
+    var v = 'v=' + brandHash(url);
+    var path = url.split('?')[0];
+    if (path === proxy || path === base + 'Jellyflix/TvLogo') {
+      return path + '?' + v;
     }
     if (/^https?:/i.test(url)) {
       var sameOrigin = false;
@@ -1145,7 +1147,7 @@
     a.textContent = '';
     var logo = brandLogoUrl();
     var name = brandName();
-    a.classList.remove('is-logo', 'is-text', 'is-jellyfin');
+    a.classList.remove('is-logo', 'is-tv-logo', 'is-text', 'is-jellyfin');
     a.setAttribute('aria-label', name || 'Jellyfin');
     if (logo && !logoFailed(logo)) {
       var img = el('img');
@@ -1162,6 +1164,9 @@
       });
       a.appendChild(img);
       a.classList.add('is-logo');
+      if (isTv() && cfg.TvLogoUrl) {
+        a.classList.add('is-tv-logo');
+      }
     } else if (name) {
       a.appendChild(el('span', 'nf-brand-text', name));
       a.classList.add('is-text');

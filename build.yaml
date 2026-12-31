@@ -1,7 +1,7 @@
 ---
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
-version: "1.5.0.1"
+version: "1.5.0.2"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
@@ -17,6 +17,7 @@ owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"
 changelog: >
+  1.5.0.2: New TV tab in the settings, with a logo for TVs. Samsung TVs: rows of the details pages start at the left again on apps built with client 10.11, title art also shows when the TV uses the server's local address, and a lone new episode shows the poster of its series. Seerr cards find more descriptions (needs a TMDb API key). Requires Jellyfin 12.4+.
   1.5.0.1: Seerr cards show the title's description when the list has none, the Seerr logo in the search field gives way to the clear button, the last search suggestions are no longer cut on phones, and film art no longer shows behind the home and library rows. Requires Jellyfin 12.4+.
   1.5.0.0: Samsung TVs (tv.css) redrawn on every screen, with title art and nothing to set on the TV. Continue Watching also shows the next episode of started series, the back arrow returns where you were, end time in the player, one pause screen with Jellyfin Enhanced, and many fixes on phones, My List, search, Seerr and title pages. Behind a reverse proxy, set Known proxies in Jellyfin. Requires Jellyfin 12.4+.
   1.4.0.8: The calendar shows everything coming out: every series in the library, movies, what Radarr and Sonarr are waiting for and your own Seerr requests (through Jellyfin Enhanced). New optional welcome guide, a pop-up you write yourself for first-time users. Requires Jellyfin 12.4+.

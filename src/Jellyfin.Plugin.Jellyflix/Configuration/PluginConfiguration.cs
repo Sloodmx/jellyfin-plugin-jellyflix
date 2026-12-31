@@ -275,6 +275,18 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool TvArt { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets an absolute http(s) or server-relative image address used as the logo
+    /// on TVs. Empty keeps the brand logo, or Jellyfin's when there is none.
+    /// </summary>
+    public string TvLogoUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a newly added episode shows the poster of
+    /// its series, instead of its own picture, in the "recently added" rows of TV apps.
+    /// </summary>
+    public bool TvSeriesPosters { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.
     /// </summary>
     public bool HideMyMediaRow { get; set; } = true;

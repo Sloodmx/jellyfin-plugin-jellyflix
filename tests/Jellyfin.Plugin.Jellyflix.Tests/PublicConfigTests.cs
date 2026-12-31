@@ -28,7 +28,7 @@ public class PublicConfigTests
 
         var configProps = typeof(PluginConfiguration).GetProperties().Select(p => p.Name).ToHashSet();
         var dtoProps = typeof(PublicJellyflixConfig).GetProperties().Select(p => p.Name).ToHashSet();
-        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel", "WelcomePages", "WelcomeRevision", "TvArt" };
+        var secrets = new[] { "TmdbApiKey", "PosterWallLibraryIds", "UpdateChannel", "WelcomePages", "WelcomeRevision", "TvArt", "TvSeriesPosters" };
         var computedProps = new[] { "HasTmdb" };
 
         Assert.DoesNotContain("TmdbApiKey", dtoProps);
@@ -117,6 +117,7 @@ public class PublicConfigTests
         var config = new PluginConfiguration { BrandLogoUrl = configured };
         var dto = PublicJellyflixConfig.From(config);
         Assert.Equal(expected, dto.BrandLogoUrl);
+        Assert.Equal(expected.Replace("BrandLogo", "TvLogo", StringComparison.Ordinal), PublicJellyflixConfig.From(new PluginConfiguration { TvLogoUrl = configured }).TvLogoUrl);
 
         var json = JsonSerializer.Serialize(dto);
         Assert.DoesNotContain("token=secret", json, StringComparison.Ordinal);
