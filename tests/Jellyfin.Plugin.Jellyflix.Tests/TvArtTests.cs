@@ -96,17 +96,15 @@ public sealed class TvArtTests : IDisposable
     [Fact]
     public void Build_WritesOneRulePerTitle()
     {
-        var movie = new TvArtService.Title(Guid.NewGuid(), false, true);
-        var series = new TvArtService.Title(Guid.NewGuid(), true, true);
-        var set = new TvArtService.Title(Guid.NewGuid(), false, false);
-        var css = TvArtService.Build([set, movie, series], 0);
+        var movie = new TvArtService.Title(Guid.NewGuid(), false);
+        var series = new TvArtService.Title(Guid.NewGuid(), true);
+        var set = new TvArtService.Title(Guid.NewGuid(), false);
+        var css = TvArtService.Build([set, movie, series]);
 
-        Assert.Contains($"--amb-home-art:url(../Items/{movie.Id:N}/Images/Backdrop", css, StringComparison.Ordinal);
         Assert.Contains($".btnPlaystate[data-id=\"{movie.Id:N}\"]{{", css, StringComparison.Ordinal);
         Assert.Contains($".btnPlaystate[data-id=\"{series.Id:N}\"],.parentName a[data-id=\"{series.Id:N}\"]{{", css, StringComparison.Ordinal);
         Assert.Contains($".btnPlaystate[data-id=\"{set.Id:N}\"]{{", css, StringComparison.Ordinal);
-        Assert.DoesNotContain("--amb-home-art", TvArtService.Build([set], 0), StringComparison.Ordinal);
-        Assert.Empty(TvArtService.Build([], 0));
+        Assert.Empty(TvArtService.Build([]));
     }
 
     [Theory]

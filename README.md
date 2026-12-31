@@ -42,7 +42,7 @@ Requires **Jellyfin 12.4 or later**. Not affiliated with Netflix, Inc., The Movi
 
 ## New in 1.5
 
-- **Samsung TVs:** every screen is redrawn, with title art on Home and the title pages. Users have nothing to set on their TV.
+- **Samsung TVs:** every screen is redrawn, with title art on the title pages. Users have nothing to set on their TV.
 - **Continue Watching** also shows the next episode of each series you have started.
 - **Back arrow:** returns to the page you came from, where you left it.
 - **Player:** the end time is next to the volume, and there is only one pause screen when Jellyfin Enhanced is installed.
@@ -150,7 +150,7 @@ The Samsung Tizen app ships its own copy of the web client, so the plugin script
 
 Use this import only for TV apps that **cannot load the web client from your server** and therefore cannot receive the injected script. The build is scoped to the TV layout, so browsers are not affected. It restyles colours, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. It also works with **Enable the skin** turned off.
 
-Title art on Home and the details pages shows by itself, with nothing to set on the TV, once a user has signed in from the same IP address in the last 30 days. After the very first sign-in, or when the IP address changes, close and reopen the app. A title added while the app is open gets its art at the next start. Behind a reverse proxy, set Jellyfin's **Known proxies** first: otherwise every visitor seems to have the same address and would receive the art. **Title art in TV apps** in the TV tab turns it off (see [Privacy](#privacy)).
+Title art on the details pages shows by itself, with nothing to set on the TV, once a user has signed in from the same IP address in the last 30 days. After the very first sign-in, or when the IP address changes, close and reopen the app. A title added while the app is open gets its art at the next start. Behind a reverse proxy, set Jellyfin's **Known proxies** first: otherwise every visitor seems to have the same address and would receive the art. **Title art in TV apps** in the TV tab turns it off (see [Privacy](#privacy)).
 
 To put your own logo at the top left of the TV, set **TV logo URL** in the same tab. Other TV settings are there too, with the import line ready to copy.
 
@@ -208,7 +208,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | **TV** | | |
 | TV logo URL (`TvLogoUrl`) | empty | Optional image (https://... or /path) shown top left on TVs, square or wide. Empty uses the brand logo, or Jellyfin's own when there is none. |
 | Series poster for new episodes (`TvSeriesPosters`) | on | In the recently added rows, a single new episode shows the poster of its series instead of its own picture. |
-| Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on Home and the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
+| Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
