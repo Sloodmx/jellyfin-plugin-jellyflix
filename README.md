@@ -4,9 +4,11 @@
 
 **English** | [Français](README.fr.md)
 
-**A Netflix-style skin for the Jellyfin web client, shipped as a server plugin.** Install it once on the server and every browser, plus the official apps that load the web client from the server, gets the new look. Nothing to install on the clients; disable the plugin and the stock interface is back at the next page load. The only file the plugin writes is a small per-user preferences file in its own data folder.
+**A Netflix-style skin for Jellyfin, shipped as a server plugin.** Install it once on the server: browsers and the apps that load the web client from it get the new look, on computers, phones and TVs. Nothing to install on the devices. Turn it off and the stock interface is back at the next page load.
 
-Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin project.
+**[Install](#install)** · **[TVs](#tv-apps-samsung-tizen)** · **[Settings](#settings)** · **[Privacy](#privacy)** · **[Changelog](CHANGELOG.md)**
+
+Requires **Jellyfin 12.4 or later**. Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin project.
 
 ![Home](assets/screens/home.webp)
 
@@ -14,103 +16,87 @@ Not affiliated with Netflix, Inc., The Movie Database (TMDb) or the Jellyfin pro
 |---|---|
 | ![Hover preview](assets/screens/preview.webp) | ![Top 10](assets/screens/top10.webp) |
 
-| Details | My List |
+| Movie page | Series page |
 |---|---|
-| ![Details](assets/screens/details.webp) | ![My List](assets/screens/mylist.webp) |
+| ![Movie page](assets/screens/details.webp) | ![Series page](assets/screens/episodes.webp) |
 
-| Library | Sign-in |
+| Library | My List |
 |---|---|
-| ![Library](assets/screens/library.webp) | ![Sign-in](assets/screens/login.webp) |
+| ![Library](assets/screens/library.webp) | ![My List](assets/screens/mylist.webp) |
 
-| Player (paused) | Phone |
+| Player | Sign-in |
 |---|---|
-| ![Player paused](assets/screens/player.webp) | ![Phone](assets/screens/phone.webp) |
+| ![Player](assets/screens/player.webp) | ![Sign-in](assets/screens/login.webp) |
+
+| TV (LG, TV browsers) | TV (Samsung app) |
+|---|---|
+| ![TV interface](assets/screens/tv.webp) | ![Samsung app](assets/screens/tv-samsung.webp) |
+
+| Phone |
+|---|
+| ![Phone: home, movie page and library](assets/screens/phone.webp) |
 
 | Settings |
 |---|
 | ![Settings](assets/screens/settings.webp) |
 
+## New in 1.5
+
+- **Samsung TVs:** every screen is redrawn, with title art on Home and the title pages. Users have nothing to set on their TV.
+- **Continue Watching** also shows the next episode of each series you have started.
+- **Back arrow:** returns to the page you came from, where you left it.
+- **Player:** the end time is next to the volume, and there is only one pause screen when Jellyfin Enhanced is installed.
+- **Phones:** many fixes in search, My List, Seerr pages, title pages and the player.
+
+Everything else is in the [changelog](CHANGELOG.md).
+
 ## Features
 
-### Look and navigation
-- Netflix layout: top navigation bar (bottom tab bar on phones), dark palette, one accent colour (Netflix red `#e50914` by default) applied across the whole skin, bundled Inter font.
-- Navigation order: Movies, TV Shows, My List, then any tab added by the Custom Tabs plugin. Collections are left out.
-- Branding: your own name or logo in the top-left corner and on the sign-in page.
-- Back button in the top bar, edge swipe to go back on phones, logo as the home button.
-- Header search that keeps the focus while you type.
-
 ### Home
-- Billboard with the title logo, Play, More info and My List, optional muted trailer (poster card on phones). The billboard honours reduced motion: with `prefers-reduced-motion` it does not auto-advance or autoplay trailers, and it holds still while the mouse or the keyboard focus is on it.
-- Full-width poster rows: Continue Watching, New Movies / New TV Shows, Top 10, seasonal row, Coming Soon, My List, Because You Watched, Because You Liked, New Episodes, a hand-picked row and genre rows. Every built-in row - including Continue Watching, New Movies / New TV Shows, Coming Soon and the hand-picked row - can be ticked on or off and reordered in the settings. Optional **recipe rows** (4K & HDR, Dolby Vision, Hidden Gems, Short & Sweet, Returning Shows, New This Month, Critically Acclaimed, Trending This Week) can be enabled in the Rows tab.
-- **Row arrows like Netflix**: the last poster shown becomes the first one after a click, with an eased glide. Shift+wheel and trackpad scrolling on desktop, free momentum swiping on phones.
-- **Top 10**: what is hot right now on TMDb — daily trends, weekly trends, and popular movies/series — matched to your library (fetched server-side and refreshed hourly; daily trends rank above weekly, which rank above popular picks), topped up with the most played titles only if fewer than 10 library matches exist. One line on desktop, giant outlined numerals. The **Trending** source requires a TMDb API v3 key set by the administrator (`TmdbApiKey`); without a key (or when TMDb is unreachable) the row falls back to the most played titles on the server. Choose **Local** to never call TMDb.
-- **Seasonal row**: Christmas in December, Halloween in October, Valentine's Day, Easter and summer, picked from metadata tags/keywords (two matching keywords or the holiday in the title, so a film with a single Christmas scene stays out).
-- **Hand-picked row**: tag movies or series (Edit metadata > Tags) to give them their own row.
-- **Coming Soon**: upcoming episodes of followed series in the next 7 days, with an air-date pill, episode code and a **See all** button that opens the full week calendar.
-- **Next episode badges**: series cards show the date of their next upcoming episode ("Today", "Tomorrow" or the short date), with season, episode and title in the tooltip.
-- Continue Watching holds the titles in progress and the next episode of each started series, last watched first.
-- Badges: "Recently added" ribbon, a watched check mark, time left on Continue Watching.
+- **Billboard** with the title logo, Play, More info and My List. Muted trailers are optional. It holds still while the mouse or the keyboard focus is on it.
+- **Rows:** Continue Watching, New Movies, New TV Shows, Top 10, Coming Soon, My List, Because You Watched, Because You Liked, New Episodes, a seasonal row (Christmas, Halloween...), a hand-picked row and genres. Each one can be turned off or moved.
+- **Extra rows,** off by default: 4K & HDR, Dolby Vision, Hidden Gems, Short & Sweet, Returning Shows, New This Month, Critically Acclaimed, Trending This Week.
+- **Top 10** from TMDb trends found in your library, or from the most played titles on your server. Trends need a TMDb API key.
+- **Hover preview** on computers: art, rating, runtime, end time and quality, with Play, My List, watched and remove buttons.
 
-### Hover preview (desktop)
-- Hovering a poster opens a card with the backdrop, title logo, year, rating, runtime, "Ends at" time and quality.
-- Quick actions: Play / Resume, My List (+, fills to ✓ when in the list), watched (check, white when watched), Remove from Continue Watching, Jellyfin's item menu and More info.
-- Opens even when the pointer was already on the poster (after a scroll or a reload).
-
-### My List
-- **My List is Jellyfin's Favorites list** (the same list as Jellyfin's native heart and Favorites tab), so it stays in sync across Jellyfin apps and devices. Nothing new is stored.
-- The button shows **+** to add and **✓** once a title is in the list. Turning **My List buttons** off hides the buttons on the billboard, in hover previews and in similar titles.
-- A real list page like Movies and TV Shows: big title with the count, Play All, Shuffle, sort and filter, movies and TV shows under their own headings.
-
-### Libraries
-- Movies and TV Shows pages with a clean poster grid, the view menu (Movies, Suggestions, Genres...) as a chevron next to the title, no buttons over the posters (the hover preview has them).
-
-### Details page
-- Title logo over the backdrop (localized and original titles hidden when a logo exists), quality chips (4K, HDR, Dolby Vision, Atmos, DTS:X, 5.1, CC), "Ends at" time.
-- When a title has several versions, a **version/source selector** lets you pick one (for example 4K, 1080p or Director's Cut).
-- "Play S1:E4" on series, redesigned episode list with optional spoiler blur (applies to the redesigned list) and watched toggles. Multi-episode files are labelled with their range (`S01E01-E02`); date-based daily shows are labelled by air date when they have no episode number.
-- If the episode list fails to load, an error state with a **Retry** button appears instead of an empty page.
-- Upcoming episodes: Jellyflix's series episode list shows unaired episodes as dashed placeholders with the air date, an **UPCOMING** badge and the days remaining; they are never playable and do not count in watched totals. Episodes come from Jellyfin's virtual unaired episodes when present; otherwise, if an administrator set `TmdbApiKey`, the plugin fetches them directly from TMDb. The library must carry a TMDb series id (from metadata).
-- Missing episodes: already-aired episodes absent from the library appear as amber placeholders with an **AIRED** date, are never playable or counted in watched totals, and can be grouped when more than 3 consecutive episodes are missing (expand/fold the stack). When Jellyfin Enhanced/Seerr is installed, a **Request** button asks for that season using the series' TMDb id.
+### Movies and series
+- Title logo over the art, quality badges (4K, HDR, Dolby Vision, Atmos...), end time, and a version picker when a title has several files.
+- Redesigned episode list with watched toggles. Pictures and summaries of unwatched episodes can be blurred.
+- **Upcoming and missing episodes** are shown with their air date. With Jellyfin Enhanced and Seerr, a **Request** button asks for the missing season.
+- **My List is Jellyfin's Favorites list,** so it follows you on every Jellyfin app.
 
 ### Player
-- Restyled controls, skip button and next-episode card; audio and subtitles are in the settings menu.
-- Quality menu with one entry per resolution ("1080p", "720p"), which picks its highest bitrate; the entry in use shows the resolution actually playing, with audio tracks labelled correctly (no mismatched audio labels).
-- Buffering-aware quality: after repeated significant stalls (or one long stall) during automatic playback, the player lowers the streaming bitrate and shows a **Restore quality** action. The temporary limit is remembered per user for up to 2 hours and can be restored at any time. It never overrides a quality you picked yourself, and needs an account allowed to transcode video.
-- Full-screen **Playing Next** screen when the native next-episode prompt appears: backdrop, series and episode, air date, summary, countdown, Play and Watch credits.
-- French dubs are told apart when the files allow it: "French (VFQ)", "French (VFF)", "French (VFI)".
-- Pause screen with the title logo, summary and end time.
-
-### Sign-in page
-- Centered dark card over Jellyfin's splash screen (or an optional poster wall).
-- Works with password managers, optional external "Forgot password" link.
-- The poster wall is **off by default**, opt-in, and is only shown on the public sign-in page to visitors who are not signed in. It shows random posters from the movie and TV libraries you select (ratings above 13 are skipped); no posters are shown until at least one library is chosen with `PosterWallLibraryIds`.
-
-### Works with other plugins
-- **Jellyfin Enhanced (Seerr)**: the Recommendations page fits the skin (no extra title, readable filter pills, no sticky band), and studio, network and genre pages open correctly from a Custom Tabs tab. Its lists load in the background while the home page is idle.
-- **Custom Tabs**: its tabs are listed in the Jellyflix navigation.
-- **Coexistence**: DOM changes are guarded so plugins that also patch the web client (File Transformation, GetAvatar, etc.) keep working. If you find a conflict, please report it with your plugin list.
-
-### Made for each user
-
-- **Audio version:** Quebec French (VFQ), France French (VFF) or original version, chosen once in the profile menu. The server applies it, so TV and mobile apps follow it too. A server-side default can be set for users who have not chosen a version.
-- **Thumbs up / down:** likes feed a "Because You Liked" row; a thumbs down keeps a title out of the suggestions. Asked once when a movie or show ends.
-- **Watch history** by day, with a check to take a title out or put it back.
-- **Calendar**: a full-screen week view (Monday to Sunday) of everything coming out, grouped by day. **All** holds the episodes of every series in your library, what **Radarr and Sonarr** are waiting for, with their dates and a check mark once downloaded, and your own requests. Titles that are not on the server yet are outlined and open their request page (Seerr), else their TMDb page. **My requests** keeps only what you asked for in Seerr. Radarr, Sonarr and Seerr are read through [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced), where their addresses and keys are set: Jellyflix stores none. Without Radarr or Sonarr, the movies (cinema and digital, for the country set in Jellyfin) and popular scripted series TMDb announces take their place; little-known titles are left out. The library selector lists series and movie libraries; a movie library shows all upcoming movies. TMDb data needs a TMDb API key. Accounts with parental controls only see titles from the library. **See all** from the Coming Soon home row opens it.
-- **Taste Seed**: "Refine my recommendations" in the profile menu lets you pick at least 3 titles you like; they are saved as Jellyfin thumbs up to seed your recommendations.
-- **Welcome guide**: pages you write yourself (install the phone app, where to request a movie...) shown in a pop-up the first time each user signs in.
+- One settings menu for quality, audio and subtitles, with one entry per resolution.
+- Full-screen **Playing Next**, skip button, and a pause screen with the logo, summary and end time.
+- **Unstable connection:** after repeated stalls in automatic quality, the player lowers the bitrate and offers to restore it. It never overrides a quality you picked yourself.
 - **Are you still watching?** after 3 episodes without input, adjustable or off.
-- **Per-user isolation:** preferences are saved in `DataPath/jellyflix/users.json` (moved there automatically from the old location) and cached data is isolated per signed-in user, so one user's choices never appear for another.
+
+### For each user
+- **Audio version:** Quebec French (VFQ), France French (VFF) or original version, chosen once and applied on every device. The server can set a default.
+- **Calendar** of the week: episodes of every series in the library, what Radarr and Sonarr are waiting for, and Seerr requests (through Jellyfin Enhanced). Without Radarr or Sonarr, TMDb's releases take their place and need an API key.
+- **Thumbs up and down,** watch history, and **Refine my recommendations** to pick titles you like.
+- **Welcome guide:** pages you write yourself, shown once to each user. Off by default.
 
 ### Phones and TVs
-- Phones: stacked details, full-width Play, bottom tab bar, readable Top 10 numerals.
-- **TV layout** (LG webOS app, TV browsers): a ten-foot interface built for the remote. Full-screen billboard, then rows with the focused title's art, logo and summary above them, a top menu with search, libraries, clock and profile, and rows that remember where you were. The **LG webOS app loads the web client from your server**, so the plugin script is injected automatically and no CSS import is needed.
-- **Samsung (Tizen) app**: ships its own copy of the web client and cannot receive the script, so it uses a CSS-only build imported through Jellyfin's custom CSS - see [TV apps (Samsung Tizen)](#tv-apps-samsung-tizen).
-- Reduced motion is honoured everywhere: animations are skipped, the billboard does not auto-advance or autoplay trailers.
+- **Phones:** bottom tab bar, swipe back, full-width Play button and stacked title pages.
+- **TVs:** a menu and rows made for the remote. What each TV can show depends on its app:
 
-### Privacy and permissions
-- Optional: stop non-administrators from changing their profile picture (button hidden and the server refuses uploads/deletes).
-- The account list on the sign-in page is hidden by default.
-- No analytics or tracking; see [Privacy](#privacy) for the full list of network requests.
+| Device | What you get |
+|---|---|
+| LG (webOS app), TV browsers | The full Jellyflix TV interface, automatically |
+| Samsung (Tizen app) | The Jellyflix look, with [one line of custom CSS](#tv-apps-samsung-tizen) |
+| Android TV, Google TV, Fire TV, Apple TV, Roku | Nothing: these apps draw their own interface |
+
+### For the administrator
+- Your own name, logo and accent colour, and an optional poster wall on the sign-in page.
+- Settings page in the dashboard, applied at the next page load, with updates from the same page.
+- Optional: stop users from changing their profile picture.
+- No analytics or tracking. See [Privacy](#privacy).
+
+### With other plugins
+- **Jellyfin Enhanced (Seerr):** the Recommendations page and its studio, network and genre pages fit the skin and load in the background.
+- **Custom Tabs:** its tabs are in the Jellyflix menu.
+- Found a conflict? [Report it](https://github.com/Sloodmx/jellyfin-plugin-jellyflix/issues) with your list of plugins.
 
 ## Compatibility
 
@@ -150,7 +136,7 @@ Jellyfin's plugin catalog only follows stable releases. Jellyflix also has an ad
 3. Click **Check for updates**, then **Install update** when a new build is offered.
 4. Restart Jellyfin to load the new plugin DLL.
 
-Nothing is downloaded or installed automatically. The `dev` channel points to the rolling `dev-latest` pre-release built from the `dev` branch (shown as `v1.4.0.3-dev`, while a stable release is `v1.4.0.3`; Jellyfin's own plugin page only shows the number. The updater compares the DLL fingerprint). Before replacing files, the plugin saves a ZIP backup of the current plugin folder in `<DataPath>/jellyflix/backups/`. The plugin folder must be writable by Jellyfin; Docker users may need to fix ownership if the button reports a write error.
+Nothing is downloaded or installed automatically. The `dev` channel points to the rolling `dev-latest` pre-release built from the `dev` branch (shown as `v1.5.0.0-dev`, while a stable release is `v1.5.0.0`; Jellyfin's own plugin page only shows the number. The updater compares the DLL fingerprint). Before replacing files, the plugin saves a ZIP backup of the current plugin folder in `<DataPath>/jellyflix/backups/`. The plugin folder must be writable by Jellyfin; Docker users may need to fix ownership if the button reports a write error.
 
 ## TV apps (Samsung Tizen)
 

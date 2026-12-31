@@ -4,9 +4,11 @@
 
 [English](README.md) | **Français**
 
-**Un habillage façon service de streaming pour le client web de Jellyfin, livré sous forme de plugin serveur.** Installez-le une fois sur le serveur : tous les navigateurs, ainsi que les applications officielles qui chargent le client web depuis le serveur, prennent le nouveau look. Rien à installer côté client ; désactivez le plugin et l'interface d'origine revient au prochain chargement de page. Le seul fichier écrit par le plugin est un petit fichier de préférences par utilisateur, dans son propre dossier de données.
+**Un habillage façon Netflix pour Jellyfin, sous forme de plugin serveur.** Installez-le une fois sur le serveur : les navigateurs et les applications qui chargent le client web depuis celui-ci prennent le nouveau look, sur ordinateur, téléphone et télévision. Rien à installer sur les appareils. Désactivez-le et l'interface d'origine revient au prochain chargement de page.
 
-Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfin.
+**[Installation](#installation)** · **[Télévisions](#applications-tv-samsung-tizen)** · **[Réglages](#réglages)** · **[Confidentialité](#confidentialité)** · **[Nouveautés (en anglais)](CHANGELOG.md)**
+
+Nécessite **Jellyfin 12.4 ou plus récent**. Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfin.
 
 ![Accueil](assets/screens/home.webp)
 
@@ -14,103 +16,87 @@ Non affilié à Netflix, Inc., à The Movie Database (TMDb) ni au projet Jellyfi
 |---|---|
 | ![Aperçu au survol](assets/screens/preview.webp) | ![Top 10](assets/screens/top10.webp) |
 
-| Détails | Ma liste |
+| Page d'un film | Page d'une série |
 |---|---|
-| ![Détails](assets/screens/details.webp) | ![Ma liste](assets/screens/mylist.webp) |
+| ![Page d'un film](assets/screens/details.webp) | ![Page d'une série](assets/screens/episodes.webp) |
 
-| Bibliothèque | Connexion |
+| Bibliothèque | Ma liste |
 |---|---|
-| ![Bibliothèque](assets/screens/library.webp) | ![Connexion](assets/screens/login.webp) |
+| ![Bibliothèque](assets/screens/library.webp) | ![Ma liste](assets/screens/mylist.webp) |
 
-| Lecteur (en pause) | Téléphone |
+| Lecteur | Connexion |
 |---|---|
-| ![Lecteur en pause](assets/screens/player.webp) | ![Téléphone](assets/screens/phone.webp) |
+| ![Lecteur](assets/screens/player.webp) | ![Connexion](assets/screens/login.webp) |
+
+| TV (LG, navigateurs TV) | TV (application Samsung) |
+|---|---|
+| ![Interface TV](assets/screens/tv.webp) | ![Application Samsung](assets/screens/tv-samsung.webp) |
+
+| Téléphone |
+|---|
+| ![Téléphone : accueil, page d'un film et bibliothèque](assets/screens/phone.webp) |
 
 | Réglages |
 |---|
 | ![Réglages](assets/screens/settings.webp) |
 
+## Nouveautés de la 1.5
+
+- **TV Samsung :** tous les écrans sont redessinés, avec une image de fond sur l'accueil et les pages de titres. Les utilisateurs n'ont rien à régler sur leur TV.
+- **Continuer à regarder** affiche aussi l'épisode suivant de chaque série commencée.
+- **Flèche Retour :** ramène à la page précédente, là où vous l'aviez laissée.
+- **Lecteur :** l'heure de fin est à côté du volume, et il n'y a plus qu'un seul écran de pause quand Jellyfin Enhanced est installé.
+- **Téléphones :** nombreuses corrections dans la recherche, Ma liste, les pages Seerr, les pages de titres et le lecteur.
+
+Le reste est dans la [liste des changements](CHANGELOG.md) (en anglais).
+
 ## Fonctionnalités
 
-### Apparence et navigation
-- Mise en page façon Netflix : barre de navigation en haut (barre d'onglets en bas sur téléphone), palette sombre, une couleur d'accent (le rouge Netflix `#e50914` par défaut) appliquée à toute l'interface, police Inter intégrée.
-- Ordre de navigation : Films, Séries, Ma liste, puis les onglets ajoutés par le plugin Custom Tabs. Les collections sont masquées.
-- Personnalisation de la marque : votre nom ou votre logo en haut à gauche et sur la page de connexion.
-- Bouton Retour dans la barre du haut, glissement depuis le bord pour revenir en arrière sur téléphone, logo servant de bouton Accueil.
-- Recherche dans l'en-tête qui garde le focus pendant la saisie.
-
 ### Accueil
-- Bandeau (billboard) avec le logo du titre, Lecture, Plus d'infos et Ma liste, bande-annonce muette en option (carte affiche sur téléphone). Le bandeau respecte les animations réduites : avec `prefers-reduced-motion`, il ne défile pas tout seul et ne lance pas de bande-annonce, et il s'arrête tant que la souris ou le focus clavier est dessus.
-- Rangées d'affiches pleine largeur : Continuer à regarder, Nouveaux films / Nouvelles séries, Top 10, rangée saisonnière, À venir cette semaine, Ma liste, Parce que vous avez regardé, Parce que vous avez aimé, Nouveaux épisodes, une rangée « La sélection » et des rangées par genre. **Chaque rangée intégrée** - y compris Continuer à regarder, Nouveaux films / Nouvelles séries, À venir cette semaine et La sélection - peut être cochée/décochée et réordonnée dans les réglages. Des **rangées recettes** optionnelles (4K et HDR, Dolby Vision, Pépites cachées, Court et sympa, Séries qui reviennent, Nouveautés du mois, Acclamé par la critique, Tendances de la semaine) peuvent être activées dans l'onglet Rangées.
-- **Flèches de rangée façon Netflix** : la dernière affiche affichée devient la première après un clic, avec un défilement fluide. Molette + Maj et défilement du pavé tactile sur ordinateur, balayage à élan libre sur téléphone.
-- **Top 10** : ce qui est tendance sur TMDb en ce moment — tendances du jour, de la semaine et films/séries populaires — présents dans votre bibliothèque (récupérés côté serveur et rafraîchis toutes les heures ; les tendances du jour passent avant celles de la semaine, qui passent avant les populaires), complétés par les titres les plus lus uniquement s'il y a moins de 10 correspondances dans la bibliothèque. Sur une seule ligne sur ordinateur, grands chiffres évidés. La source **Tendances** nécessite une clé API TMDb v3 fournie par l'administrateur (`TmdbApiKey`) ; sans clé (ou si TMDb est injoignable), la rangée se rabat sur les titres les plus lus du serveur. Choisissez **Local** pour ne jamais interroger TMDb.
-- **Rangée saisonnière** : Noël en décembre, Halloween en octobre, Saint-Valentin, Pâques et été, à partir des tags/mots-clés des métadonnées (deux mots-clés correspondants ou la fête dans le titre, pour qu'un film avec une seule scène de Noël reste exclu).
-- **Rangée « La sélection »** : ajoutez un tag aux films ou séries (Modifier les métadonnées > Tags) pour leur donner leur propre rangée.
-- **À venir cette semaine** : les épisodes à venir des séries suivies dans les 7 prochains jours, avec pastille de date, code d'épisode et bouton **Tout voir** qui ouvre le calendrier de la semaine.
-- **Badges prochain épisode** : les cartes de séries affichent la date du prochain épisode à venir (« Aujourd'hui », « Demain » ou la date courte), avec saison, épisode et titre dans l'infobulle.
-- Continuer à regarder contient les titres en cours et l'épisode suivant de chaque série commencée, du plus récent au plus ancien.
-- Badges : ruban « Ajout récent », coche « vu », temps restant sur Continuer à regarder.
+- **Bandeau** avec le logo du titre, Lecture, Plus d'infos et Ma liste. Les bandes-annonces muettes sont en option. Il s'arrête tant que la souris ou le focus clavier est dessus.
+- **Rangées :** Continuer à regarder, Nouveaux films, Nouvelles séries, Top 10, À venir cette semaine, Ma liste, Parce que vous avez regardé, Parce que vous avez aimé, Nouveaux épisodes, une rangée de saison (Noël, Halloween...), une sélection manuelle et les genres. Chacune peut être masquée ou déplacée.
+- **Rangées en plus,** désactivées par défaut : 4K et HDR, Dolby Vision, Pépites cachées, Court et sympa, Séries qui reviennent, Nouveautés du mois, Acclamé par la critique, Tendances de la semaine.
+- **Top 10** d'après les tendances TMDb présentes dans votre bibliothèque, ou les titres les plus lus de votre serveur. Les tendances demandent une clé API TMDb.
+- **Aperçu au survol** sur ordinateur : image, note, durée, heure de fin et qualité, avec les boutons Lecture, Ma liste, vu et retirer.
 
-### Aperçu au survol (ordinateur)
-- Survoler une affiche ouvre une carte avec l'image de fond, le logo du titre, l'année, la note, la durée, l'heure de fin et la qualité.
-- Actions rapides : Lecture / Reprendre, Ma liste (+ qui devient ✓ quand le titre est dans la liste), vu (coche blanche), Retirer de Continuer à regarder, le menu de l'élément Jellyfin et Plus d'infos.
-- S'ouvre même quand le pointeur était déjà sur l'affiche (après un défilement ou un rechargement).
-
-### Ma liste
-- **Ma liste est la liste des Favoris de Jellyfin** (la même que le cœur natif de Jellyfin et l'onglet Favoris) : elle reste donc synchronisée entre les applications et appareils Jellyfin. Rien de nouveau n'est stocké.
-- Le bouton affiche **+** pour ajouter et **✓** quand le titre est dans la liste. Désactiver **Boutons Ma liste** masque les boutons sur le bandeau, dans les aperçus au survol et dans les titres similaires.
-- Une vraie page de liste comme Films et Séries : grand titre avec le nombre de titres, Tout lire, Mélanger, tri et filtres, films et séries sous leurs propres titres.
-
-### Bibliothèques
-- Pages Films et Séries avec une grille d'affiches propre, le menu d'affichage (Films, Suggestions, Genres...) en chevron à côté du titre, sans boutons par-dessus les affiches (l'aperçu au survol s'en charge).
-
-### Page de détails
-- Logo du titre par-dessus l'image de fond (les titres localisé et original sont masqués quand un logo existe), badges qualité (4K, HDR, Dolby Vision, Atmos, DTS:X, 5.1, CC), heure de fin.
-- Quand un titre a plusieurs versions, un **sélecteur de version/source** permet de choisir (par exemple 4K, 1080p ou Director's Cut).
-- « Lire S1:E4 » sur les séries, liste d'épisodes repensée avec flou anti-spoiler en option (appliqué à la liste repensée) et cases « vu ». Les fichiers multi-épisodes sont libellés avec leur plage (`S01E01-E02`) ; les séries quotidiennes/par date sont libellées par date de diffusion lorsqu'elles n'ont pas de numéro d'épisode.
-- Si la liste d'épisodes ne se charge pas, un état d'erreur avec un bouton **Réessayer** s'affiche au lieu d'une page vide.
-- Épisodes à venir : la liste des épisodes d'une série affiche les épisodes non diffusés en cartes pointillées avec la date de diffusion, un badge **À VENIR** et le nombre de jours restants ; ils ne sont pas lisibles et ne comptent pas dans les totaux vus. Les épisodes viennent des épisodes virtuels non diffusés de Jellyfin s'ils existent ; sinon, si l'administrateur a renseigné `TmdbApiKey`, le plugin les récupère directement depuis TMDb. La série doit avoir un identifiant TMDb (via les métadonnées).
-- Épisodes manquants : les épisodes déjà diffusés mais absents de la bibliothèque apparaissent en cartes ambre avec leur date de diffusion, ne sont jamais lisibles ni comptés dans les totaux vus, et sont regroupés lorsque plus de 3 épisodes consécutifs manquent (développer/replier la pile). Si Jellyfin Enhanced/Seerr est installé, un bouton **Demander** demande cette saison via l'identifiant TMDb de la série.
+### Films et séries
+- Logo du titre sur l'image de fond, badges de qualité (4K, HDR, Dolby Vision, Atmos...), heure de fin, et choix de la version quand un titre a plusieurs fichiers.
+- Liste d'épisodes repensée avec cases « vu ». Les images et résumés des épisodes non vus peuvent être floutés.
+- **Épisodes à venir et manquants** affichés avec leur date de diffusion. Avec Jellyfin Enhanced et Seerr, un bouton **Demander** demande la saison manquante.
+- **Ma liste est la liste des Favoris de Jellyfin :** elle vous suit dans toutes les applications Jellyfin.
 
 ### Lecteur
-- Commandes repensées, bouton Passer et carte du prochain épisode ; audio et sous-titres sont dans le menu Paramètres.
-- Menu qualité avec une ligne par résolution (« 1080p », « 720p »), qui prend son meilleur débit ; la ligne active indique la résolution réellement affichée, et pistes audio correctement étiquetées (plus de mauvais libellé audio).
-- Qualité réactive au buffering : après des blocages significatifs répétés (ou un seul blocage long) en lecture automatique, le lecteur baisse le débit et affiche une action **Rétablir**. La limite temporaire est mémorisée par utilisateur jusqu'à 2 heures et peut être rétablie à tout moment. Elle ne remplace jamais une qualité choisie à la main et demande un compte autorisé à transcoder la vidéo.
-- Écran plein écran **À suivre** lorsque l'invite native du prochain épisode apparaît : arrière-plan, série et épisode, date de diffusion, résumé, compte à rebours, Lecture et Voir le générique.
-- Les doublages français sont distingués quand les fichiers le permettent : « French (VFQ) », « French (VFF) », « French (VFI) ».
-- Écran de pause avec le logo du titre, le résumé et l'heure de fin.
-
-### Page de connexion
-- Carte sombre centrée par-dessus l'écran de démarrage Jellyfin (ou un mur d'affiches en option).
-- Compatible avec les gestionnaires de mots de passe, lien externe « Mot de passe oublié » en option.
-- Le mur d'affiches est **désactivé par défaut**, optionnel, et n'apparaît que sur la page de connexion publique, pour les visiteurs non connectés. Il affiche des affiches aléatoires des bibliothèques de films et séries que vous avez choisies (notes supérieures à 13 exclues) ; aucune affiche n'est affichée tant qu'aucune bibliothèque n'est sélectionnée dans `PosterWallLibraryIds`.
-
-### Compatibilité avec d'autres plugins
-- **Jellyfin Enhanced (Seerr)** : la page Recommandations s'intègre à l'habillage (pas de titre en double, pastilles de filtre lisibles, pas de bande collante), et les pages studio, réseau et genre s'ouvrent correctement depuis un onglet Custom Tabs.
-- **Custom Tabs** : ses onglets apparaissent dans la navigation Jellyflix.
-- **Cohabitation** : les modifications du DOM sont protégées pour que les plugins qui touchent aussi au client web (File Transformation, GetAvatar, etc.) continuent de fonctionner. En cas de conflit, signalez-le avec la liste de vos plugins.
-
-### Pensé pour chaque utilisateur
-
-- **Version audio** : français québécois (VFQ), français de France (VFF) ou version originale, choisie une fois dans le menu du profil. Le serveur l'applique, donc les applis TV et mobiles suivent aussi. Une version par défaut côté serveur peut être définie pour les utilisateurs qui n'ont rien choisi.
-- **Pouces en l'air / en bas** : les mentions « J'aime » alimentent une rangée « Parce que vous avez aimé » ; un pouce en bas exclut le titre des suggestions. Demandé une fois à la fin d'un film ou d'une série.
-- **Historique de visionnage** par jour, avec une coche pour retirer ou remettre un titre.
-- **Calendrier** : vue pleine semaine (lundi à dimanche) de tout ce qui sort, groupé par jour. **Tout** réunit les épisodes de toutes les séries de votre bibliothèque, ce que **Radarr et Sonarr** attendent, avec leurs dates et une coche une fois téléchargé, et vos propres demandes. Les titres pas encore sur le serveur sont en simple contour et ouvrent leur page de demande (Seerr), sinon leur page TMDb. **Mes demandes** ne garde que ce que vous avez demandé dans Seerr. Radarr, Sonarr et Seerr sont lus à travers [Jellyfin Enhanced](https://github.com/n00bcodr/Jellyfin-Enhanced), où se règlent leurs adresses et leurs clés : Jellyflix n'en stocke aucune. Sans Radarr ni Sonarr, les films (cinéma et numérique, pour le pays réglé dans Jellyfin) et les séries de fiction populaires annoncés par TMDb prennent leur place ; les titres peu connus sont écartés. Le sélecteur liste les bibliothèques de séries et de films ; une bibliothèque de films montre tous les films à venir. Les données TMDb nécessitent une clé API TMDb. Les comptes avec contrôle parental ne voient que les titres de la bibliothèque. **Tout voir** depuis la rangée À venir cette semaine l'ouvre.
-- **Taste Seed** : « Affiner mes recommandations » dans le menu du profil permet de choisir au moins 3 titres aimés ; ils sont enregistrés comme pouces levés Jellyfin pour amorcer vos recommandations.
-- **Guide de bienvenue** : des pages que vous écrivez vous-même (installer l'application sur son téléphone, où demander un film...), affichées dans une pop-up à la première connexion de chaque utilisateur.
+- Un seul menu pour la qualité, l'audio et les sous-titres, avec une ligne par résolution.
+- **À suivre** en plein écran, bouton Passer, et écran de pause avec le logo, le résumé et l'heure de fin.
+- **Connexion instable :** après des blocages répétés en qualité automatique, le lecteur baisse le débit et propose de le rétablir. Il ne remplace jamais une qualité choisie à la main.
 - **« Êtes-vous toujours là ? »** après 3 épisodes sans interaction, réglable ou désactivable.
-- **Isolation par utilisateur** : les préférences sont enregistrées dans `DataPath/jellyflix/users.json` (déplacées automatiquement depuis l'ancien emplacement) et les caches sont isolés par utilisateur connecté ; les choix d'un utilisateur n'apparaissent jamais chez un autre.
+
+### Pour chaque utilisateur
+- **Version audio :** français québécois (VFQ), français de France (VFF) ou version originale, choisie une fois et appliquée sur tous les appareils. Le serveur peut définir une version par défaut.
+- **Calendrier** de la semaine : épisodes de toutes les séries de la bibliothèque, ce que Radarr et Sonarr attendent, et les demandes Seerr (par Jellyfin Enhanced). Sans Radarr ni Sonarr, les sorties TMDb prennent leur place et demandent une clé API.
+- **Pouces en l'air et en bas,** historique de visionnage, et **Affiner mes recommandations** pour choisir des titres aimés.
+- **Guide de bienvenue :** des pages que vous écrivez vous-même, affichées une fois à chaque utilisateur. Désactivé par défaut.
 
 ### Téléphones et télévisions
-- Téléphones : détails empilés, bouton Lecture pleine largeur, barre d'onglets en bas, chiffres du Top 10 lisibles.
-- **Mise en page TV** (application LG webOS, navigateurs TV) : une interface « dix pieds » pensée pour la télécommande. Bandeau plein écran, puis rangées avec l'image, le logo et le résumé du titre sélectionné au-dessus, un menu du haut avec recherche, bibliothèques, horloge et profil, et des rangées qui se souviennent de votre position. **L'application LG webOS charge le client web depuis votre serveur** : le script du plugin y est donc injecté automatiquement et aucune importation CSS n'est nécessaire.
-- **Application Samsung (Tizen)** : elle embarque sa propre copie du client web et ne peut pas recevoir le script ; elle utilise donc une version 100 % CSS, importée via le CSS personnalisé de Jellyfin - voir [Applications TV (Samsung Tizen)](#applications-tv-samsung-tizen).
-- Les animations réduites sont respectées partout : les transitions sont supprimées, le bandeau ne défile pas tout seul et ne lance pas de bande-annonce.
+- **Téléphones :** barre d'onglets en bas, retour par glissement, bouton Lecture pleine largeur et pages de titres empilées.
+- **Télévisions :** un menu et des rangées faits pour la télécommande. Ce qui s'affiche dépend de l'application de la TV :
 
-### Confidentialité et autorisations
-- Option : empêcher les non-administrateurs de changer leur photo de profil (bouton masqué et le serveur refuse l'envoi/suppression).
-- La liste des comptes sur la page de connexion est masquée par défaut.
-- Aucune analyse ni aucun suivi ; voir [Confidentialité](#confidentialité) pour la liste complète des requêtes réseau.
+| Appareil | Ce que vous obtenez |
+|---|---|
+| LG (application webOS), navigateurs TV | L'interface TV complète de Jellyflix, automatiquement |
+| Samsung (application Tizen) | Le look de Jellyflix, avec [une ligne de CSS personnalisé](#applications-tv-samsung-tizen) |
+| Android TV, Google TV, Fire TV, Apple TV, Roku | Rien : ces applications dessinent leur propre interface |
+
+### Pour l'administrateur
+- Votre nom, votre logo et votre couleur d'accent, et un mur d'affiches en option sur la page de connexion.
+- Page de réglages dans le tableau de bord, appliquée au prochain chargement de page, avec les mises à jour au même endroit.
+- En option : empêcher les utilisateurs de changer leur photo de profil.
+- Aucune analyse ni aucun suivi. Voir [Confidentialité](#confidentialité).
+
+### Avec d'autres plugins
+- **Jellyfin Enhanced (Seerr) :** la page Recommandations et ses pages studio, réseau et genre s'intègrent à l'habillage et se chargent en arrière-plan.
+- **Custom Tabs :** ses onglets sont dans le menu Jellyflix.
+- Un conflit ? [Signalez-le](https://github.com/Sloodmx/jellyfin-plugin-jellyflix/issues) avec la liste de vos plugins.
 
 ## Compatibilité
 
@@ -150,7 +136,7 @@ Le catalogue de plugins Jellyfin ne suit que les versions stables. Jellyflix pro
 3. Cliquez sur **Check for updates**, puis **Install update** lorsqu'une build est proposée.
 4. Redémarrez Jellyfin pour charger la nouvelle DLL du plugin.
 
-Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (affichée `v1.4.0.3-dev`, alors qu'une version stable est `v1.4.0.3` ; la page des plugins de Jellyfin ne montre que le numéro. Le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
+Rien n'est téléchargé ni installé automatiquement. Le canal `dev` pointe vers la pré-version glissante `dev-latest` construite depuis la branche `dev` (affichée `v1.5.0.0-dev`, alors qu'une version stable est `v1.5.0.0` ; la page des plugins de Jellyfin ne montre que le numéro. Le plugin compare l'empreinte de la DLL). Avant de remplacer les fichiers, le plugin enregistre une sauvegarde ZIP du dossier actuel dans `<DataPath>/jellyflix/backups/`. Le dossier du plugin doit être accessible en écriture par Jellyfin ; en Docker, corrigez éventuellement les droits si le bouton signale une erreur d'écriture.
 
 ## Applications TV (Samsung Tizen)
 

@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.5.0.0] - 2026-12-31
 
 ### Added
 - Player: the controls show when the movie or episode ends, next to the volume.

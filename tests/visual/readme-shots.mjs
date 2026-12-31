@@ -4,9 +4,10 @@
 // films/series from tests/visual/readme-demo/manifest.json.
 //
 // Usage: node readme-shots.mjs [--out=DIR] [--no-webp]
-// Default output: <repo>/assets/screens (home, preview, top10, details, mylist,
-// library, login, player, phone, settings as .png and .webp). Only those ten
-// names are touched, and only the .webp files are linked from the READMEs.
+// Default output: <repo>/assets/screens (home, preview, top10, details, episodes,
+// mylist, library, login, player, phone, tv, tv-samsung, settings as .png and
+// .webp). Only those names are touched, and only the .webp files are linked
+// from the READMEs.
 // To keep the repository WebP-only, run with --out=/tmp/readme-shots and copy
 // just the generated .webp files into assets/screens.
 import fs from 'node:fs';
@@ -90,6 +91,11 @@ async function scrollThrough(page) {
   });
 }
 
+// The demo clip lasts 4 seconds: show film-length runtimes instead, except in
+// the player.
+let filmRuntimes = true;
+const RUNTIME_SCALE = 1750;
+
 let navSeq = 0;
 // Changing only the hash would be a same-document SPA navigation in
 // Jellyfin 12.4 and keep old DOM/toasts; the query makes every step load a
@@ -161,11 +167,13 @@ async function state(page, now) {
   for (const item of [...s.movies, ...s.series]) {
     await api(page, 'POST', `UserItems/${item.id}/UserData`, { Played: false, PlaybackPositionTicks: 0, PlayedPercentage: 0 });
   }
-  for (const id of [amber.id, favSeries.id]) await api(page, 'POST', `UserFavoriteItems/${id}`);
-  const cont = [blue, amber, crimson];
+  const favorites = [amber, ...[3, 6, 8, 10, 12, 14].map((i) => pickMovie(i)), favSeries, pickSeries(0), pickSeries(2)];
+  for (const id of new Set(favorites.filter(Boolean).map((i) => i.id))) await api(page, 'POST', `UserFavoriteItems/${id}`);
+  const cont = [blue, amber, crimson, ...[4, 7, 9, 11, 13].map((i) => pickMovie(i))]
+    .filter((item, i, all) => item && all.findIndex((other) => other && other.id === item.id) === i);
   for (let i = 0; i < cont.length; i++) {
     await api(page, 'POST', `UserItems/${cont[i].id}/UserData`, {
-      PlaybackPositionTicks: 16000000, Played: false, LastPlayedDate: new Date(now - (i + 1) * 3600 * 1000).toISOString(),
+      PlaybackPositionTicks: [16, 9, 25, 12, 30, 7, 20, 14][i % 8] * 1000000, Played: false, LastPlayedDate: new Date(now - (i + 1) * 3600 * 1000).toISOString(),
     });
   }
   return { ...s, amber, blue, crimson, final, favSeries };
@@ -197,6 +205,13 @@ async function blockExternal(ctx, page, blocked) {
             return route.fulfill({ status: resp.status(), headers: resp.headers(), body: JSON.stringify([...ids].sort()) });
           }
           return route.fulfill({ response: resp });
+        }
+        if (filmRuntimes && route.request().method() === 'GET' && /\/(Items|Shows|UserItems)\b/.test(new URL(url).pathname) && !/\/Images\//.test(url)) {
+          const resp = await route.fetch();
+          if (!/json/.test(resp.headers()['content-type'] || '')) return route.fulfill({ response: resp });
+          const scale = /\/Episodes$/.test(new URL(url).pathname) ? RUNTIME_SCALE * 0.43 : RUNTIME_SCALE;
+          const body = (await resp.text()).replace(/"(RunTimeTicks|PlaybackPositionTicks)":(\d+)/g, (_, key, ticks) => `"${key}":${Math.round(ticks * scale)}`);
+          return route.fulfill({ response: resp, body });
         }
       } catch { /* fall through to the normal local request */ }
       return route.continue();
@@ -338,6 +353,18 @@ try {
   await settle(page, 1200);
   await shot(page, 'details');
 
+  // Series page with its episode list.
+  await goto(page, `#/details?id=${s.favSeries.id}&serverId=${s.serverId}`);
+  await waitApp(page);
+  await page.waitForSelector('.itemDetailPage.amb-nf:not(.hide) .amb-eps', { timeout: 30000 });
+  await settle(page, 1200);
+  await page.evaluate(() => {
+    const list = document.querySelector('.itemDetailPage:not(.hide) .amb-eps');
+    window.scrollTo(0, Math.max(0, list.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.55));
+  });
+  await page.waitForTimeout(500);
+  await shot(page, 'episodes');
+
   // Library grid.
   await goto(page, `#/movies?topParentId=${s.movieLib}`);
   await waitApp(page);
@@ -363,6 +390,7 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, 'settings');
 
+  filmRuntimes = false;
   // Player with the OSD awake, paused near the start. Jellyfin 12.4 starts
   // playback from the details page Play button (not from a bare #/video URL).
   await goto(page, `#/details?id=${s.final.id}&serverId=${s.serverId}`);
@@ -392,6 +420,7 @@ try {
   await page.waitForTimeout(800);
   await shot(page, 'player');
   await ctx.close();
+  filmRuntimes = true;
 
   // -------------------------------------------------------------- phone
   const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, screen: { width: 390, height: 844 }, locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block' });
@@ -410,8 +439,62 @@ try {
   await waitApp(ppage, 'phone');
   await ppage.waitForSelector('.nf-row:not(.is-loading) .nf-card:not(.nf-skel)', { timeout: 30000 });
   await settle(ppage, 1200);
-  await shot(ppage, 'phone');
+  const phones = [await ppage.screenshot()];
+  await goto(ppage, `#/details?id=${s.amber.id}&serverId=${s.serverId}`);
+  await waitApp(ppage, 'phone');
+  await ppage.waitForSelector('.itemDetailPage.amb-nf:not(.hide)', { timeout: 30000 });
+  await settle(ppage, 1200);
+  phones.push(await ppage.screenshot());
+  await goto(ppage, `#/movies?topParentId=${s.movieLib}`);
+  await waitApp(ppage, 'phone');
+  await ppage.waitForSelector('.page:not(.hide) .card[data-id]', { timeout: 30000 });
+  await settle(ppage, 1200);
+  phones.push(await ppage.screenshot());
   await pctx.close();
+
+  // Three phone screens side by side, on a transparent background so the
+  // picture fits GitHub's light and dark themes.
+  const mctx = await browser.newContext({ viewport: { width: 1290, height: 844 }, deviceScaleFactor: 1 });
+  const mpage = await mctx.newPage();
+  await mpage.setContent(`<body style="margin:0;display:flex;justify-content:space-between;background:transparent">${phones
+    .map((png) => `<img style="width:390px;height:844px;border-radius:24px" src="data:image/png;base64,${png.toString('base64')}">`).join('')}</body>`);
+  await mpage.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
+  await mpage.screenshot({ path: path.join(OUT, 'phone.png'), omitBackground: true });
+  remember('phone', path.join(OUT, 'phone.png'));
+  await mctx.close();
+
+  // ----------------------------------------------------------------- TVs
+  // "tv": the full skin (LG, TV browsers). "tv-samsung": the stock client
+  // with nothing but tv.css, as in the Samsung app.
+  for (const name of ['tv', 'tv-samsung']) {
+    const tctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block' });
+    const tpage = await tctx.newPage();
+    await tpage.clock.install({ time: new Date(serverNow) });
+    await tpage.clock.resume();
+    await blockExternal(tctx, tpage, blocked);
+    await tpage.addInitScript(() => {
+      localStorage.setItem('layout', 'tv');
+      let s = 42;
+      Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+    });
+    if (name === 'tv-samsung') {
+      await tpage.route('**/Jellyflix/jellyflix.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+      await tpage.route('**/Jellyflix/jellyflix.css*', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    }
+    await login(tpage);
+    if (name === 'tv') {
+      await tpage.waitForFunction(() => document.documentElement.classList.contains('jellyflix'), null, { timeout: 20000 });
+      await tpage.waitForSelector('.nf-row:not(.is-loading) .nf-card:not(.nf-skel)', { timeout: 30000 });
+    } else {
+      await goto(tpage, `#/details?id=${s.blue.id}&serverId=${s.serverId}`);
+      await tpage.waitForSelector('.itemDetailPage:not(.hide) .btnPlaystate[data-id]', { timeout: 30000 });
+      await tpage.addStyleTag({ content: `@import url("${JF}/Jellyflix/tv.css");` });
+      await tpage.waitForFunction(() => getComputedStyle(document.querySelector('.skinHeader')).position === 'absolute', null, { timeout: 15000 });
+    }
+    await settle(tpage, 2500);
+    await shot(tpage, name);
+    await tctx.close();
+  }
 
   // ------------------------------------------------------------ WebP copies
   if (!NO_WEBP) {
