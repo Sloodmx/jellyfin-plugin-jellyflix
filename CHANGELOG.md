@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.5.0.1] - 2026-12-31
 
 ### Changed
 - Search: the Seerr logo Jellyfin Enhanced puts in the search field is hidden, and the cross that clears the text takes its place. Seerr results are still listed.
