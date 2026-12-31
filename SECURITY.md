@@ -57,11 +57,11 @@ A useful report contains:
 
 In scope (Jellyflix's own code and behaviour):
 
-- **Server endpoints** under `/Jellyflix/*` (`Config`, `BrandLogo`,
+- **Server endpoints** under `/Jellyflix/*` (`Config`, `BrandLogo`, `TvLogo`,
   `LoginBackdrops`, `Top10`, `Me`, TV CSS, static assets, font) - authorization
   bypass, permission or data leaks, injection, caching of another user's data.
-- **Brand logo proxy** (`/Jellyflix/BrandLogo`) - SSRF beyond the single
-  administrator-configured URL, redirect or content-type/size bypass, unexpected
+- **Logo proxies** (`/Jellyflix/BrandLogo`, `/Jellyflix/TvLogo`) - SSRF beyond
+  the administrator-configured URLs, redirect or content-type/size bypass, unexpected
   request forgery, or leaking data from internal networks.
 - **Avatar guard** - bypass of the "Hide the profile picture change button"
   guard (non-administrator uploads or deletes of profile images) when enabled.

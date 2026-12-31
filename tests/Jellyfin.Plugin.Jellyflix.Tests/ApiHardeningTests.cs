@@ -795,23 +795,11 @@ public class AuditControllerTests
     public async Task GetBrandLogo_UsesRevalidatingCacheControlAndConditionalRequests()
     {
         using var plugin = new PluginScope(c => c.BrandLogoUrl = "https://example.com/logo.png");
-        var snapshotType = typeof(JellyflixController).GetNestedType("LogoSnapshot", BindingFlags.NonPublic)!;
-        var constructor = snapshotType
-            .GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .Single(c => c.GetParameters().Length == 6);
         var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00 };
-        var snapshot = constructor.Invoke(new object[]
-        {
-            "https://example.com/logo.png",
-            png,
-            "image/png",
-            "\"etag1\"",
-            DateTime.UtcNow,
-            DateTime.MinValue
-        });
-        var field = typeof(JellyflixController).GetField("_logo", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var previous = field.GetValue(null);
-        field.SetValue(null, snapshot);
+        var snapshot = new LogoProxy.Snapshot("https://example.com/logo.png", png, "image/png", "\"etag1\"", DateTime.UtcNow, DateTime.MinValue);
+        var field = typeof(LogoProxy).GetField("_snapshot", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        var previous = field.GetValue(LogoProxy.Brand);
+        field.SetValue(LogoProxy.Brand, snapshot);
         try
         {
             var library = DispatchProxy.Create<ILibraryManager, DelegateLibraryProxy>();
@@ -835,7 +823,7 @@ public class AuditControllerTests
         }
         finally
         {
-            field.SetValue(null, previous);
+            field.SetValue(LogoProxy.Brand, previous);
         }
     }
 

@@ -142,7 +142,7 @@ Nothing is downloaded or installed automatically. The `dev` channel points to th
 
 The Samsung Tizen app ships its own copy of the web client, so the plugin script cannot be injected into it. It does apply Jellyfin's custom CSS, and the plugin serves a CSS-only build of the skin for that case. (The **LG webOS app loads the web client from your server**, so it receives the script automatically and does **not** need this import. The same applies to any TV app or browser that loads your server's web client.)
 
-1. Dashboard > General (Branding) > **Custom CSS**, add this line (use the address your TV connects to):
+1. Dashboard > Branding (General on older versions) > **Custom CSS**, add this line (use the address your TV connects to):
    ```css
    @import url("https://your-server.example/Jellyflix/tv.css");
    ```
@@ -150,11 +150,13 @@ The Samsung Tizen app ships its own copy of the web client, so the plugin script
 
 Use this import only for TV apps that **cannot load the web client from your server** and therefore cannot receive the injected script. The build is scoped to the TV layout, so browsers are not affected. It restyles colours, fonts, cards, details pages and the player; the parts built by the script (billboard, streaming rows, Top 10, hover preview) need the script. It also works with **Enable the skin** turned off.
 
-Title art on Home and the details pages shows by itself, with nothing to set on the TV, once a user has signed in from the same IP address in the last 30 days. After the very first sign-in, or when the IP address changes, close and reopen the app. A title added while the app is open gets its art at the next start. Behind a reverse proxy, set Jellyfin's **Known proxies** first: otherwise every visitor seems to have the same address and would receive the art. **Title art in TV apps** in the Advanced tab turns it off (see [Privacy](#privacy)).
+Title art on Home and the details pages shows by itself, with nothing to set on the TV, once a user has signed in from the same IP address in the last 30 days. After the very first sign-in, or when the IP address changes, close and reopen the app. A title added while the app is open gets its art at the next start. Behind a reverse proxy, set Jellyfin's **Known proxies** first: otherwise every visitor seems to have the same address and would receive the art. **Title art in TV apps** in the TV tab turns it off (see [Privacy](#privacy)).
+
+To put your own logo at the top left of the TV, set **TV logo URL** in the same tab. Other TV settings are there too, with the import line ready to copy.
 
 ## Settings
 
-Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows, Details, Player, Sign-in, Guide, Advanced). Changes apply at the next page load (F5), no restart needed.
+Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows, Details, Player, Sign-in, Guide, TV, Advanced). Changes apply at the next page load (F5), no restart needed.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -203,10 +205,13 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | Show the guide at first sign-in (`WelcomeEnabled`) | off | Opens the pages below once per user, on Home, whichever device they use first. It stays in the profile menu. |
 | Pages (`WelcomePages`) | none | Up to 12 pages, each with a title, a text, an optional image and up to two buttons. Tick, reorder, delete and preview them. `{server}` in the text becomes the address the user is connected to. Ready-made pages for the phone app and for requests can be added in one click. |
 | Show it again to everyone | - | Tick it before saving to open the guide once more for users who have already closed it. |
+| **TV** | | |
+| TV logo URL (`TvLogoUrl`) | empty | Optional image (https://... or /path) shown top left on TVs, square or wide. Empty uses the brand logo, or Jellyfin's own when there is none. |
+| Series poster for new episodes (`TvSeriesPosters`) | on | In the recently added rows, a single new episode shows the poster of its series instead of its own picture. |
+| Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on Home and the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |
 | Search in the header | on | Search icon in the top bar that opens a search field. |
-| Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on Home and the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | Update channel (`UpdateChannel`) | `latest` | `latest`: stable GitHub releases. `dev`: rolling build from the `dev` branch (`dev-latest`). Only used by the **Check for updates** / **Install update** buttons below it; never updates automatically. |
 
 **TMDb API key (`TmdbApiKey`):** optional TMDb API v3 key used **server-side** for the Trending Top 10 source, the Trending This Week recipe, the calendar and next-episode lookups, and for fetching upcoming or missing episodes of a series when Jellyfin lacks virtual placeholders. It is kept on the server, never sent to browsers and never included in `/Jellyflix/Config`. Needed for Top 10 Trending and the direct TMDb lookups; without it (or if the key is rejected) Top 10 falls back to local most-played titles and the episode list/calendar/next-episode badges simply show what Jellyfin already knows.
@@ -297,7 +302,7 @@ Dashboard > Plugins > Jellyflix > Uninstall, then restart Jellyfin and reload th
 - The script only adds classes and a few elements. It never patches the web client's code, and DOM changes are guarded, so an unexpected web client change degrades to the stock look instead of breaking the page.
 - `GET`/`POST /Jellyflix/Me` (signed in) reads and saves the user's audio version in `DataPath/jellyflix/users.json` (migrated automatically from the previous location). A thin proxy in front of Jellyfin's media source manager only changes the default audio track (and the matching subtitle); if anything fails, Jellyfin's own choice stays.
 - `GET /Jellyflix/Welcome` returns the welcome guide and `POST /Jellyflix/Welcome/Seen` remembers that the user has closed it, in `DataPath/jellyflix/welcome.json`. Both need a signed-in user: the pages are never part of the public settings.
-- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` proxies only the configured brand logo. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` are administrator-only update helpers for the `latest` / `dev` channels.
+- `GET /Jellyflix/Config` returns display settings to the web client (no secrets). `GET /Jellyflix/BrandLogo` and `GET /Jellyflix/TvLogo` proxy only the configured logos. `GET /Jellyflix/LoginBackdrops` serves the opt-in poster wall list. `GET /Jellyflix/Top10` returns TMDb-trending library IDs for signed-in users. `GET /Jellyflix/Upcoming/{seriesId}` returns upcoming and aired-missing episodes (Jellyfin virtual episodes, or TMDb when `TmdbApiKey` is set) for signed-in users. `GET /Jellyflix/Calendar` returns calendar events for a date window (`filter=following|trending|all`, optional `library`) and `GET /Jellyflix/NextEpisodes` returns next upcoming episodes for up to 30 series ids. `GET /Jellyflix/Update/Check` and `POST /Jellyflix/Update/Install` are administrator-only update helpers for the `latest` / `dev` channels.
 - `GET /Jellyflix/tv.css` is the same stylesheet rewritten for the TV layout, without the parts that need the script. It is intended for TV apps that ship their own web client (Samsung Tizen). TV apps that load the web client from your server (LG webOS) get the injected script and CSS directly.
 - Builds are deterministic and the toolchain is pinned (`global.json`, `package-lock.json`/`npm ci`) so local output matches CI.
 
