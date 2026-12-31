@@ -489,6 +489,13 @@
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
+                                <input id="TvRequests" name="TvRequests" type="checkbox" is="emby-checkbox" />
+                                <span>Requests on TVs (experimental)</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Adds a Requests section to the TV apps, with titles from the Seerr server set in Jellyfin Enhanced. The heart on a title requests it (a series with all its seasons). Users with a parental limit do not see it.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
                                 <input id="TvArt" name="TvArt" type="checkbox" is="emby-checkbox" />
                                 <span>Title art in TV apps</span>
                             </label>
@@ -551,7 +558,7 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["TvArt", "TvSeriesPosters", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["TvArt", "TvSeriesPosters", "TvRequests", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "TvLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio", "UpdateChannel"]

@@ -285,7 +285,8 @@ html.layout-tv:not(.jellyflix) .libraryPage:not(.itemDetailPage):not(#videoOsdPa
    They are the only way to reach Movies and TV Shows on these apps, so they
    stay, as a compact menu instead of a row of large pictures. */
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"],
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] {
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"],
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="Channel"] {
   width: auto !important;
   min-width: 0 !important;
   margin: 0 0.38vw 0 0.42vw !important;
@@ -293,11 +294,13 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] {
   flex: 0 0 auto;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardScalable,
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardScalable {
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardScalable,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="Channel"] .cardScalable {
   display: none !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="CollectionFolder"] .cardBox,
-html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="UserView"] .cardBox {
+html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="UserView"] .cardBox,
+html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="Channel"] .cardBox {
   margin: 0 !important;
   padding: 0 !important;
   border-radius: 0.3vw !important;
@@ -305,7 +308,8 @@ html.layout-tv:not(.jellyflix) .homePage .itemsContainer > .card[data-type="User
   box-shadow: none !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"] .cardText,
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardText {
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardText,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="Channel"] .cardText {
   display: block !important;
   padding: 0.85vw 1.7vw !important;
   color: #fff !important;
@@ -314,16 +318,63 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"] .cardText {
   line-height: 1.25 !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"]:focus .cardBox,
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardBox {
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardBox,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="Channel"]:focus .cardBox {
   background: #fff !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-type="CollectionFolder"]:focus .cardText,
-html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardText {
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="UserView"]:focus .cardText,
+html.layout-tv:not(.jellyflix) .homePage .card[data-type="Channel"]:focus .cardText {
   color: #141414 !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="CollectionFolder"]) > .sectionTitle,
-html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="UserView"]) > .sectionTitle {
+html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="UserView"]) > .sectionTitle,
+html.layout-tv:not(.jellyflix) .homePage .verticalSection:has(.card[data-type="Channel"]) > .sectionTitle {
   display: none !important;
+}
+
+/* Requests: the lists are buttons too, and their titles have nothing to mark as watched. */
+html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] {
+  width: auto !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText,
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText * {
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="Video"][data-mediatype="Unknown"] .videoIndicator {
+  display: none !important;
+}
+/* Kept on older TVs, which do not know :has(). */
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="ChannelFolderItem"]) .alphaPicker,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="ChannelFolderItem"]) .btnSort,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="ChannelFolderItem"]) .btnFilter,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="Video"][data-mediatype="Unknown"]) .alphaPicker,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="Video"][data-mediatype="Unknown"]) .btnPlay,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="Video"][data-mediatype="Unknown"]) .btnShuffle,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="Video"][data-mediatype="Unknown"]) .btnSort,
+html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="Video"][data-mediatype="Unknown"]) .btnFilter {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardScalable,
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText:not(.cardText-first) {
+  display: none !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardBox {
+  border-radius: 0.3vw !important;
+  background: rgba(109, 109, 110, 0.6) !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText {
+  padding: 1.1vw 2.2vw !important;
+  color: #fff !important;
+  font-size: 1.35vw !important;
+  font-weight: 600 !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"]:focus .cardBox {
+  background: #fff !important;
+}
+html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"]:focus .cardText {
+  color: #141414 !important;
 }
 
 /* Same line when the user picked "library buttons" for this section. */

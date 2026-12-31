@@ -208,6 +208,7 @@ Dashboard > Plugins > Jellyflix. The page is split into tabs (Brand, Home, Rows,
 | **TV** | | |
 | TV logo URL (`TvLogoUrl`) | empty | Optional image (https://... or /path) shown top left on TVs, square or wide. Empty uses the brand logo, or Jellyfin's own when there is none. |
 | Series poster for new episodes (`TvSeriesPosters`) | on | In the recently added rows, a single new episode shows the poster of its series instead of its own picture. |
+| Requests on TVs, experimental (`TvRequests`) | **off** | Adds a Requests section to the TV apps, with titles from the Seerr server set in Jellyfin Enhanced. The heart on a title requests it as that user (a series with all its seasons). Users with a parental limit do not see it. The server downloads the posters from TMDb (`image.tmdb.org`). |
 | Title art in TV apps (`TvArt`) | on | For TVs using the `tv.css` import line: art on the details pages. Only sent to IP addresses a user has signed in from - see [Privacy](#privacy). |
 | **Advanced** | | |
 | Enable the skin | on | Turn off to get the stock web client back without uninstalling. |

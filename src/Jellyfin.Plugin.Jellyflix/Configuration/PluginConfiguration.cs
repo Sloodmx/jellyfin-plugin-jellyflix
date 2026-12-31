@@ -287,6 +287,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool TvSeriesPosters { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether TV apps get a section to request titles from
+    /// the Seerr server set in Jellyfin Enhanced.
+    /// </summary>
+    public bool TvRequests { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.
     /// </summary>
     public bool HideMyMediaRow { get; set; } = true;

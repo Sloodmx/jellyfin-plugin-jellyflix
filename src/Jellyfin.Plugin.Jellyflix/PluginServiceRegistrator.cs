@@ -1,5 +1,7 @@
 using Jellyfin.Plugin.Jellyflix.Api;
+using Jellyfin.Plugin.Jellyflix.Requests;
 using MediaBrowser.Controller;
+using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +25,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<SeriesPosterFilter>();
+        serviceCollection.AddSingleton<RequestsFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
@@ -31,7 +34,12 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<KnownAddressFilter>();
             options.Filters.AddService<BrandingTokenFilter>();
             options.Filters.AddService<SeriesPosterFilter>();
+            options.Filters.AddService<RequestsFilter>();
         });
+        serviceCollection.AddSingleton<SeerrClient>();
+        serviceCollection.AddSingleton<RequestsChannel>();
+        serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
+        serviceCollection.AddHostedService<RequestOnFavorite>();
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }
