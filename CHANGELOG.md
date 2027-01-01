@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.6.0.0] - 2027-01-01
 
 ### Added
 - Home, on computers and phones: a My Requests row with what each user asked for in Seerr, how far it is (waiting for approval, searching, release date, download progress) and the time left before it can be watched. Needs Jellyfin Enhanced. Can be turned off or moved in the Rows tab (`RowRequests`).
