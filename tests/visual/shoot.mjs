@@ -1492,7 +1492,7 @@ async function homeDiscoveryTest(page, tracker, ids) {
       check(info.comingCards[0].aria.includes(ids.series[0].name) && /The Next Chapter/.test(info.comingCards[0].aria),
         `Coming Soon card aria-label incomplete: "${info.comingCards[0].aria}"`);
       check(info.seeAll && !info.seeAll.hidden && /See all/i.test(info.seeAll.text), 'Coming Soon row is missing its See all button');
-      check(calendarRequests.some((u) => /filter=following/.test(u) && /days=7/.test(u)), `Coming Soon did not request the calendar with filter=following: ${calendarRequests.join(', ')}`);
+      check(calendarRequests.some((u) => /filter=all/.test(u) && /popular=false/.test(u) && /days=7/.test(u)), `Coming Soon did not request the calendar of the whole library: ${calendarRequests.join(', ')}`);
       check(info.badges.length >= 2, `expected next-episode badges on series cards, got ${info.badges.length}`);
       check(info.badges.every((b) => b.type === 'Series'), `next-episode badge outside a series card: ${JSON.stringify(info.badges)}`);
       check(info.badges.some((b) => b.text === 'Tomorrow' && /Next episode: .*S02E05 The Next Chapter/.test(b.title)),

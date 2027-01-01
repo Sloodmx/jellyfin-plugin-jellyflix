@@ -870,7 +870,7 @@ public class JellyflixCalendarController : ControllerBase
             .FirstOrDefault();
     }
 
-    private static string? GetTmdbId(BaseItem item)
+    internal static string? GetTmdbId(BaseItem item)
         => item.TryGetProviderId(MediaBrowser.Model.Entities.MetadataProvider.Tmdb, out var tmdbId)
             && !string.IsNullOrWhiteSpace(tmdbId)
             ? tmdbId!.Trim()
@@ -1062,7 +1062,7 @@ public class JellyflixCalendarController : ControllerBase
         return list;
     }
 
-    private static string LanguageOr(string? language)
+    internal static string LanguageOr(string? language)
         => string.IsNullOrWhiteSpace(language) ? "en-US" : language;
 
     private List<Series> GetLibrarySeries(User user)

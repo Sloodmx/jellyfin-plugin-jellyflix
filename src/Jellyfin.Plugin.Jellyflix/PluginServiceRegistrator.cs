@@ -54,6 +54,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
         serviceCollection.AddSingleton<RequestTitles>();
         serviceCollection.AddHostedService<RequestsWarmup>();
+        serviceCollection.AddHostedService<ComingWarmup>();
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

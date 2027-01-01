@@ -487,11 +487,12 @@ public class TvHomeRows
     {
         var today = DateTime.Today;
         var answer = await Ask<JellyflixCalendarController>(context)
-            .GetCalendar(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "7", "following", null, context.HttpContext.RequestAborted)
+            .GetCalendar(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "7", "all", null, context.HttpContext.RequestAborted, popular: false)
             .ConfigureAwait(false);
         var calendar = answer.Value ?? (answer.Result as ObjectResult)?.Value as CalendarDto;
         var cards = new List<BaseItemDto>();
-        foreach (var day in (calendar?.Items ?? []).Where(e => e.Date.Length > 0).OrderBy(e => e.Date, StringComparer.Ordinal))
+        foreach (var day in (calendar?.Items ?? []).Where(e => e.Date.Length > 0)
+            .DistinctBy(e => (e.TmdbId ?? e.SeriesId, e.SeasonNumber, e.EpisodeNumber, e.Date)).OrderBy(e => e.Date, StringComparer.Ordinal))
         {
             if (Guid.TryParse(day.SeriesId, out var id) && _library.GetItemById<Series>(id, user) is { } series)
             {

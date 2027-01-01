@@ -165,7 +165,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows a "Coming soon"
-    /// row with upcoming episodes from followed series this week.
+    /// row with the episodes of the library's series that air this week.
     /// </summary>
     public bool RowComing { get; set; } = true;
 
