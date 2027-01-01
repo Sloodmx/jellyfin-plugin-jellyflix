@@ -92,6 +92,27 @@ public class UpcomingEpisodesTests
         Assert.Empty(JellyflixUpcomingController.SelectUpcoming([]));
     }
 
+    [Theory]
+    [InlineData(2025, 51, 2026)]
+    [InlineData(50, 2026, 51)]
+    public void KeepSameNumbering_DropsPlaceholdersNumberedAnotherWay(int owned, int other, int next)
+    {
+        var day = DateTime.Today.AddDays(5);
+        Episode[] episodes =
+        [
+            MakeEpisode(owned, 1, null, false),
+            MakeEpisode(0, 1, day, true),
+            MakeEpisode(other, 1, day, true),
+            MakeEpisode(next, 1, day, true)
+        ];
+
+        var kept = JellyflixUpcomingController.KeepSameNumbering(
+            JellyflixUpcomingController.SelectUpcoming(episodes),
+            JellyflixUpcomingController.CollectPresentEpisodes(episodes));
+
+        Assert.Equal([0, next], kept.Select(e => e.ParentIndexNumber!.Value));
+    }
+
     [Fact]
     public void CollectPresentEpisodes_UsesPhysicalEpisodesAndExpandsRanges()
     {

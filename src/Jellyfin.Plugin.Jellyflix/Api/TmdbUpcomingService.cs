@@ -281,6 +281,11 @@ internal static class TmdbUpcomingService
             cancellationToken: cancellationToken).ConfigureAwait(false);
         var root = seriesDoc.RootElement;
 
+        if (UsesOtherNumbering(SeasonNumbers(root), presentEpisodes))
+        {
+            return new FetchOutcome(Array.Empty<UpcomingEpisodeDto>(), false);
+        }
+
         var seasonNames = new Dictionary<int, string>();
         if (root.TryGetProperty("seasons", out var seasonsEl) && seasonsEl.ValueKind == JsonValueKind.Array)
         {
@@ -419,6 +424,48 @@ internal static class TmdbUpcomingService
                 .ThenBy(e => e.IndexNumber ?? int.MaxValue)
                 .ToList(),
             partial);
+    }
+
+    /// <summary>
+    /// Tells whether the library numbers the seasons of a series differently from
+    /// another source, for example by year (2024, 2025) when TMDb counts them (49,
+    /// 50). Nothing can be matched then: every season would look missing.
+    /// </summary>
+    /// <param name="seasons">Season numbers of the other source.</param>
+    /// <param name="presentEpisodes">Local episode numbers per season.</param>
+    /// <returns>True when the two numberings do not match.</returns>
+    internal static bool UsesOtherNumbering(
+        IReadOnlyCollection<int> seasons,
+        IReadOnlyDictionary<int, HashSet<int>>? presentEpisodes)
+    {
+        var local = presentEpisodes?.Where(p => p.Key > 0 && p.Value.Count > 0).Select(p => p.Key).ToList() ?? [];
+        return local.Count > 0
+            && seasons.Count > 0
+            && (!local.Any(seasons.Contains) || (local.Any(IsYear) && !seasons.Any(IsYear)));
+    }
+
+    /// <summary>
+    /// Tells whether a season number is a year.
+    /// </summary>
+    /// <param name="season">Season number.</param>
+    /// <returns>True for a year.</returns>
+    internal static bool IsYear(int season) => season is >= 1900 and < 2200;
+
+    private static List<int> SeasonNumbers(JsonElement root)
+    {
+        var numbers = new List<int>();
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("seasons", out var seasons) && seasons.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var season in seasons.EnumerateArray())
+            {
+                if (TryGetInt(season, "season_number", out var number) && number > 0)
+                {
+                    numbers.Add(number);
+                }
+            }
+        }
+
+        return numbers;
     }
 
     /// <summary>

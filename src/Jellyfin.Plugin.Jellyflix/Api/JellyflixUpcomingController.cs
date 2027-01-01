@@ -146,7 +146,8 @@ public class JellyflixUpcomingController : ControllerBase
         var normalizedTzOffset = JellyflixCalendarController.NormalizeTzOffset(tzOffset);
         var today = JellyflixCalendarController.ResolveToday(DateTime.UtcNow, normalizedTzOffset);
         var episodes = library.GetItemList(query).OfType<Episode>();
-        var local = SelectUpcoming(episodes, tmdbId, today, normalizedTzOffset);
+        var presentEpisodes = CollectPresentEpisodes(episodes);
+        var local = KeepSameNumbering(SelectUpcoming(episodes, tmdbId, today, normalizedTzOffset), presentEpisodes);
 
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
         if (apiKey.Length > 0 && tmdbId is not null)
@@ -159,7 +160,6 @@ public class JellyflixUpcomingController : ControllerBase
                     language = "en-US";
                 }
 
-                var presentEpisodes = CollectPresentEpisodes(episodes);
                 var remote = await TmdbUpcomingService
                     .GetAsync(
                         http,
@@ -183,6 +183,23 @@ public class JellyflixUpcomingController : ControllerBase
         }
 
         return local;
+    }
+
+    /// <summary>
+    /// Drops the placeholders a metadata provider numbered 49, 50... in a series
+    /// whose files are all sorted by year, or the other way round.
+    /// </summary>
+    /// <param name="items">Local virtual episodes.</param>
+    /// <param name="presentEpisodes">Local episode numbers per season.</param>
+    /// <returns>The episodes that follow the numbering of the files.</returns>
+    internal static IReadOnlyList<UpcomingEpisodeDto> KeepSameNumbering(
+        IReadOnlyList<UpcomingEpisodeDto> items,
+        IReadOnlyDictionary<int, HashSet<int>> presentEpisodes)
+    {
+        var years = presentEpisodes.Keys.Where(n => n > 0).Select(TmdbUpcomingService.IsYear).Distinct().ToList();
+        return years.Count != 1
+            ? items
+            : items.Where(e => e.ParentIndexNumber is not > 0 || TmdbUpcomingService.IsYear(e.ParentIndexNumber.Value) == years[0]).ToList();
     }
 
     /// <summary>
