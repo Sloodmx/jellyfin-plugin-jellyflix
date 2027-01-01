@@ -1,5 +1,8 @@
 using Jellyfin.Plugin.Jellyflix.Api;
+using Jellyfin.Plugin.Jellyflix.Requests;
+using Jellyfin.Plugin.Jellyflix.TvHome;
 using MediaBrowser.Controller;
+using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Plugins;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -20,9 +23,15 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<WelcomeStore>();
         serviceCollection.AddSingleton<AvatarGuardFilter>();
         serviceCollection.AddSingleton<KnownAddressStore>();
+        serviceCollection.AddSingleton<TvStylesheetStore>();
         serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<SeriesPosterFilter>();
+        serviceCollection.AddSingleton<RequestsFilter>();
+        serviceCollection.AddSingleton<UpcomingEpisodesFilter>();
+        serviceCollection.AddSingleton<TvSearchFilter>();
+        serviceCollection.AddSingleton<TvHomeRows>();
+        serviceCollection.AddSingleton<TvHomeFilter>();
         serviceCollection.AddSingleton<PluginUpdateService>();
         serviceCollection.AddHostedService<PluginImageRepair>();
         serviceCollection.Configure<MvcOptions>(options =>
@@ -31,7 +40,17 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<KnownAddressFilter>();
             options.Filters.AddService<BrandingTokenFilter>();
             options.Filters.AddService<SeriesPosterFilter>();
+            options.Filters.AddService<RequestsFilter>();
+            options.Filters.AddService<UpcomingEpisodesFilter>();
+            options.Filters.AddService<TvSearchFilter>();
+            options.Filters.AddService<TvHomeFilter>();
         });
+        serviceCollection.AddSingleton<SeerrClient>();
+        serviceCollection.AddSingleton<MyRequests>();
+        serviceCollection.AddSingleton<RequestPages>();
+        serviceCollection.AddSingleton<RequestsChannel>();
+        serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
+        serviceCollection.AddSingleton<RequestTitles>();
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

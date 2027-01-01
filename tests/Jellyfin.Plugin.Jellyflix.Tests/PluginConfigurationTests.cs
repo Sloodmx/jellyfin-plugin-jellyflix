@@ -22,7 +22,7 @@ public class PluginConfigurationTests
         Assert.Equal("Medium", c.CardSize);
         Assert.Equal(HeroSource.Latest, c.HeroSource);
         Assert.Equal("Trending", c.Top10Source);
-        Assert.Equal("continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres", c.RowOrder);
+        Assert.Equal("continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres", c.RowOrder);
         Assert.Equal(string.Empty, c.RowRecipes);
         Assert.True(c.RowSeasonal);
         Assert.True(c.RowComing);
@@ -30,6 +30,7 @@ public class PluginConfigurationTests
         Assert.True(c.StreamingHome);
         Assert.False(c.HeroTrailers);
         Assert.True(c.RowContinue);
+        Assert.True(c.RowRequests);
         Assert.True(c.RowLatest);
         Assert.True(c.RowFeatured);
         Assert.Equal(string.Empty, c.TmdbApiKey);
@@ -86,7 +87,7 @@ public class PluginConfigurationTests
     public void ConfigPage_LoadsAndSavesEveryNewSetting()
     {
         var html = ReadConfigPage();
-        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "RowComing", "RowRecipes", "TmdbApiKey", "PosterWallLibraryIds" })
+        foreach (var key in new[] { "RowContinue", "RowRequests", "RowLatest", "RowFeatured", "RowComing", "RowRecipes", "TmdbApiKey", "PosterWallLibraryIds" })
         {
             Assert.Contains("\"" + key + "\"", html, StringComparison.Ordinal);
         }
@@ -101,7 +102,7 @@ public class PluginConfigurationTests
         var end = html.IndexOf("</ul>", start, StringComparison.Ordinal);
         Assert.True(start > 0 && end > start);
         var rows = html[start..end];
-        foreach (var key in new[] { "RowContinue", "RowLatest", "RowFeatured", "ShowTop10", "RowSeasonal", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowComing", "RowGenres" })
+        foreach (var key in new[] { "RowContinue", "RowRequests", "RowLatest", "RowFeatured", "ShowTop10", "RowSeasonal", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowComing", "RowGenres" })
         {
             Assert.Contains("id=\"" + key + "\"", rows, StringComparison.Ordinal);
             Assert.Contains("for=\"" + key + "\"", rows, StringComparison.Ordinal);
@@ -109,7 +110,7 @@ public class PluginConfigurationTests
 
         // Checkbox labels must contain a real accessible name, not an empty span.
         var labels = Regex.Matches(rows, "<label class=\"emby-checkbox-label\">(.*?)</label>", RegexOptions.Singleline);
-        Assert.Equal(11, labels.Count);
+        Assert.Equal(12, labels.Count);
         foreach (Match label in labels)
         {
             var text = Regex.Replace(label.Groups[1].Value, "<[^>]+>", string.Empty).Trim();
@@ -199,7 +200,7 @@ public class PluginConfigurationTests
         var start = html.IndexOf("id=\"amb-cfg-panel-tv\"", StringComparison.Ordinal);
         var end = html.IndexOf("id=\"amb-cfg-panel-advanced\"", StringComparison.Ordinal);
         Assert.True(start > 0 && end > start);
-        foreach (var id in new[] { "TvLogoUrl", "TvLogoUrlError", "TvArt", "TvSeriesPosters", "TvImportLine", "TvImportCopy" })
+        foreach (var id in new[] { "TvLogoUrl", "TvLogoUrlError", "TvArt", "TvSeriesPosters", "TvUpcoming", "TvRows", "TvRequests", "TvImportLine", "TvImportCopy" })
         {
             Assert.InRange(html.IndexOf($" id=\"{id}\"", StringComparison.Ordinal), start, end);
         }

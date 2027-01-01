@@ -6,6 +6,7 @@
     "20-episodes.js",
     "30-home-rows.js",
     "40-me.js",
+    "41-requests.js",
     "42-history.js",
     "43-seerr-cards.js",
     "45-ask.js",
@@ -32,6 +33,7 @@
     "70-nf-login.css",
     "80-nf-browse.css",
     "90-netflix.css",
+    "91-requests.css",
     "95-mobile.css",
     "96-tv.css"
   ],

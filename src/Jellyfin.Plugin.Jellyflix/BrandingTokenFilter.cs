@@ -20,14 +20,17 @@ namespace Jellyfin.Plugin.Jellyflix;
 public partial class BrandingTokenFilter : IActionFilter
 {
     private readonly KnownAddressStore _addresses;
+    private readonly TvStylesheetStore _stylesheets;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BrandingTokenFilter"/> class.
     /// </summary>
     /// <param name="addresses">Address store.</param>
-    public BrandingTokenFilter(KnownAddressStore addresses)
+    /// <param name="stylesheets">Which TVs are up to date.</param>
+    public BrandingTokenFilter(KnownAddressStore addresses, TvStylesheetStore stylesheets)
     {
         _addresses = addresses;
+        _stylesheets = stylesheets;
     }
 
     /// <inheritdoc />
@@ -51,8 +54,14 @@ public partial class BrandingTokenFilter : IActionFilter
         // The client sends no account and no app name with this request.
         if (context.ActionDescriptor is not ControllerActionDescriptor { ControllerName: "Branding" }
             || context.Result is not ObjectResult result
-            || !http.Request.Headers.UserAgent.ToString().Contains("Tizen", StringComparison.OrdinalIgnoreCase)
-            || Plugin.Instance?.Configuration is not { TvArt: true })
+            || !http.Request.Headers.UserAgent.ToString().Contains("Tizen", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // The app asks for this when it starts, then reads the stylesheet.
+        _stylesheets.Remember(http.GetNormalizedRemoteIP());
+        if (Plugin.Instance?.Configuration is not { TvArt: true })
         {
             return;
         }

@@ -94,6 +94,27 @@ internal static class TmdbReleasesService
     internal static bool IsKnownPoster(string? file) => file is not null && Posters.ContainsKey(file);
 
     /// <summary>
+    /// Lets <c>CalendarPoster</c> serve a poster.
+    /// </summary>
+    /// <param name="path">TMDb path, such as /abc.jpg.</param>
+    /// <returns>Its file name, or null when it is not a poster.</returns>
+    internal static string? AddPoster(string path)
+    {
+        if (!PosterPath.IsMatch(path))
+        {
+            return null;
+        }
+
+        if (Posters.Count >= MaxPosters)
+        {
+            Posters.Clear();
+        }
+
+        Posters[path[1..]] = true;
+        return path[1..];
+    }
+
+    /// <summary>
     /// Gets the releases of a window. The fetch is shared and keeps running when
     /// the caller stops waiting, so the next call finds it ready.
     /// </summary>
@@ -424,22 +445,7 @@ internal static class TmdbReleasesService
     private static string KeyHash(string apiKey)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(apiKey)).AsSpan(0, 8));
 
-    private static string? Poster(JsonElement item)
-    {
-        var path = Text(item, "poster_path");
-        if (!PosterPath.IsMatch(path))
-        {
-            return null;
-        }
-
-        if (Posters.Count >= MaxPosters)
-        {
-            Posters.Clear();
-        }
-
-        Posters[path[1..]] = true;
-        return path[1..];
-    }
+    private static string? Poster(JsonElement item) => AddPoster(Text(item, "poster_path"));
 
     private static void Trim()
     {

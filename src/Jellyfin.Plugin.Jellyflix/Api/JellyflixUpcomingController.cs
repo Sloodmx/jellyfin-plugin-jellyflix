@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
@@ -92,6 +93,31 @@ public class JellyflixUpcomingController : ControllerBase
             return Ok(Array.Empty<UpcomingEpisodeDto>());
         }
 
+        return Ok(await CollectAsync(_libraryManager, _httpClientFactory, _logger, series, user, tzOffset, cancellationToken, true).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// Collects the episodes of <see cref="GetUpcoming"/>.
+    /// </summary>
+    /// <param name="library">Library manager.</param>
+    /// <param name="http">HTTP client factory for TMDb.</param>
+    /// <param name="logger">Logger.</param>
+    /// <param name="series">A series the user can see.</param>
+    /// <param name="user">User.</param>
+    /// <param name="tzOffset">Client timezone offset in minutes, or null for the server timezone.</param>
+    /// <param name="cancellationToken">Stops waiting; a TMDb request that started still fills the cache.</param>
+    /// <param name="throwOnCancel">Whether to throw, rather than answer with what the library knows.</param>
+    /// <returns>Upcoming and missing episodes, sorted by season and episode.</returns>
+    internal static async Task<IReadOnlyList<UpcomingEpisodeDto>> CollectAsync(
+        ILibraryManager library,
+        IHttpClientFactory http,
+        ILogger logger,
+        Series series,
+        User user,
+        int? tzOffset,
+        CancellationToken cancellationToken,
+        bool throwOnCancel = false)
+    {
         var query = new InternalItemsQuery(user)
         {
             AncestorWithPresentationUniqueKey = null,
@@ -119,7 +145,7 @@ public class JellyflixUpcomingController : ControllerBase
         cancellationToken.ThrowIfCancellationRequested();
         var normalizedTzOffset = JellyflixCalendarController.NormalizeTzOffset(tzOffset);
         var today = JellyflixCalendarController.ResolveToday(DateTime.UtcNow, normalizedTzOffset);
-        var episodes = _libraryManager.GetItemList(query).OfType<Episode>();
+        var episodes = library.GetItemList(query).OfType<Episode>();
         var local = SelectUpcoming(episodes, tmdbId, today, normalizedTzOffset);
 
         var apiKey = (Plugin.Instance?.Configuration.TmdbApiKey ?? string.Empty).Trim();
@@ -136,7 +162,7 @@ public class JellyflixUpcomingController : ControllerBase
                 var presentEpisodes = CollectPresentEpisodes(episodes);
                 var remote = await TmdbUpcomingService
                     .GetAsync(
-                        _httpClientFactory,
+                        http,
                         apiKey,
                         tmdbId,
                         language,
@@ -144,19 +170,19 @@ public class JellyflixUpcomingController : ControllerBase
                         today: today,
                         presentEpisodes: presentEpisodes)
                     .ConfigureAwait(false);
-                return Ok(MergeUpcoming(local, remote, tmdbId));
+                return MergeUpcoming(local, remote, tmdbId);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (throwOnCancel && cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
             catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException or OperationCanceledException or InvalidOperationException)
             {
-                _logger.LogWarning(ex, "Jellyflix Upcoming: TMDb fallback unavailable");
+                logger.LogWarning(ex, "Jellyflix Upcoming: TMDb fallback unavailable");
             }
         }
 
-        return Ok(local);
+        return local;
     }
 
     /// <summary>

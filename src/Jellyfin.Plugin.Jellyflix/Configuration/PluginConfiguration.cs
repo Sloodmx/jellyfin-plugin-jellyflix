@@ -177,10 +177,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets the order of the home rows, as comma-separated keys:
-    /// continue, latest, top10, seasonal, mylist, because, liked, neweps, featured, coming, genres.
+    /// continue, requests, latest, top10, seasonal, mylist, because, liked, neweps, featured, coming, genres.
     /// Missing keys follow in the default order.
     /// </summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+    public string RowOrder { get; set; } = "continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
 
     /// <summary>
     /// Gets or sets optional extra home rows ("recipes"), as comma-separated keys in
@@ -207,6 +207,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether the home page shows the Continue Watching row.
     /// </summary>
     public bool RowContinue { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the home page shows the user's own Seerr
+    /// requests and how far they are.
+    /// </summary>
+    public bool RowRequests { get; set; } = true;
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows the "New Movies" and
@@ -285,6 +291,24 @@ public class PluginConfiguration : BasePluginConfiguration
     /// its series, instead of its own picture, in the "recently added" rows of TV apps.
     /// </summary>
     public bool TvSeriesPosters { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the season page of the Samsung app
+    /// also lists the episodes that have not aired yet.
+    /// </summary>
+    public bool TvUpcoming { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the Home of the Samsung app gets the
+    /// rows of the Jellyflix home that are turned on (Top 10, genres, holidays...).
+    /// </summary>
+    public bool TvRows { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether TV apps get a section to request titles from
+    /// the Seerr server set in Jellyfin Enhanced.
+    /// </summary>
+    public bool TvRequests { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.

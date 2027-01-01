@@ -210,6 +210,12 @@
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
+                            <li class="amb-row-item" data-key="requests">
+                                <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowRequests" name="RowRequests" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show My Requests row</span></label></span>
+                                <label class="amb-row-text" for="RowRequests"><b>My Requests</b><small>Each user's own Seerr requests and the time left. Needs Jellyfin Enhanced.</small></label>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
+                                <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
+                            </li>
                             <li class="amb-row-item" data-key="latest">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowLatest" name="RowLatest" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show New Movies and New TV Shows rows</span></label></span>
                                 <label class="amb-row-text" for="RowLatest"><b>New Movies / New TV Shows</b><small>Recently added, one row per library.</small></label>
@@ -489,6 +495,27 @@
                         </div>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
+                                <input id="TvRows" name="TvRows" type="checkbox" is="emby-checkbox" />
+                                <span>Jellyflix rows on Samsung TVs</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Adds the rows turned on in the Rows tab to the Home of the Samsung app: Top 10, holidays, My List, Because You Watched, coming this week, genres... Needs the import line below in the custom CSS of the server.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="TvUpcoming" name="TvUpcoming" type="checkbox" is="emby-checkbox" />
+                                <span>Upcoming episodes on Samsung TVs</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Lists the episodes that have not aired yet in the season page, with their air date. The dates come from Jellyfin, and from TMDb when an API key is set.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="TvRequests" name="TvRequests" type="checkbox" is="emby-checkbox" />
+                                <span>Requests on TVs (experimental)</span>
+                            </label>
+                            <div class="fieldDescription checkboxFieldDescription">Adds a Requests section to the TV apps, with titles from the Seerr server set in Jellyfin Enhanced. Each title has a Request button (a series is requested with all its seasons), and the search of the Samsung app also finds titles that are not in the library. Users with a parental limit do not see it.</div>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
                                 <input id="TvArt" name="TvArt" type="checkbox" is="emby-checkbox" />
                                 <span>Title art in TV apps</span>
                             </label>
@@ -551,7 +578,7 @@
         <script type="text/javascript">
             var JellyflixConfig = {
                 pluginUniqueId: '4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60',
-                bools: ["TvArt", "TvSeriesPosters", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
+                bools: ["TvArt", "TvSeriesPosters", "TvUpcoming", "TvRows", "TvRequests", "WelcomeEnabled", "ShowHero", "HeroOnPhone", "HeroTrailers", "StreamingHome", "ShowTop10", "RowMyList", "RowBecauseYouWatched", "RowBecauseYouLiked", "RowNewEpisodes", "RowSeasonal", "RowComing", "RowGenres", "RowContinue", "RowRequests", "RowLatest", "RowFeatured", "HideMyMediaRow", "HoverPreview", "MyListButton", "UnwatchedDots", "EpisodeList", "SpoilerBlur", "SpoilerBlurText", "PlayerSkin", "PauseScreen", "ShowProfilePicker", "HideAvatarChange", "Enabled", "ShowSearchBox"],
                 ints: ["HeroItemCount", "HeroIntervalSeconds", "GenreRowCount", "BrandLogoSize", "NewBadgeDays", "PauseScreenDelay"],
                 texts: ["BrandName", "BrandLogoUrl", "TvLogoUrl", "FeaturedTag", "FeaturedTitle", "ForgotPasswordUrl", "TmdbApiKey", "PosterWallLibraryIds"],
                 selects: ["CardSize", "HeroSource", "LoginBackground", "Top10Source", "DefaultAudio", "UpdateChannel"]

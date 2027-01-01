@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Jellyfin.Plugin.Jellyflix.Requests;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Library;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,7 @@ public class JellyflixTvController : ControllerBase
     private readonly ILibraryManager _libraryManager;
     private readonly IUserManager _userManager;
     private readonly KnownAddressStore _addresses;
+    private readonly RequestsChannel _requests;
     private readonly ILogger<JellyflixTvController> _logger;
 
     /// <summary>
@@ -29,16 +31,19 @@ public class JellyflixTvController : ControllerBase
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="userManager">User manager.</param>
     /// <param name="addresses">Addresses users have signed in from.</param>
+    /// <param name="requests">The requests section.</param>
     /// <param name="logger">Logger.</param>
     public JellyflixTvController(
         ILibraryManager libraryManager,
         IUserManager userManager,
         KnownAddressStore addresses,
+        RequestsChannel requests,
         ILogger<JellyflixTvController> logger)
     {
         _libraryManager = libraryManager;
         _userManager = userManager;
         _addresses = addresses;
+        _requests = requests;
         _logger = logger;
     }
 
@@ -60,8 +65,11 @@ public class JellyflixTvController : ControllerBase
 
         // Depends on who asks: no proxy or CDN may keep a copy.
         Response.Headers.CacheControl = "private, no-store";
-        return Content(ReadTvCss() + TvLogoCss.Build(Plugin.Instance?.Configuration) + ReadArt(), "text/css; charset=utf-8");
+        return Content(ReadTvCss() + TvLogoCss.Build(Plugin.Instance?.Configuration) + ReadRequests() + ReadArt(), "text/css; charset=utf-8");
     }
+
+    private string ReadRequests()
+        => Plugin.Instance?.Configuration is { TvRequests: true } ? RequestsCss.Build(_requests.IsFrench) : string.Empty;
 
     private string ReadArt()
     {

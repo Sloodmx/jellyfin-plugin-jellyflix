@@ -865,7 +865,7 @@
     if (!hiddenCards[id]) {
       hiddenCards[id] = [];
     }
-    var sel = '.nf-row:not([data-row="continue"]):not([data-row="mylist"]) .nf-card[data-id="' + id + '"], ' +
+    var sel = '.nf-row:not([data-row="continue"]):not([data-row="requests"]):not([data-row="mylist"]) .nf-card[data-id="' + id + '"], ' +
       '.amb-top10-item[data-id="' + id + '"], ' +
       '.card[data-id="' + id + '"]:not(.nf-card):not(.amb-login-card)';
     var focusTarget = null;
