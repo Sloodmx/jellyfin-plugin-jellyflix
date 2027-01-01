@@ -8,6 +8,14 @@
     "category": "MoviesAndShows",
     "versions": [
       {
+        "version": "1.6.0.0",
+        "changelog": "### Added\n- Home, on computers and phones: a My Requests row with what each user asked for in Seerr, how far it is (waiting for approval, searching, release date, download progress) and the time left before it can be watched. Needs Jellyfin Enhanced. Can be turned off or moved in the Rows tab (`RowRequests`).\n- TV apps, experimental: a Requests section with titles from Seerr (through Jellyfin Enhanced). A Request button on each title, and the search of the Samsung app also finds titles that are not in the library. The section opens on the trending titles, and has a My Requests list. The page of a title shows its summary, length, rating, genres, cast, titles alike and how far its request is. Off by default, in the TV tab (`TvRequests`).\n- Samsung app: the season page lists the episodes that have not aired yet, with their air date. Can be turned off in the TV tab (`TvUpcoming`).\n- Samsung app: Home shows the Jellyflix rows: Top 10 with its big numbers, holidays, My Requests, My List, Because You Watched, new episodes, coming this week and genres. They follow the Rows tab (which rows, their order), and can be turned off in the TV tab (`TvRows`).\n\n### Changed\n- Samsung and LG apps: the search is much faster on large libraries. The app asked for up to 800 titles at each pause in the typing and drew them all; it now gets the best matches of each kind, so movies are no longer hidden behind hundreds of episodes. Seerr has two seconds to answer before the library is shown without it.\n- Samsung app: what needs the new stylesheet waits until the app is started again after an update. A TV that kept the app asleep showed broken rows.\n- Samsung app on 2018 and 2019 TVs: the header, the art and the margins of the title pages are in their place.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/Sloodmx/jellyfin-plugin-jellyflix/releases/download/v1.6.0.0/jellyflix_1.6.0.0.zip",
+        "checksum": "4286557dbaa865a4a08f53d1d313fd19",
+        "timestamp": "2027-01-01T08:33:45Z"
+      },
+      {
         "version": "1.5.0.3",
         "changelog": "### Changed\n- Samsung TVs: Home has a plain background, with the libraries and rows at the top. Title art stays on the movie and series pages.",
         "targetAbi": "12.4.0.0",
