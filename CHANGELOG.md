@@ -5,6 +5,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Changed
+- Computers and phones: the search and the plain lists hardly use the processor when nobody touches the page. A light moved on every picture that was not loaded yet, also out of the screen.
 - Samsung and LG apps: moving around with the remote is much smoother. A light moved on every picture that was not loaded yet, also out of the screen, and kept the TV busy with nobody touching it. The blurred previews, which stayed on a layer of their own behind each picture, are no longer sent.
 - Samsung and LG apps: the pictures of the cards are about half the size.
 - Samsung app: Home no longer waits for Seerr or for a slow source of similar titles. It shows what it knew last time, and looks for news in the background.
