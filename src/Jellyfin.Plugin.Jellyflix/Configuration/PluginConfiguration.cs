@@ -177,10 +177,10 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets the order of the home rows, as comma-separated keys:
-    /// continue, latest, top10, seasonal, mylist, because, liked, neweps, featured, coming, genres.
+    /// continue, requests, latest, top10, seasonal, mylist, because, liked, neweps, featured, coming, genres.
     /// Missing keys follow in the default order.
     /// </summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+    public string RowOrder { get; set; } = "continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
 
     /// <summary>
     /// Gets or sets optional extra home rows ("recipes"), as comma-separated keys in
@@ -207,6 +207,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether the home page shows the Continue Watching row.
     /// </summary>
     public bool RowContinue { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the home page shows the user's own Seerr
+    /// requests and how far they are.
+    /// </summary>
+    public bool RowRequests { get; set; } = true;
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows the "New Movies" and

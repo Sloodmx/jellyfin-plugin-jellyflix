@@ -20,6 +20,7 @@ internal static class TvHomeText
         string[] texts = key switch
         {
             "top10" => ["Top 10 on {0}", "Top 10 sur {0}", "Top 10 auf {0}", "Top 10 en {0}"],
+            "requests" => ["My Requests", "Mes demandes", "Meine Anfragen", "Mis solicitudes"],
             "mylist" => ["My List", "Ma liste", "Meine Liste", "Mi lista"],
             "because" => ["Because You Watched {0}", "Parce que vous avez regardé {0}", "Weil du {0} angesehen hast", "Porque viste {0}"],
             "liked" => ["Because You Liked {0}", "Parce que vous avez aimé {0}", "Weil dir {0} gefällt", "Porque te gustó {0}"],

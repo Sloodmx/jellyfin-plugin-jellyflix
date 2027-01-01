@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Configuration;
+using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Branding;
@@ -23,6 +24,7 @@ public class TvHomeFilter : IAsyncActionFilter
 {
     private readonly TvHomeRows _rows;
     private readonly IUserManager _users;
+    private readonly TvStylesheetStore _stylesheets;
     private readonly IServerConfigurationManager _config;
     private readonly ILogger<TvHomeFilter> _logger;
 
@@ -31,12 +33,14 @@ public class TvHomeFilter : IAsyncActionFilter
     /// </summary>
     /// <param name="rows">The rows.</param>
     /// <param name="users">User manager.</param>
+    /// <param name="stylesheets">Which TVs are up to date.</param>
     /// <param name="config">Server configuration.</param>
     /// <param name="logger">Logger.</param>
-    public TvHomeFilter(TvHomeRows rows, IUserManager users, IServerConfigurationManager config, ILogger<TvHomeFilter> logger)
+    public TvHomeFilter(TvHomeRows rows, IUserManager users, TvStylesheetStore stylesheets, IServerConfigurationManager config, ILogger<TvHomeFilter> logger)
     {
         _rows = rows;
         _users = users;
+        _stylesheets = stylesheets;
         _config = config;
         _logger = logger;
     }
@@ -91,7 +95,8 @@ public class TvHomeFilter : IAsyncActionFilter
         if (Plugin.Instance?.Configuration is not { TvRows: true }
             || (context.ActionArguments.TryGetValue("includeHidden", out var hidden) && hidden is true)
             || executed.Result is not ObjectResult { Value: QueryResult<BaseItemDto> views } result
-            || !HasStylesheet)
+            || !HasStylesheet
+            || !_stylesheets.IsCurrent(context.HttpContext.GetNormalizedRemoteIP(), principal.FindFirst("Jellyfin-DeviceId")?.Value))
         {
             return;
         }

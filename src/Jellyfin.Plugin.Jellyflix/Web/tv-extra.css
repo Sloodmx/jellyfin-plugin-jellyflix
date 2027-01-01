@@ -409,10 +409,10 @@ html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][dat
 }
 
 /* Requests: the lists are buttons too, and their titles have nothing to mark as watched. */
-/* The four lists fill the line: the titles of the first one start below. */
+/* The five lists fill the line: the titles of the first one start below. */
 html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] {
   box-sizing: border-box;
-  width: 25% !important;
+  width: 20% !important;
   margin-bottom: 4.4vw !important;
 }
 html.layout-tv:not(.jellyflix) .libraryPage .itemsContainer.vertical-wrap > .card[data-type="ChannelFolderItem"] + .card[data-type="Video"] {
@@ -436,6 +436,50 @@ html.layout-tv:not(.jellyflix) .card[data-type="ChannelFolderItem"] .cardText * 
 }
 html.layout-tv:not(.jellyflix) .card[data-type="Video"][data-mediatype="Unknown"] .videoIndicator {
   display: none !important;
+}
+/* My requests: the title, then how far it is. */
+html.layout-tv:not(.jellyflix) .libraryPage .card[data-type="Video"][data-mediatype="Unknown"] .cardText-first,
+html.layout-tv:not(.jellyflix) .libraryPage .card[data-type="Video"][data-mediatype="Unknown"] .cardText-first * {
+  white-space: pre-line !important;
+}
+/* Page of a title to request: see RequestPages. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-state {
+  display: inline-block;
+  margin: 0 0 0.5vw !important;
+  padding: 0.35vw 0.9vw;
+  border-radius: 0.3vw;
+  background: rgba(109, 109, 110, 0.6);
+  color: #fff;
+  font-size: 1.25vw;
+  font-weight: 600;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-available,
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-partial,
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-importing {
+  background: #2e9e5b;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-declined,
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-failed {
+  background: #8f1d22;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-bar {
+  width: 26vw;
+  height: 0.3vw;
+  margin: 0 0 0.9vw;
+  border-radius: 0.15vw;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-bar > div {
+  height: 100%;
+  background: #e50914;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview .request-facts {
+  margin: 0.3vw 0;
+  color: #a3a3a3;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .overview.detail-clamp-text:has(.request-summary) {
+  -webkit-line-clamp: 5 !important;
 }
 /* Kept on older TVs, which do not know :has(). */
 html.layout-tv:not(.jellyflix) .libraryPage:has(.card[data-type="ChannelFolderItem"]) .alphaPicker,
@@ -516,7 +560,8 @@ html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAn
   transform: none !important;
 }
 html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .btnPlaystate::before,
-html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .parentName a::before {
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .parentName a::before,
+html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .overview .request-art {
   content: var(--amb-art-on);
   position: absolute;
   z-index: -1;
@@ -1206,9 +1251,11 @@ html.layout-tv:not(.jellyflix) .upcoming-badge {
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-/* Unknown to Jellyfin (see UpcomingEpisodesFilter): nothing to mark or to manage. */
+/* Unknown to Jellyfin (see UpcomingEpisodesFilter and RequestPages): nothing to mark or to manage. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0de0"],
-html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0de0"] ~ .detailButton {
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0de0"] ~ .detailButton,
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0d20"],
+html.layout-tv:not(.jellyflix) .itemDetailPage .mainDetailButtons > .btnUserRating[data-id^="0ae91c0d20"] ~ .detailButton {
   display: none !important;
 }
 /* Over the middle of the picture: 17vw wide, after the padding of the row. */

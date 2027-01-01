@@ -2,9 +2,13 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Jellyfin.Data;
+using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Configuration;
@@ -12,6 +16,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Channels;
 using MediaBrowser.Model.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Jellyflix.Requests;
 
@@ -25,6 +30,9 @@ public class RequestsChannel : IChannel
     /// <summary>Where the posters are.</summary>
     internal const string PosterBase = "https://image.tmdb.org/t/p/w500";
 
+    /// <summary>The list that is not the same for everybody: see <see cref="RequestsFilter"/>.</summary>
+    internal const string Mine = "mine";
+
     private const int Pages = 3;
 
     // Folder id, Seerr list, English and French names.
@@ -33,18 +41,25 @@ public class RequestsChannel : IChannel
         ("trending", "discover/trending", "Trending", "Tendances"),
         ("movies", "discover/movies", "Popular Movies", "Films populaires"),
         ("shows", "discover/tv", "Popular Shows", "Séries populaires"),
-        ("upcoming", "discover/movies/upcoming", "Upcoming Movies", "Films à venir")
+        ("upcoming", "discover/movies/upcoming", "Upcoming Movies", "Films à venir"),
+        (Mine, string.Empty, "My Requests", "Mes demandes")
     ];
 
-    // Titles in the order of Seerr. Empty after a restart, until a list is read again.
-    private readonly ConcurrentDictionary<string, int> _ranks = new(StringComparer.Ordinal);
+    private static readonly TimeSpan ShowProblem = TimeSpan.FromMinutes(1);
+
+    // Titles in the order of Seerr, list by list. Saved: Jellyfin keeps a list for
+    // hours, also over a restart, and sorts it by name.
+    private readonly ConcurrentDictionary<string, Dictionary<string, int>> _ranks = new(StringComparer.Ordinal);
     // Last answers of Seerr, for the page of the title.
-    private readonly ConcurrentDictionary<(Guid User, string Title), SeerrClient.Outcome> _outcomes = new();
+    private readonly ConcurrentDictionary<(Guid User, string Title), (SeerrClient.Outcome Outcome, DateTime At)> _outcomes = new();
     // Titles that somebody requested, as of the last search.
     private readonly ConcurrentDictionary<string, bool> _requested = new(StringComparer.Ordinal);
     private readonly SeerrClient _seerr;
     private readonly IServerConfigurationManager _config;
     private readonly IUserManager _users;
+    private readonly ILibraryManager _library;
+    private readonly ILogger<RequestsChannel> _logger;
+    private readonly object _saving = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RequestsChannel"/> class.
@@ -52,11 +67,15 @@ public class RequestsChannel : IChannel
     /// <param name="seerr">Seerr client.</param>
     /// <param name="config">Server configuration, for the language.</param>
     /// <param name="users">User manager.</param>
-    public RequestsChannel(SeerrClient seerr, IServerConfigurationManager config, IUserManager users)
+    /// <param name="library">Library manager, for the id of the section.</param>
+    /// <param name="logger">Logger.</param>
+    public RequestsChannel(SeerrClient seerr, IServerConfigurationManager config, IUserManager users, ILibraryManager library, ILogger<RequestsChannel> logger)
     {
         _seerr = seerr;
         _config = config;
         _users = users;
+        _library = library;
+        _logger = logger;
     }
 
     /// <inheritdoc />
@@ -66,7 +85,7 @@ public class RequestsChannel : IChannel
     public string Description => IsFrench ? "Demandez un film ou une série." : "Request a movie or a series.";
 
     /// <inheritdoc />
-    public string DataVersion => "1";
+    public string DataVersion => "2";
 
     /// <inheritdoc />
     public string HomePageUrl => string.Empty;
@@ -102,7 +121,7 @@ public class RequestsChannel : IChannel
     public int GetRank(string? id)
     {
         var folder = Array.FindIndex(Lists, l => l.Id == id);
-        return folder >= 0 ? folder : id is not null && _ranks.TryGetValue(id, out var rank) ? rank : int.MaxValue;
+        return folder >= 0 ? folder : id is not null && GetRanks(id.Split('|')[0]).TryGetValue(id, out var rank) ? rank : int.MaxValue;
     }
 
     /// <summary>
@@ -111,7 +130,15 @@ public class RequestsChannel : IChannel
     /// <param name="userId">User.</param>
     /// <param name="id">Id of the title.</param>
     /// <param name="outcome">The answer.</param>
-    public void SetOutcome(Guid userId, string id, SeerrClient.Outcome outcome) => _outcomes[(userId, GetTitleKey(id))] = outcome;
+    public void SetOutcome(Guid userId, string id, SeerrClient.Outcome outcome)
+    {
+        foreach (var old in _outcomes.Where(o => DateTime.UtcNow - o.Value.At > ShowProblem))
+        {
+            _outcomes.TryRemove(old);
+        }
+
+        _outcomes[(userId, GetTitleKey(id))] = (outcome, DateTime.UtcNow);
+    }
 
     /// <summary>
     /// Keeps whether somebody requested a title.
@@ -128,13 +155,13 @@ public class RequestsChannel : IChannel
     public bool IsRequested(string? id) => _requested.TryGetValue(GetTitleKey(id ?? string.Empty), out var requested) && requested;
 
     /// <summary>
-    /// Gets why the last request of a title did not work.
+    /// Gets why a title that was just requested did not work.
     /// </summary>
     /// <param name="userId">User.</param>
     /// <param name="id">Id of the title.</param>
     /// <returns>The reason, or null.</returns>
     public string? GetProblem(Guid userId, string? id)
-        => _outcomes.TryGetValue((userId, GetTitleKey(id ?? string.Empty)), out var outcome) ? Describe(outcome) : null;
+        => _outcomes.TryGetValue((userId, GetTitleKey(id ?? string.Empty)), out var last) && DateTime.UtcNow - last.At < ShowProblem ? Describe(last.Outcome) : null;
 
     private string? Describe(SeerrClient.Outcome outcome) => outcome switch
     {
@@ -167,7 +194,17 @@ public class RequestsChannel : IChannel
         => Plugin.Instance?.Configuration is { TvRequests: true }
             && _seerr.IsConfigured
             && Guid.TryParse(userId, out var id)
-            && _users.GetUserById(id) is { MaxParentalRatingScore: null };
+            && _users.GetUserById(id) is { MaxParentalRatingScore: null } user
+            && IsAllowed(user);
+
+    // The channels of a user, as Jellyfin checks them.
+    private bool IsAllowed(User user)
+    {
+        var id = _library.GetNewItemId("Channel " + Name, typeof(Channel));
+        return user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels) is { Length: > 0 } blocked
+            ? !blocked.Contains(id)
+            : user.HasPermission(PermissionKind.EnableAllChannels) || user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels).Contains(id);
+    }
 
     /// <inheritdoc />
     public async Task<ChannelItemResult> GetChannelItems(InternalChannelItemQuery query, CancellationToken cancellationToken)
@@ -186,15 +223,17 @@ public class RequestsChannel : IChannel
         }
 
         var folder = Lists.FirstOrDefault(l => l.Id == query.FolderId);
-        if (folder.Id is null)
+        if (folder.Id is null || folder.Path.Length == 0)
         {
             return Result([]);
         }
 
         var titles = await _seerr.GetTitlesAsync(folder.Path, Pages, Language, cancellationToken).ConfigureAwait(false);
+        string GetId(SeerrClient.SeerrTitle title) => folder.Id + (title.IsSeries ? "|tv|" : "|movie|") + title.TmdbId.ToString(CultureInfo.InvariantCulture);
+        SaveRanks(folder.Id, titles.Select(GetId).Distinct(StringComparer.Ordinal).ToList());
         return Result(titles.Select((title, index) => new ChannelItemInfo
         {
-            Id = Rank(folder.Id + (title.IsSeries ? "|tv|" : "|movie|") + title.TmdbId.ToString(CultureInfo.InvariantCulture), index),
+            Id = GetId(title),
             Name = title.Name,
             Overview = title.Overview,
             Type = ChannelItemType.Media,
@@ -215,10 +254,54 @@ public class RequestsChannel : IChannel
     /// <inheritdoc />
     public IEnumerable<ImageType> GetSupportedChannelImages() => [];
 
-    private string Rank(string id, int index)
+    private string GetRanksPath(string list) => Path.Combine(_config.ApplicationPaths.DataPath, "jellyflix", "requests-" + list + ".json");
+
+    private Dictionary<string, int> GetRanks(string list)
     {
-        _ranks[id] = index;
-        return id;
+        if (_ranks.TryGetValue(list, out var known) || !Lists.Any(l => l.Id == list))
+        {
+            return known ?? [];
+        }
+
+        string[] ids = [];
+        try
+        {
+            ids = File.Exists(GetRanksPath(list)) ? JsonSerializer.Deserialize<string[]>(File.ReadAllText(GetRanksPath(list))) ?? [] : [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            _logger.LogWarning(ex, "Jellyflix: could not read the order of a list of titles");
+        }
+
+        return _ranks.GetOrAdd(list, ToRanks(ids));
+    }
+
+    private void SaveRanks(string list, IReadOnlyList<string> ids)
+    {
+        _ranks[list] = ToRanks(ids);
+        try
+        {
+            lock (_saving)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GetRanksPath(list))!);
+                File.WriteAllText(GetRanksPath(list), JsonSerializer.Serialize(ids));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Jellyflix: could not save the order of a list of titles");
+        }
+    }
+
+    private static Dictionary<string, int> ToRanks(IReadOnlyList<string> ids)
+    {
+        var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < ids.Count; i++)
+        {
+            ranks.TryAdd(ids[i] ?? string.Empty, i);
+        }
+
+        return ranks;
     }
 
     private static ChannelItemResult Result(IEnumerable<ChannelItemInfo> items)

@@ -409,6 +409,11 @@
     move(track, -Math.min(Math.max(0, cardLeft - firstLeft), maxS), 0);
   }
 
+  // A request that is not in the library has no item.
+  function cardId(card) {
+    return card.getAttribute('data-id') || (card._request ? card._request.Id : null);
+  }
+
   function focusCard(row, i) {
     var list = cards(row);
     if (!list.length) {
@@ -423,8 +428,8 @@
     if (!focus(list[i])) {
       try { list[i].focus(); } catch (e) { /* not focusable yet */ }
     }
-    last = { row: rowKey(row), id: list[i].getAttribute('data-id') };
-    show(list[i]._item, list[i + 1] && list[i + 1]._item);
+    last = { row: rowKey(row), id: cardId(list[i]) };
+    show(list[i]._item || list[i]._stage, list[i + 1] && list[i + 1]._item);
     warm(rows().indexOf(row));
     return true;
   }
@@ -532,6 +537,13 @@
     if (!item || !home.stage || home.item === item.Id) {
       return;
     }
+    if (!item.Id) {
+      home.item = null;
+      fillInfo(item);
+      setArt(null, null);
+      home.stage.classList.remove('is-changing');
+      return;
+    }
     home.stage.classList.add('is-changing');
     home.timer = setTimeout(function () {
       home.item = item.Id;
@@ -617,7 +629,7 @@
           return;
         }
         var ids = cards(list[i]).map(function (c) {
-          return c.getAttribute('data-id');
+          return cardId(c);
         });
         restore = null;
         focusCard(list[i], Math.max(0, ids.indexOf(want.id)));

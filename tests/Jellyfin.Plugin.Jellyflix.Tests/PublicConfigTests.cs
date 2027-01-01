@@ -17,6 +17,7 @@ public class PublicConfigTests
             TmdbApiKey = "0123456789abcdef0123456789abcdef",
             PosterWallLibraryIds = "11111111-1111-1111-1111-111111111111",
             RowContinue = false,
+            RowRequests = false,
             RowLatest = false,
             RowFeatured = false,
             RowComing = false,
@@ -55,6 +56,7 @@ public class PublicConfigTests
         }
 
         Assert.False(dto.RowContinue);
+        Assert.False(dto.RowRequests);
         Assert.False(dto.RowLatest);
         Assert.False(dto.RowFeatured);
         Assert.False(dto.RowComing);

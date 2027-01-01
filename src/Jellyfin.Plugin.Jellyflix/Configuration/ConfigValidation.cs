@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.Jellyflix.Configuration;
 internal static class ConfigValidation
 {
     /// <summary>Default row order.</summary>
-    public const string DefaultRowOrder = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+    public const string DefaultRowOrder = "continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
 
     /// <summary>Default accent color.</summary>
     public const string DefaultAccent = "#e50914";
@@ -24,7 +24,7 @@ internal static class ConfigValidation
     /// <summary>Most pages the welcome guide can have.</summary>
     internal const int MaxWelcomePages = 12;
 
-    private static readonly string[] KnownRowKeys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
+    private static readonly string[] KnownRowKeys = ["continue", "requests", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
     private static readonly string[] KnownRecipeKeys = ["4k", "dv", "hidden", "short", "returning", "newmonth", "acclaimed", "trending"];
     private static readonly Regex AccentColorRegex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 

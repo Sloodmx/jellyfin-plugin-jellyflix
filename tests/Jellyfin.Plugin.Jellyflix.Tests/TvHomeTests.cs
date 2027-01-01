@@ -35,8 +35,8 @@ public class TvHomeTests
     }
 
     [Theory]
-    [InlineData(null, "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres")]
-    [InlineData("genres,top10,nope,top10,latest", "continue,genres,top10,seasonal,mylist,because,liked,neweps,featured,coming,latest")]
+    [InlineData(null, "continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres")]
+    [InlineData("genres,top10,nope,top10,latest", "continue,requests,genres,top10,seasonal,mylist,because,liked,neweps,featured,coming,latest")]
     public void Order_KeepsTheSettingAndAddsTheRest(string? saved, string expected)
         => Assert.Equal(expected, string.Join(',', TvHomeRows.GetOrder(saved)));
 

@@ -98,7 +98,7 @@ public class PublicJellyflixConfig
     public string Top10Source { get; set; } = "Trending";
 
     /// <summary>Gets or sets the home row order.</summary>
-    public string RowOrder { get; set; } = "continue,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
+    public string RowOrder { get; set; } = "continue,requests,latest,top10,seasonal,mylist,because,liked,neweps,featured,coming,genres";
 
     /// <summary>Gets or sets the optional extra home rows, as comma-separated recipe keys.</summary>
     public string RowRecipes { get; set; } = string.Empty;
@@ -114,6 +114,9 @@ public class PublicJellyflixConfig
 
     /// <summary>Gets or sets a value indicating whether the Continue Watching row is enabled.</summary>
     public bool RowContinue { get; set; } = true;
+
+    /// <summary>Gets or sets a value indicating whether the "My Requests" row is enabled.</summary>
+    public bool RowRequests { get; set; } = true;
 
     /// <summary>Gets or sets a value indicating whether the latest rows are enabled.</summary>
     public bool RowLatest { get; set; } = true;
@@ -212,6 +215,7 @@ public class PublicJellyflixConfig
             GenreRowCount = c.GenreRowCount,
             RowMyList = c.RowMyList,
             RowContinue = c.RowContinue,
+            RowRequests = c.RowRequests,
             RowLatest = c.RowLatest,
             RowFeatured = c.RowFeatured,
             FeaturedTag = c.FeaturedTag,

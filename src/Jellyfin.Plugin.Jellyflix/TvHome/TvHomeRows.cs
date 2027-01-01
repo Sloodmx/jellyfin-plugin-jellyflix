@@ -12,6 +12,7 @@ using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.Jellyflix.Api;
 using Jellyfin.Plugin.Jellyflix.Configuration;
+using Jellyfin.Plugin.Jellyflix.Requests;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Dto;
@@ -43,7 +44,7 @@ public class TvHomeRows
     private const int MaxUsers = 500;
     private static readonly TimeSpan Keep = TimeSpan.FromMinutes(20);
     private static readonly TimeSpan SimilarWait = TimeSpan.FromSeconds(2);
-    private static readonly string[] Keys = ["continue", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
+    private static readonly string[] Keys = ["continue", "requests", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
 
     private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, Row>> _rows = new();
     private readonly ConcurrentDictionary<(Guid User, string Key), Kept> _kept = new();
@@ -53,6 +54,7 @@ public class TvHomeRows
     private readonly IServerApplicationHost _host;
     private readonly IServerConfigurationManager _config;
     private readonly UpcomingEpisodesFilter _upcoming;
+    private readonly RequestTitles _requests;
     private readonly ILogger<TvHomeRows> _logger;
 
     /// <summary>
@@ -64,6 +66,7 @@ public class TvHomeRows
     /// <param name="host">Server host.</param>
     /// <param name="config">Server configuration.</param>
     /// <param name="upcoming">Pages of upcoming episodes.</param>
+    /// <param name="requests">Requests of the users.</param>
     /// <param name="logger">Logger.</param>
     public TvHomeRows(
         ILibraryManager library,
@@ -72,6 +75,7 @@ public class TvHomeRows
         IServerApplicationHost host,
         IServerConfigurationManager config,
         UpcomingEpisodesFilter upcoming,
+        RequestTitles requests,
         ILogger<TvHomeRows> logger)
     {
         _library = library;
@@ -80,6 +84,7 @@ public class TvHomeRows
         _host = host;
         _config = config;
         _upcoming = upcoming;
+        _requests = requests;
         _logger = logger;
     }
 
@@ -192,6 +197,9 @@ public class TvHomeRows
     {
         switch (key)
         {
+            case "requests" when settings.RowRequests && settings.TvRequests:
+                var mine = await GetMineAsync(user, cancellationToken).ConfigureAwait(false);
+                return mine.Count == 0 ? [] : [new Row(key, Text(key), true, context => GetMineAsync(user, context.HttpContext.RequestAborted))];
             case "top10" when settings.ShowTop10:
                 var brand = string.IsNullOrWhiteSpace(settings.BrandName) ? _host.FriendlyName : settings.BrandName.Trim();
                 return [new Row(key, Text(key, brand), false, context => GetTop10Async(user, settings, context))];
@@ -217,6 +225,21 @@ public class TvHomeRows
                     .ToList();
             default:
                 return [];
+        }
+    }
+
+    // Home waits for this one too.
+    private async Task<IReadOnlyList<BaseItemDto>> GetMineAsync(User user, CancellationToken cancellationToken)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(SimilarWait);
+        try
+        {
+            return await _requests.GetMineAsync(user, true, limit.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return [];
         }
     }
 

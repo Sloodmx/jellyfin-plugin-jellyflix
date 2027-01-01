@@ -5,12 +5,14 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ## [Unreleased]
 
 ### Added
-- TV apps, experimental: a Requests section with titles from Seerr (through Jellyfin Enhanced). A Request button on each title, and the search of the Samsung app also finds titles that are not in the library. On the Samsung app, the section opens on the trending titles. Off by default, in the TV tab (`TvRequests`).
+- Home, on computers and phones: a My Requests row with what each user asked for in Seerr, how far it is (waiting for approval, searching, release date, download progress) and the time left before it can be watched. Needs Jellyfin Enhanced. Can be turned off or moved in the Rows tab (`RowRequests`).
+- TV apps, experimental: a Requests section with titles from Seerr (through Jellyfin Enhanced). A Request button on each title, and the search of the Samsung app also finds titles that are not in the library. The section opens on the trending titles, and has a My Requests list. The page of a title shows its summary, length, rating, genres, cast, titles alike and how far its request is. Off by default, in the TV tab (`TvRequests`).
 - Samsung app: the season page lists the episodes that have not aired yet, with their air date. Can be turned off in the TV tab (`TvUpcoming`).
-- Samsung app: Home shows the Jellyflix rows: Top 10 with its big numbers, holidays, My List, Because You Watched, new episodes, coming this week and genres. They follow the Rows tab (which rows, their order), and can be turned off in the TV tab (`TvRows`).
+- Samsung app: Home shows the Jellyflix rows: Top 10 with its big numbers, holidays, My Requests, My List, Because You Watched, new episodes, coming this week and genres. They follow the Rows tab (which rows, their order), and can be turned off in the TV tab (`TvRows`).
 
 ### Changed
 - Samsung and LG apps: the search is much faster on large libraries. The app asked for up to 800 titles at each pause in the typing and drew them all; it now gets the best matches of each kind, so movies are no longer hidden behind hundreds of episodes. Seerr has two seconds to answer before the library is shown without it.
+- Samsung app: what needs the new stylesheet waits until the app is started again after an update. A TV that kept the app asleep showed broken rows.
 
 ## [1.5.0.3] - 2026-12-31
 

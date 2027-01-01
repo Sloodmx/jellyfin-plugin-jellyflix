@@ -221,7 +221,7 @@ public sealed class TvArtTests : IDisposable
             var action = new ActionContext(http, new RouteData(), new ControllerActionDescriptor { ControllerName = "Branding" });
             var context = new ActionExecutedContext(action, [], new object()) { Result = new ObjectResult(value) };
 
-            new BrandingTokenFilter(store).OnActionExecuted(context);
+            new BrandingTokenFilter(store, NewStylesheets()).OnActionExecuted(context);
 
             var sent = ((ObjectResult)context.Result).Value;
             var css = sent as string ?? ((BrandingOptionsDto)sent!).CustomCss!;
@@ -245,7 +245,7 @@ public sealed class TvArtTests : IDisposable
     public void Branding_NeverSavesAToken()
     {
         var branding = new BrandingOptionsDto { CustomCss = "@import url(https://h/Jellyflix/tv.css?k=1.AB);" };
-        new BrandingTokenFilter(NewStore()).OnActionExecuting(new ActionExecutingContext(
+        new BrandingTokenFilter(NewStore(), NewStylesheets()).OnActionExecuting(new ActionExecutingContext(
             new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor()),
             [],
             new System.Collections.Generic.Dictionary<string, object?> { ["configuration"] = branding },
@@ -253,6 +253,28 @@ public sealed class TvArtTests : IDisposable
 
         Assert.Equal("@import url(https://h/Jellyflix/tv.css);", branding.CustomCss);
     }
+
+    [Fact]
+    public void Stylesheets_AreCurrentOnceTheAppStarted()
+    {
+        var other = System.Net.IPAddress.Parse("192.0.2.44");
+        var store = NewStylesheets();
+        Assert.False(store.IsCurrent(Home, "tv"));
+        store.Remember(Home);
+        Assert.False(store.IsCurrent(other, "tv"));
+        Assert.True(store.IsCurrent(Home, "tv"));
+
+        // The same TV from another address or after a restart, then another TV, then another version.
+        Assert.True(store.IsCurrent(other, "tv"));
+        Assert.True(NewStylesheets().IsCurrent(other, "tv"));
+        Assert.False(NewStylesheets().IsCurrent(Home, "tv 2"));
+        var file = System.IO.Path.Combine(new FakeApplicationPaths(_root).DataPath, "jellyflix", "tv-css.json");
+        System.IO.File.WriteAllText(file, """{"Build":"old","Known":["tv"]}""");
+        Assert.False(NewStylesheets().IsCurrent(Home, "tv"));
+    }
+
+    private TvStylesheetStore NewStylesheets()
+        => new(new FakeApplicationPaths(_root), NullLogger<TvStylesheetStore>.Instance);
 
     private KnownAddressStore NewStore()
         => new(NullLogger<KnownAddressStore>.Instance, new FakeApplicationPaths(_root));

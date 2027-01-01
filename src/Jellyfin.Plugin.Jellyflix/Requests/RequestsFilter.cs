@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.Jellyflix.TvHome;
+using MediaBrowser.Common.Extensions;
 using MediaBrowser.Controller.Channels;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
@@ -33,6 +35,9 @@ public class RequestsFilter : IAsyncActionFilter
     private readonly RequestTitles _titles;
     private readonly IChannelManager _channels;
     private readonly IUserManager _users;
+    private readonly RequestPages _pages;
+    private readonly SeerrClient _seerr;
+    private readonly TvStylesheetStore _stylesheets;
     private readonly ILogger<RequestsFilter> _logger;
 
     /// <summary>
@@ -43,14 +48,20 @@ public class RequestsFilter : IAsyncActionFilter
     /// <param name="titles">Requests and search.</param>
     /// <param name="channels">Channel manager.</param>
     /// <param name="users">User manager.</param>
+    /// <param name="pages">Pages of titles and actors.</param>
+    /// <param name="seerr">Seerr client.</param>
+    /// <param name="stylesheets">Which TVs are up to date.</param>
     /// <param name="logger">Logger.</param>
-    public RequestsFilter(RequestsChannel channel, ILibraryManager library, RequestTitles titles, IChannelManager channels, IUserManager users, ILogger<RequestsFilter> logger)
+    public RequestsFilter(RequestsChannel channel, ILibraryManager library, RequestTitles titles, IChannelManager channels, IUserManager users, RequestPages pages, SeerrClient seerr, TvStylesheetStore stylesheets, ILogger<RequestsFilter> logger)
     {
         _channel = channel;
         _library = library;
         _titles = titles;
         _channels = channels;
         _users = users;
+        _pages = pages;
+        _seerr = seerr;
+        _stylesheets = stylesheets;
         _logger = logger;
     }
 
@@ -65,6 +76,12 @@ public class RequestsFilter : IAsyncActionFilter
         if (await PressAsync(context, userId).ConfigureAwait(false) is { } pressed)
         {
             context.Result = new OkObjectResult(pressed);
+            return;
+        }
+
+        if (await AnswerAsync(context, userId).ConfigureAwait(false) is { } answer)
+        {
+            context.Result = answer;
             return;
         }
 
@@ -97,21 +114,51 @@ public class RequestsFilter : IAsyncActionFilter
             {
                 case BaseItemDto single when IsOurs(single):
                     Finish(single, userId);
-                    if (IsTitle(single) && _channel.GetProblem(userId, GetExternalId(single)) is { } problem)
+                    if (IsTitle(single) && _channel.IsEnabledFor(userId.ToString("N")) && _users.GetUserById(userId) is { } reader && _library.GetItemById(single.Id) is { } title)
                     {
-                        single.Overview = (problem + "\n\n" + single.Overview).Trim();
+                        var samsung = HasStylesheet(context.HttpContext);
+                        var saved = single.UserData.IsFavorite;
+                        var requested = await _pages.FillAsync(
+                            single,
+                            title.ExternalId,
+                            reader,
+                            samsung ? GetServer(context.HttpContext.Request) : null,
+                            _channel.GetProblem(userId, title.ExternalId),
+                            context.HttpContext.RequestAborted).ConfigureAwait(false);
+                        if (requested is { } now)
+                        {
+                            _channel.SetKnown(title.ExternalId, now);
+                            if (saved && !now)
+                            {
+                                // Refused or removed in Seerr since: it can be requested again.
+                                _titles.Mark(userId, title, false);
+                            }
+                        }
+
+                        if (samsung)
+                        {
+                            // The app only asks for titles alike on the page of a movie.
+                            single.Type = BaseItemKind.Movie;
+                        }
                     }
 
                     break;
                 case QueryResult<BaseItemDto> list when list.Items.Any(IsOurs):
                     var inside = IsInside(context.HttpContext.Request.Query["parentId"]) && _channel.IsEnabledFor(userId.ToString("N"));
                     var items = Arrange(list.Items, IsTvApp(user), inside, userId);
-                    if (inside && user.FindFirst("Jellyfin-Client")?.Value == "Jellyfin for Tizen")
+                    if (inside && HasStylesheet(context.HttpContext))
                     {
                         items.AddRange(await GetFirstListAsync(items, userId, context.HttpContext.RequestAborted).ConfigureAwait(false));
                     }
 
                     result.Value = new QueryResult<BaseItemDto>(list.StartIndex, list.TotalRecordCount - list.Items.Count + items.Count, items);
+                    break;
+                case IReadOnlyList<BaseItemDto> row when Guid.TryParse(context.HttpContext.Request.Query["parentId"], out var rowId) && TvHomeRows.IsRow(rowId):
+                    foreach (var item in row.Where(IsOurs))
+                    {
+                        Finish(item, userId);
+                    }
+
                     break;
                 case IReadOnlyList<BaseItemDto> plain when plain.Any(IsOurs):
                     result.Value = plain.Where(i => !IsOurs(i)).ToList();
@@ -136,6 +183,104 @@ public class RequestsFilter : IAsyncActionFilter
     internal static bool IsTvApp(ClaimsPrincipal? user)
         => user?.FindFirst("Jellyfin-Client")?.Value is { } client
             && new[] { "Tizen", "WebOS", "TV", "Roku" }.Any(name => client.Contains(name, StringComparison.OrdinalIgnoreCase));
+
+    // As the app reached it: behind a proxy, the scheme is in a header.
+    private static string GetServer(HttpRequest request)
+        => (request.Headers["X-Forwarded-Proto"].ToString().StartsWith("https", StringComparison.OrdinalIgnoreCase) ? "https" : request.Scheme)
+            + "://" + request.Host.ToUriComponent() + request.PathBase.ToUriComponent();
+
+    // What the page of the Samsung app needs rules for.
+    private bool HasStylesheet(HttpContext context)
+        => context.User.FindFirst("Jellyfin-Client")?.Value == "Jellyfin for Tizen"
+            && _stylesheets.IsCurrent(context.GetNormalizedRemoteIP(), context.User.FindFirst("Jellyfin-DeviceId")?.Value);
+
+    /// <summary>
+    /// Answers what Jellyfin does not have: the requests of the user, actors, their
+    /// pictures and titles alike.
+    /// </summary>
+    private async Task<IActionResult?> AnswerAsync(ActionExecutingContext context, Guid userId)
+    {
+        var action = (context.ActionDescriptor as ControllerActionDescriptor)?.ActionName;
+        var arguments = context.ActionArguments;
+        var cancellationToken = context.HttpContext.RequestAborted;
+        if (action is "GetItemImage" or "GetItemImageByIndex" or "GetItemImage2")
+        {
+            if (arguments.TryGetValue("itemId", out var owner) && owner is Guid ownerId && arguments.TryGetValue("imageType", out var kind) && kind is ImageType type
+                && await _pages.GetPictureAsync(ownerId, type, cancellationToken).ConfigureAwait(false) is { } picture)
+            {
+                context.HttpContext.Response.Headers.CacheControl = "public, max-age=2592000";
+                return new FileContentResult(picture.Bytes, picture.Type);
+            }
+
+            return null;
+        }
+
+        if (action is not ("GetItem" or "GetItemLegacy" or "GetItems" or "GetItemsByUserIdLegacy" or "GetSimilarItems")
+            || Plugin.Instance?.Configuration is not { TvRequests: true }
+            || !IsTvApp(context.HttpContext.User)
+            || _users.GetUserById(userId) is not { } user
+            || !_channel.IsEnabledFor(userId.ToString("N")))
+        {
+            return null;
+        }
+
+        try
+        {
+            if (action is "GetItems" or "GetItemsByUserIdLegacy")
+            {
+                if (arguments.TryGetValue("personIds", out var people) && people is Guid[] { Length: 1 } actor && RequestPages.TryGetPerson(actor[0], out _))
+                {
+                    return new OkObjectResult(new QueryResult<BaseItemDto>([]));
+                }
+
+                if (!arguments.TryGetValue("parentId", out var parent) || parent is not Guid folderId || folderId == Guid.Empty
+                    || _library.GetItemById(folderId) is not { ExternalId: RequestsChannel.Mine } folder || !IsOurs(folder.ChannelId))
+                {
+                    return null;
+                }
+
+                var mine = arguments.TryGetValue("startIndex", out var start) && start is > 0
+                    ? []
+                    : await _titles.GetMineAsync(user, false, cancellationToken).ConfigureAwait(false);
+                foreach (var item in mine)
+                {
+                    Finish(item, userId);
+                }
+
+                return new OkObjectResult(new QueryResult<BaseItemDto>(mine));
+            }
+
+            if (!arguments.TryGetValue("itemId", out var value) || value is not Guid id || id == Guid.Empty)
+            {
+                return null;
+            }
+
+            if (action != "GetSimilarItems")
+            {
+                return RequestPages.TryGetPerson(id, out var tmdbId)
+                    ? new OkObjectResult(await _pages.GetPersonAsync(id, tmdbId, cancellationToken).ConfigureAwait(false))
+                    : null;
+            }
+
+            if (_library.GetItemById(id) is not Video title || !IsOurs(title.ChannelId) || !RequestsChannel.TryParseId(title.ExternalId, out var isSeries, out var number))
+            {
+                return null;
+            }
+
+            var found = await _titles.ToItemsAsync((await _seerr.GetSimilarAsync(isSeries, number, _channel.Language, cancellationToken).ConfigureAwait(false)).Take(12), user, cancellationToken).ConfigureAwait(false);
+            foreach (var item in found)
+            {
+                Finish(item, userId);
+            }
+
+            return new OkObjectResult(new QueryResult<BaseItemDto>(found));
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Jellyflix: Seerr did not answer a TV");
+            return action is "GetItem" or "GetItemLegacy" ? null : new OkObjectResult(new QueryResult<BaseItemDto>([]));
+        }
+    }
 
     private static bool IsTitle(BaseItemDto item) => item.Type == BaseItemKind.Video;
 

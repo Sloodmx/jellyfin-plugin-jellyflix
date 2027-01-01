@@ -23,6 +23,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<WelcomeStore>();
         serviceCollection.AddSingleton<AvatarGuardFilter>();
         serviceCollection.AddSingleton<KnownAddressStore>();
+        serviceCollection.AddSingleton<TvStylesheetStore>();
         serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<SeriesPosterFilter>();
@@ -45,6 +46,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             options.Filters.AddService<TvHomeFilter>();
         });
         serviceCollection.AddSingleton<SeerrClient>();
+        serviceCollection.AddSingleton<MyRequests>();
+        serviceCollection.AddSingleton<RequestPages>();
         serviceCollection.AddSingleton<RequestsChannel>();
         serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
         serviceCollection.AddSingleton<RequestTitles>();

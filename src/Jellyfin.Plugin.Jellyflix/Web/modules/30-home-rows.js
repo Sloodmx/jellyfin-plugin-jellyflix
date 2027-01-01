@@ -69,6 +69,7 @@
       cfg.StreamingHome !== false ? 1 : 0,
       cfg.ShowTop10 !== false ? 1 : 0,
       cfg.RowContinue !== false ? 1 : 0,
+      cfg.RowRequests !== false ? 1 : 0,
       cfg.RowLatest !== false ? 1 : 0,
       cfg.RowFeatured !== false ? 1 : 0,
       cfg.RowMyList !== false ? 1 : 0,
@@ -1886,6 +1887,15 @@
           return makeRow('continue', A.t('hrContinue'), loadContinue, { progress: true, thumb: false });
         });
       }
+      if (cfg.RowRequests !== false && typeof A.requestsRow === 'function') {
+        A.requestsRow({
+          host: host,
+          make: makeRow,
+          add: function (row) { add(row, 'requests'); },
+          drop: dropCard,
+          onHome: onHome
+        });
+      }
       var season = cfg.RowSeasonal !== false ? currentSeason() : null;
       if (season) {
         add(makeRow('season-' + season.key, A.t('hrSeason_' + season.key), function () {
@@ -2224,8 +2234,8 @@
     placeTop10(ctx, host);
   }
 
-  /* Order: Continue Watching, New movies, New TV shows, then the Top 10. */
-  var ROW_KEYS = ['continue', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'liked', 'neweps', 'featured', 'coming', 'genres'];
+  /* Order: Continue Watching, My Requests, New movies, New TV shows, then the Top 10. */
+  var ROW_KEYS = ['continue', 'requests', 'latest', 'top10', 'seasonal', 'mylist', 'because', 'liked', 'neweps', 'featured', 'coming', 'genres'];
 
   /* Saved order first (unknown keys dropped); a key it lacks (a row added by
      an update) goes right after its neighbour in the default order. */
