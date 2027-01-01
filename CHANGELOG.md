@@ -4,6 +4,12 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 
 ## [Unreleased]
 
+### Changed
+- Samsung and LG apps: moving around with the remote is much smoother. A light moved on every picture that was not loaded yet, also out of the screen, and kept the TV busy with nobody touching it. The blurred previews, which stayed on a layer of their own behind each picture, are no longer sent.
+- Samsung and LG apps: the pictures of the cards are about half the size.
+- Samsung app: Home no longer waits for Seerr or for a slow source of similar titles. It shows what it knew last time, and looks for news in the background.
+- TV apps: the lists of the Requests section are prepared in advance, so the first visit is as fast as the next ones.
+
 ### Fixed
 - Series page and Samsung season page: a series sorted by year (Season 2024, Season 2025) no longer lists seasons numbered another way by TMDb (Season 49, 50, 51).
 - Samsung app: in the Top 10, each poster sits on its number, and covers half of the zero of 10. The numbers are drawn instead of written with the font of the TV, which showed extra lines inside the 6.

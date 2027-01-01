@@ -627,6 +627,18 @@ html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAn
   z-index: -2;
 }
 
+/* ---- Speed ----
+   The moving light on a picture that is not loaded yet also ran on those out of
+   the screen: the TV drew the page again and again with nobody touching it. */
+html.layout-tv:not(.jellyflix) .cardImageContainer.lazy:not(.lazy-image-fadein-fast) {
+  background-image: none !important;
+  animation: none !important;
+}
+html.layout-tv:not(.jellyflix) .card .indicator {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 /* ---- Rows ---- */
 html.layout-tv:not(.jellyflix) .overflowPortraitCard,
 html.layout-tv:not(.jellyflix) .overflowSquareCard {

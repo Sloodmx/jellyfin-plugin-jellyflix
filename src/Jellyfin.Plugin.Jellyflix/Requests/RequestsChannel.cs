@@ -93,6 +93,9 @@ public class RequestsChannel : IChannel
     /// <inheritdoc />
     public ChannelParentalRating ParentalRating => ChannelParentalRating.GeneralAudience;
 
+    /// <summary>Gets the id of the section in Jellyfin.</summary>
+    internal Guid Id => _library.GetNewItemId("Channel " + Name, typeof(Channel));
+
     internal string Language => IsFrench ? "fr" : "en";
 
     internal bool IsFrench => (_config.Configuration.UICulture ?? string.Empty).StartsWith("fr", StringComparison.OrdinalIgnoreCase);
@@ -200,7 +203,7 @@ public class RequestsChannel : IChannel
     // The channels of a user, as Jellyfin checks them.
     private bool IsAllowed(User user)
     {
-        var id = _library.GetNewItemId("Channel " + Name, typeof(Channel));
+        var id = Id;
         return user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels) is { Length: > 0 } blocked
             ? !blocked.Contains(id)
             : user.HasPermission(PermissionKind.EnableAllChannels) || user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels).Contains(id);
