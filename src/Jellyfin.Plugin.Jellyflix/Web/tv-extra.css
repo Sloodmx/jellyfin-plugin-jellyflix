@@ -2106,3 +2106,35 @@ html.layout-tv:not(.jellyflix) .playerStats {
 html.layout-tv:not(.jellyflix) .playerStats-content {
   font-size: 1vw;
 }
+
+/* ---- 2018 and 2019 TVs ----
+   Chromium 56 and 63 cannot dissolve the wrappers: the page stays in blocks,
+   with the buttons above the summary, and the icons of the header stay apart. */
+@supports not (display: contents) {
+  html.layout-tv:not(.jellyflix) body.withSectionTabs .skinHeader:not(.osdHeader) .headerTop {
+    flex: none;
+    padding: 0 !important;
+  }
+  html.layout-tv:not(.jellyflix) body.withSectionTabs .skinHeader:not(.osdHeader) .headerRight {
+    position: absolute;
+    top: 0;
+    right: 4vw;
+    height: 5.6vw;
+    align-items: center;
+  }
+  html.layout-tv:not(.jellyflix) .itemDetailPage:not(.hide),
+  html.layout-tv:not(.jellyflix) .backgroundContainer.withBackdrop ~ .mainAnimatedPages .itemDetailPage:not(.hide) {
+    display: block;
+  }
+  html.layout-tv:not(.jellyflix) .itemDetailPage::before {
+    display: none;
+  }
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailPagePrimaryContainer {
+    min-height: 36.5vw;
+  }
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailRibbon,
+  html.layout-tv:not(.jellyflix) .itemDetailPage .detailPagePrimaryContent {
+    position: static !important;
+    padding: 0 !important;
+  }
+}

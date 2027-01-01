@@ -13,6 +13,7 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 ### Changed
 - Samsung and LG apps: the search is much faster on large libraries. The app asked for up to 800 titles at each pause in the typing and drew them all; it now gets the best matches of each kind, so movies are no longer hidden behind hundreds of episodes. Seerr has two seconds to answer before the library is shown without it.
 - Samsung app: what needs the new stylesheet waits until the app is started again after an update. A TV that kept the app asleep showed broken rows.
+- Samsung app on 2018 and 2019 TVs: the header, the art and the margins of the title pages are in their place.
 
 ## [1.5.0.3] - 2026-12-31
 
