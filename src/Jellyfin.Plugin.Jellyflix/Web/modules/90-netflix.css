@@ -2461,6 +2461,47 @@ html.jellyflix body .jellyseerr-card .cardScalable,
 html.jellyflix body .je-recommendations-tile .cardScalable {
   outline-offset: -2px !important;
 }
+/* Mouse: Jellyfin Enhanced adds the summary on hover and takes it out at once,
+   while the poster was still growing. The poster keeps its size, and a shade that
+   is always there fades under the summary, both ways. */
+@media (hover: hover) and (pointer: fine) {
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card:hover .cardScalable {
+    transform: none;
+  }
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card .cardOverlayContainer {
+    background: none !important; /* a second shade, over the badges */
+  }
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card .cardScalable::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: linear-gradient(180deg, transparent 14%, rgba(0, 0, 0, 0.55) 42%, rgba(0, 0, 0, 0.85) 70%, rgba(0, 0, 0, 0.94) 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card .cardScalable:has(> .jellyseerr-overview)::after {
+    opacity: 1;
+  }
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card .cardScalable:has(> .jellyseerr-overview.nf-no-text)::after {
+    opacity: 0.5;
+  }
+  html.jellyflix.amb-mouse:not(.layout-tv) body .jellyseerr-card .jellyseerr-overview {
+    z-index: 2;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: nf-seerr-in 0.22s ease both;
+  }
+}
+@keyframes nf-seerr-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 /* Title, year and rating start on the same line as under library posters. */
 html.jellyflix body .jellyseerr-card .cardText-first > a.jellyseerr-more-info-link {
   display: block;
