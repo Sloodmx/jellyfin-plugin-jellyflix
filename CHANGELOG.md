@@ -13,6 +13,12 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - TV apps: the lists of the Requests section are prepared in advance, so the first visit is as fast as the next ones.
 
 ### Fixed
+- LG app on TVs from 2022 and 2023, and older Android phones: Home showed Jellyfin's own rows on top of the Jellyflix ones, title pages had the audio and subtitle lists twice, and the sign-in labels sat on the text.
+- LG app on TVs from 2021: Jellyflix did not start at all.
+- LG app: the last episode of a season is no longer cut by the bottom of the screen, the remote no longer stops on a hidden link, the player menus let the picture through, the text of the season page is larger, and an episode without art shows its own picture.
+- Phones held sideways: title pages show the title and the buttons, not only the art. My List opens at the top. The player settings no longer go under the notch.
+- Small phones: the next page button, the dates of the calendar and the values of the player settings fit on the screen.
+- Computers: the preview of a card closes when the card is gone or when a selection starts. Posters of the libraries and of the search line up with the logo. Firefox comes back to the exact place in a list. Long titles are no longer hyphenated.
 - iPhone: in the player, the back arrow no longer sits on the title, and the buttons use the whole width. The room for the notch was counted twice.
 - Samsung app: seasons and episodes of a series with a logo have their art again. Without any art, the picture of the episode fades into the page instead of being a small cropped card.
 - Series page and Samsung season page: a series sorted by year (Season 2024, Season 2025) no longer lists seasons numbered another way by TMDb (Season 49, 50, 51).

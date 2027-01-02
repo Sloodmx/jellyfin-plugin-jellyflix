@@ -255,6 +255,27 @@ html.jellyflix .libraryPage .padded-left.padded-right.padded-right-withalphapick
   padding-right: calc(3.3% + env(safe-area-inset-right, 0px)) !important;
 }
 
+/* Computers: posters start and end under the logo and the avatar, like on Home
+   (Jellyfin keeps 3.3%, and 6px around each card). */
+@media (min-width: 801px) {
+  html.jellyflix.amb-r-library:not(.layout-tv) .libraryPage > * > .itemsContainer.vertical-wrap.padded-left,
+  html.jellyflix:not(.layout-tv) .amb-nfb-search .searchResults .emby-scroller {
+    padding-left: calc(var(--amb-gutter) - 6px + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) - 6px + env(safe-area-inset-right, 0px)) !important;
+  }
+  html.jellyflix:not(.layout-tv) .amb-nfb-search .searchResults .sectionTitle,
+  html.jellyflix:not(.layout-tv) .amb-nfb-search .padded-left.padded-right:not(.itemsContainer):not(.emby-scroller) {
+    padding-left: calc(var(--amb-gutter) + env(safe-area-inset-left, 0px)) !important;
+    padding-right: calc(var(--amb-gutter) + env(safe-area-inset-right, 0px)) !important;
+  }
+}
+
+/* Coming back to a grid sets its scroll position: Firefox moved it again when
+   the toolbar took its place. */
+html.jellyflix.amb-r-library {
+  overflow-anchor: none;
+}
+
 /* Netflix-style cards on library and search pages */
 html.jellyflix.amb-r-library .cardBox,
 html.jellyflix.amb-r-search .cardBox {

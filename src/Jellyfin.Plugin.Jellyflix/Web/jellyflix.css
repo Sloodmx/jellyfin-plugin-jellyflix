@@ -886,6 +886,11 @@ html.jellyflix .itemDetailPage.amb-has-parent-logo .nameContainer .parentName {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+/* The remote must not stop on a name that is not shown. */
+html.jellyflix.layout-tv .itemDetailPage.amb-has-logo .nameContainer .parentName a,
+html.jellyflix.layout-tv .itemDetailPage.amb-has-parent-logo .nameContainer .parentName a {
+  display: none;
+}
 html.jellyflix .itemDetailPage.amb-has-parent-logo .nameContainer .itemName {
   font-size: 22px !important;
   font-weight: 700;

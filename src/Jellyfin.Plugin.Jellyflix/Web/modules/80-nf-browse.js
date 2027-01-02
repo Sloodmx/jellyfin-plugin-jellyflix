@@ -737,6 +737,23 @@
     });
   }
 
+  /* The client focuses the first poster, and a phone on its side then scrolls
+     past the title. Until the user touches the page, it stays at the top. */
+  function openAtTop() {
+    var types = ['touchstart', 'wheel', 'mousedown', 'keydown'];
+    var onScroll = function () {
+      if (A.isMyListRoute() && window.scrollY) { window.scrollTo(0, 0); }
+    };
+    var stop = function () {
+      window.removeEventListener('scroll', onScroll);
+      types.forEach(function (t) { window.removeEventListener(t, stop, true); });
+    };
+    types.forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    setTimeout(stop, 3000);
+    onScroll();
+  }
+
   /* My List page (#/list of favorite movies and series): a title and count
      on the left, the toolbar on the right, like the Movies / TV Shows pages. */
   function runMyListPage() {
@@ -753,6 +770,7 @@
       head.appendChild(A.el('h1', 'amb-mylist-h1', tr('myList', 'My List')));
       head.appendChild(A.el('span', 'amb-mylist-count', ''));
       bar.insertBefore(head, bar.firstChild);
+      if (!A.cameBack) { openAtTop(); }
     }
     head.title = A.t('nfbMyListHint');
     if (mlTotalStatus === 'idle' || (mlTotalStatus === 'error' && !mlTotalErrorShown)) {

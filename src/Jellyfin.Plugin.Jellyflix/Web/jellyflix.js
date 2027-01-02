@@ -1945,8 +1945,10 @@
         // A panel or a menu closed over the same page.
         keepScroll();
       } else if (e.navigationType === 'traverse') {
+        window.Jellyflix.cameBack = true;
         restoreScroll();
       } else {
+        window.Jellyflix.cameBack = false;
         stopRestore();
       }
     });
@@ -3523,7 +3525,8 @@
       }
       var band = page.querySelector('.itemBackdrop');
       if (band && getComputedStyle(band).backgroundImage === 'none') {
-        var url = backdropOf(item, 1920);
+        var url = backdropOf(item, 1920)
+          || (isTv() && item.Type === 'Episode' ? imageUrl(item.Id, 'Primary', item.ImageTags && item.ImageTags.Primary, 1920) : null);
         if (url) {
           band.style.backgroundImage = 'url("' + url + '")';
         }

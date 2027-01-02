@@ -1,0 +1,81 @@
+/* Jellyflix module: engines without :has(), see 97-old-engines.js. */
+@supports not selector(:has(a)) {
+  html.jellyflix.nf-home .homePage .homeSectionsContainer.nh-rows,
+  html.jellyflix.amb-hide-mymedia .homePage .section0.nh-media,
+  html.jellyflix .amb-hero.amb-skeleton.nh-empty,
+  html.jellyflix .amb-nf-files.nh-none,
+  html.jellyflix .itemDetailPage.amb-nf.nh-tracks .trackSelections .selectAudioContainer,
+  html.jellyflix .itemDetailPage.amb-nf.nh-tracks .trackSelections .selectSubtitlesContainer,
+  html.jellyflix .itemDetailPage.amb-nf.nh-files .trackSelections .selectSourceContainer,
+  html.jellyflix .itemDetailPage.amb-nf.nh-files .trackSelections .selectVideoContainer,
+  html.jellyflix body.amb-login.nh-login .skinHeader,
+  html.jellyflix body.amb-login.nh-login .MuiAppBar-root {
+    display: none !important;
+  }
+  html.jellyflix.nf-home .homePage.amb-with-hero .amb-hero + .homeSectionsContainer.nh-rows + .nf-rows {
+    margin-top: calc(-1 * var(--amb-hero-lap, 10vw));
+  }
+  html.jellyflix.nf-tvhome body .homePage .nf-rows.nh-empty {
+    transform: none !important;
+  }
+  html.jellyflix .itemDetailPage.amb-nf .mainDetailButtons .detailButton.btnUserRating.nh-on {
+    background: var(--amb-on-bg, #fff) !important;
+    border-color: #fff !important;
+  }
+  html.jellyflix .nf-card.nh-sub .nf-card-title {
+    bottom: 28px;
+  }
+  html.jellyflix .nf-card.nh-sub .nf-card-art::after {
+    background: linear-gradient(180deg, transparent 62%, rgba(0, 0, 0, 0.85) 100%) !important;
+  }
+  html.jellyflix .amb-login-card .amb-float:focus-within .inputLabel,
+  html.jellyflix .amb-login-card .amb-float.nh-filled .inputLabel {
+    top: 6px;
+    font-size: 11px;
+  }
+  html.jellyflix.layout-tv .amb-login-card .amb-float:focus-within .inputLabel,
+  html.jellyflix.layout-tv .amb-login-card .amb-float.nh-filled .inputLabel {
+    top: clamp(6px, 0.45vw, 10px);
+    font-size: clamp(12px, 0.8vw, 18px);
+  }
+  @media (max-width: 800px) {
+    html.jellyflix.nf-home .homePage.amb-with-hero .amb-hero + .homeSectionsContainer.nh-rows + .nf-rows {
+      margin-top: 0;
+    }
+  }
+}
+
+/* Chromium before 84: no gap between flex items. */
+html.jellyflix.nh-nogap .nf-row-track > * + * {
+  margin-left: 0.95vw !important;
+}
+html.jellyflix.nh-nogap .amb-top10-track > * + * {
+  margin-left: 1.2vw !important;
+}
+html.jellyflix.nh-nogap .amb-hero-actions > * + *,
+html.jellyflix.nh-nogap .amb-nf-progress > * + *,
+html.jellyflix.nh-nogap .amb-eps-side > * + * {
+  margin-left: 12px !important;
+}
+html.jellyflix.nh-nogap .amb-meta > *,
+html.jellyflix.nh-nogap .amb-nf-meta > * {
+  margin-right: 10px !important;
+}
+html.jellyflix.nh-nogap .amb-nf-badge-row > * + *,
+html.jellyflix.nh-nogap .amb-nf-tracks > * + *,
+html.jellyflix.nh-nogap .amb-nf-track-btn > * + *,
+html.jellyflix.nh-nogap .amb-eps-select > * + *,
+html.jellyflix.nh-nogap .amb-eps-season-seen > * + *,
+html.jellyflix.nh-nogap .detailButton-content > * + * {
+  margin-left: 8px !important;
+}
+html.jellyflix.nh-nogap .amb-ep-title > * + * {
+  margin-left: 24px !important;
+}
+html.jellyflix.nh-nogap .amb-eps-head > * + *,
+html.jellyflix.nh-nogap .amb-eps-top > * + * {
+  margin-left: 16px !important;
+}
+html.jellyflix.nh-nogap .amb-nfb-explore > * {
+  margin: 0 0.4vw 0.4vw 0 !important;
+}

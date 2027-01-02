@@ -1266,3 +1266,17 @@ html.jellyflix.nf-tv .amb-nfb-pop-name {
     scroll-behavior: auto;
   }
 }
+
+/* Season page: sofa-size text. */
+html.jellyflix.nf-tv .itemDetailPage #childrenContent .listItemBodyText {
+  font-size: 1.25vw;
+}
+html.jellyflix.nf-tv .itemDetailPage #childrenContent .listItemBodyText.secondary,
+html.jellyflix.nf-tv .itemDetailPage #childrenContent .listItemMediaInfo {
+  font-size: 1.05vw;
+}
+/* Player menus fill the screen on a TV: the picture stays in sight. */
+html.jellyflix.layout-tv.amb-in-player .actionSheet.opened {
+  background: rgba(8, 8, 8, 0.78) !important;
+  border: 0 !important;
+}

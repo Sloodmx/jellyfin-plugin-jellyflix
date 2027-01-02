@@ -404,3 +404,15 @@ html.jellyflix .jf-dskel-line.short {
     box-shadow: 0 0 0 2px #141414, 0 0 0 4px #fff;
   }
 }
+
+/* Smallest phones, or a large text: the next page button stayed off the screen. */
+@media (max-width: 380px) {
+  html.jellyflix .amb-nfb-libbar .MuiButtonGroup-root .MuiButton-root {
+    min-width: 36px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  html.jellyflix .amb-nfb-libbar .MuiButtonGroup-contained {
+    gap: 4px;
+  }
+}

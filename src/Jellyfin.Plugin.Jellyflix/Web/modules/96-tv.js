@@ -862,6 +862,29 @@
     ov.parentNode.insertBefore(b, ov.nextSibling);
   }
 
+  /* The client skips short scrolls: the last row of a season stayed cut by the
+     edge of the screen. */
+  var viewTimer = null;
+  document.addEventListener('focusin', function (e) {
+    clearTimeout(viewTimer);
+    if (!on() || A.route() !== '/details') {
+      return;
+    }
+    var row = e.target.closest && e.target.closest('.itemDetailPage .listItem, .itemDetailPage .card');
+    if (!row) {
+      return;
+    }
+    viewTimer = setTimeout(function () {
+      if (!row.contains(document.activeElement)) {
+        return;
+      }
+      var hidden = row.getBoundingClientRect().bottom + 24 - window.innerHeight;
+      if (hidden > 1) {
+        window.scrollBy({ top: hidden, behavior: A.reducedMotion ? 'auto' : 'smooth' });
+      }
+    }, 350);
+  });
+
   function runDetails() {
     var box = document.querySelector('.itemDetailPage:not(.hide) .detailPagePrimaryContainer');
     if (!box) {
