@@ -905,9 +905,24 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .detailPageContent {
 }
 /* The client hides .detailLogo when the title has no logo. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.parentNameLast,
-html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.originalTitle,
-html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName {
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.originalTitle {
   display: none !important;
+}
+/* The name of the series, above a season or an episode: the art hangs on its
+   link, so it is there without any size. The remote skips what has none. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName a {
+  visibility: hidden;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName a::before {
+  visibility: visible;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .itemName {
   margin: 0 !important;
@@ -1123,8 +1138,28 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile
   max-height: none !important;
   margin: 0 !important;
 }
+/* A wide picture (episode) fades into the page like the art does. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard {
-  width: 30vw !important;
+  position: absolute !important;
+  top: -7vw !important;
+  right: -4vw !important;
+  left: auto !important;
+  width: 46vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: -1px;
+  left: -1px;
+  background:
+    linear-gradient(90deg, #141414 0%, rgba(20, 20, 20, 0.55) 30%, rgba(20, 20, 20, 0) 65%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0) 45%, rgba(20, 20, 20, 0.6) 78%, #141414 100%);
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard .cardScalable,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard .cardImageContainer {
+  border-radius: 0 !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardBox {
   margin: 0 !important;

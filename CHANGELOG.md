@@ -13,6 +13,8 @@ All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.
 - TV apps: the lists of the Requests section are prepared in advance, so the first visit is as fast as the next ones.
 
 ### Fixed
+- iPhone: in the player, the back arrow no longer sits on the title, and the buttons use the whole width. The room for the notch was counted twice.
+- Samsung app: seasons and episodes of a series with a logo have their art again. Without any art, the picture of the episode fades into the page instead of being a small cropped card.
 - Series page and Samsung season page: a series sorted by year (Season 2024, Season 2025) no longer lists seasons numbered another way by TMDb (Season 49, 50, 51).
 - Samsung app: in the Top 10, each poster sits on its number, and covers half of the zero of 10. The numbers are drawn instead of written with the font of the TV, which showed extra lines inside the 6.
 - Samsung app: the large empty space under the last row of the libraries and of the Requests section is gone.

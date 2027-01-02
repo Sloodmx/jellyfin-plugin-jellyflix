@@ -8,8 +8,20 @@ html.jellyflix #videoOsdPage.page {
   background: transparent !important;
 }
 
+/* The client already keeps its bars away from the notch. So do the rules below,
+   on what is inside: counted twice, the back arrow sat on the title. */
+html.jellyflix.amb-player-skin .skinHeader.osdHeader {
+  padding: 0 !important;
+}
+html.jellyflix.amb-player-skin .osdHeader .videoOsd-appBar {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
 /* ---- Bottom scrim ---- */
 html.jellyflix.amb-player-skin .videoOsdBottom {
+  padding-left: 0;
+  padding-right: 0;
   padding-top: clamp(80px, 16vh, 160px);
   padding-bottom: max(clamp(10px, 2.2vh, 24px), env(safe-area-inset-bottom));
   font-family: var(--amb-font);
