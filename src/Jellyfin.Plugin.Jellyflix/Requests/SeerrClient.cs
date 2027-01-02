@@ -268,7 +268,8 @@ public class SeerrClient
                 poster,
                 DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var day) ? day : null,
                 item.TryGetProperty("voteAverage", out var vote) && vote.TryGetSingle(out var rating) && rating > 0 ? MathF.Round(rating, 1) : null,
-                GetStatus(item) is 2 or 3);
+                GetStatus(item) is 2 or 3,
+                Text(item, "originalLanguage"));
         }
     }
 
@@ -379,5 +380,6 @@ public class SeerrClient
     /// <param name="Date">First release.</param>
     /// <param name="Rating">Rating out of ten.</param>
     /// <param name="IsRequested">Whether somebody requested it.</param>
-    public sealed record SeerrTitle(bool IsSeries, int TmdbId, string Name, string Overview, string Poster, DateTime? Date, float? Rating, bool IsRequested);
+    /// <param name="Language">Original language, such as fr.</param>
+    public sealed record SeerrTitle(bool IsSeries, int TmdbId, string Name, string Overview, string Poster, DateTime? Date, float? Rating, bool IsRequested, string Language = "");
 }

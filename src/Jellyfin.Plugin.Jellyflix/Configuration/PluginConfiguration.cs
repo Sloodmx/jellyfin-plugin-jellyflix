@@ -311,6 +311,12 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool TvRequests { get; set; }
 
     /// <summary>
+    /// Gets or sets the comma-separated original languages (fr,en...) of the titles in the
+    /// Trending list of the requests section. Empty keeps every language.
+    /// </summary>
+    public string TvTrendingLanguages { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.
     /// </summary>
     public bool HideMyMediaRow { get; set; } = true;

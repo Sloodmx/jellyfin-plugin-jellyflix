@@ -209,6 +209,16 @@ public class PluginConfigurationTests
     }
 
     [Fact]
+    public void ConfigPage_OffersTheLanguagesTheServerKeeps()
+    {
+        var offered = System.Text.RegularExpressions.Regex.Matches(ReadConfigPage(), "data-trend-lang=\"([a-z]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Contains("fr", offered);
+        var c = new PluginConfiguration { TvTrendingLanguages = " FR,xx,fr," + string.Join(',', offered) };
+        ConfigValidation.Normalize(c);
+        Assert.Equal(offered.Order(), c.TvTrendingLanguages.Split(',').Order());
+    }
+
+    [Fact]
     public void Config_SurvivesXmlRoundTrip()
     {
         var c = new PluginConfiguration
