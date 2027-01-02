@@ -1,7 +1,7 @@
 ---
 name: "Jellyflix"
 guid: "4f3b7a52-8f0e-4c7a-9a8e-5b1d2c3e4f60"
-version: "1.6.0.0"
+version: "1.6.0.1"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Streaming-style skin for the Jellyfin web client, adapted from StreamFlix"
@@ -17,6 +17,7 @@ owner: "Sloodmx"
 artifacts:
   - "Jellyfin.Plugin.Jellyflix.dll"
 changelog: >
+  1.6.0.1: TVs: much smoother with the remote, Jellyflix displays properly on LG TVs from 2021 to 2023, Top 10 numbers and season pages fixed on Samsung. Coming Soon shows every upcoming episode of the library, the same for everyone. Phones: title pages and the player settings fit when held sideways, and small screens no longer cut buttons. New setting for the languages of the Trending list (TV tab). After the update, close the TV app completely and open it again. Requires Jellyfin 12.4+.
   1.6.0.0: My Requests: a row on Home with what you asked for in Seerr, how far it is and the time left during a download (needs Jellyfin Enhanced). Samsung TVs: Home shows the Jellyflix rows, the season page lists the episodes to come, the search is much faster, and 2018 and 2019 models display properly. New optional Requests section on TVs, to request movies and series with the remote (off by default, TV tab). After the update, close the Samsung app completely and open it again. Requires Jellyfin 12.4+.
   1.5.0.3: Samsung TVs: Home has a plain background, with the libraries and rows at the top. Title art stays on the movie and series pages. Requires Jellyfin 12.4+.
   1.5.0.2: New TV tab in the settings, with a logo for TVs. Samsung TVs: rows of the details pages start at the left again on apps built with client 10.11, title art also shows when the TV uses the server's local address, and a lone new episode shows the poster of its series. Seerr cards find more descriptions (needs a TMDb API key). Requires Jellyfin 12.4+.

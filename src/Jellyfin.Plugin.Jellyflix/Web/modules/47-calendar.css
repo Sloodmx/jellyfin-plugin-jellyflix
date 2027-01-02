@@ -408,3 +408,7 @@ html.jellyflix.layout-tv .nf-cal-panel .nf-cal-btn.nf-cal-retry:focus {
   html.jellyflix .nf-cal-chip,
   html.jellyflix .nf-cal-ev { transition: none; }
 }
+/* Smallest phones: the week and its arrows take a line of their own. */
+@media (max-width: 360px) {
+  html.jellyflix .nf-cal-nav { flex: 1 1 100%; }
+}

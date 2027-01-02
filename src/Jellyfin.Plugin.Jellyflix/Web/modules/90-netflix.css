@@ -1377,7 +1377,7 @@ html.jellyflix .amb-hero-title {
   letter-spacing: -0.022em;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
   overflow-wrap: anywhere;
-  hyphens: auto;
+  hyphens: manual;
 }
 /* The lines are tighter than the letters: room for accents and for the tail
    of g, p, y, which the line clamp would cut. */

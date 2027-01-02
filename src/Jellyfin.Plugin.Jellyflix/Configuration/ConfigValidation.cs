@@ -26,6 +26,7 @@ internal static class ConfigValidation
 
     private static readonly string[] KnownRowKeys = ["continue", "requests", "latest", "top10", "seasonal", "mylist", "because", "liked", "neweps", "featured", "coming", "genres"];
     private static readonly string[] KnownRecipeKeys = ["4k", "dv", "hidden", "short", "returning", "newmonth", "acclaimed", "trending"];
+    private static readonly string[] KnownLanguages = ["en", "fr", "es", "pt", "it", "de", "nl", "sv", "no", "da", "pl", "ru", "tr", "ar", "hi", "ja", "ko", "zh", "th", "id"];
     private static readonly Regex AccentColorRegex = new("^#[0-9a-fA-F]{6}$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
@@ -91,7 +92,8 @@ internal static class ConfigValidation
 
         c.PosterWallLibraryIds = NormalizeLibraryIds(c.PosterWallLibraryIds);
         c.RowOrder = NormalizeRowOrder(c.RowOrder);
-        c.RowRecipes = NormalizeRowRecipes(c.RowRecipes);
+        c.RowRecipes = NormalizeKeys(c.RowRecipes, KnownRecipeKeys);
+        c.TvTrendingLanguages = NormalizeKeys(c.TvTrendingLanguages, KnownLanguages);
         c.UpdateChannel = NormalizeUpdateChannel(c.UpdateChannel);
         c.WelcomePages = NormalizeWelcomePages(c.WelcomePages);
     }
@@ -330,14 +332,14 @@ internal static class ConfigValidation
         return result.Count == 0 ? DefaultRowOrder : string.Join(',', result);
     }
 
-    private static string NormalizeRowRecipes(string? value)
+    private static string NormalizeKeys(string? value, string[] known)
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var part in (value ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var key = part.ToLowerInvariant();
-            if (Array.IndexOf(KnownRecipeKeys, key) >= 0 && seen.Add(key))
+            if (Array.IndexOf(known, key) >= 0 && seen.Add(key))
             {
                 result.Add(key);
             }

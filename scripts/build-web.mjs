@@ -239,8 +239,10 @@ export async function buildWebAssets(options = {}) {
   const cssRaw = composeCss(webDir, manifest);
   const tvRaw = composeTvCss(webDir, manifest);
 
-  const js = await minifyWith(esbuild, 'js', jsRaw, 'es2020');
-  const css = await minifyWith(esbuild, 'css', cssRaw);
+  // LG TVs of 2021 (Chromium 79) cannot read ?? and ?.
+  const js = await minifyWith(esbuild, 'js', jsRaw, 'es2019');
+  // webOS 22 is Chromium 87: no inset there.
+  const css = await minifyWith(esbuild, 'css', cssRaw, 'chrome85');
   // Samsung TVs from 2021 run Chromium 76.
   const tv = `${'/* Jellyflix TV stylesheet: CSS-only build for stock TV apps (no script). */\n'}${(await minifyWith(esbuild, 'css', tvRaw, 'chrome76')).trim()}\n`;
 

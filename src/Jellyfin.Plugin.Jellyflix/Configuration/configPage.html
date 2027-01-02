@@ -50,6 +50,7 @@
             #JellyflixConfigPage .amb-cfg-update legend { font-weight: 600; padding: 0 .4em; }
             #JellyflixConfigPage .amb-cfg-update-actions { display: flex; flex-wrap: wrap; gap: .6em; margin: .8em 0 .2em; }
             #JellyflixConfigPage .amb-cfg-update-status { min-height: 1.2em; margin: .4em 0; }
+            #JellyflixConfigPage .amb-cfg-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(8em, 100%), 1fr)); gap: .2em .8em; margin: .8em 0 0; }
             #JellyflixConfigPage .amb-cfg-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin: .8em 0 0; }
             #JellyflixConfigPage .amb-cfg-copy input { flex: 1 1 16em; width: auto; min-width: 0; box-sizing: border-box; }
             #JellyflixConfigPage .amb-cfg-copy button { margin: 0; }
@@ -266,7 +267,7 @@
                             </li>
                             <li class="amb-row-item" data-key="coming">
                                 <span class="amb-row-toggle"><label class="emby-checkbox-label"><input id="RowComing" name="RowComing" type="checkbox" is="emby-checkbox" /><span class="amb-sr-only">Show Coming soon row</span></label></span>
-                                <label class="amb-row-text" for="RowComing"><b>Coming soon</b><small>Upcoming episodes this week from followed series.</small></label>
+                                <label class="amb-row-text" for="RowComing"><b>Coming soon</b><small>Every episode of your series that airs in the next 7 days, the same for everyone.</small></label>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-up" title="Move up" aria-label="Move up"><span class="material-icons keyboard_arrow_up" aria-hidden="true"></span></button>
                                 <button type="button" is="paper-icon-button-light" class="amb-row-down" title="Move down" aria-label="Move down"><span class="material-icons keyboard_arrow_down" aria-hidden="true"></span></button>
                             </li>
@@ -514,6 +515,32 @@
                             </label>
                             <div class="fieldDescription checkboxFieldDescription">Adds a Requests section to the TV apps, with titles from the Seerr server set in Jellyfin Enhanced. Each title has a Request button (a series is requested with all its seasons), and the search of the Samsung app also finds titles that are not in the library. Users with a parental limit do not see it.</div>
                         </div>
+                        <fieldset class="amb-cfg-update" style="margin-bottom:1.6em" aria-describedby="TvTrendingLanguagesDesc">
+                            <legend>Languages of the Trending list</legend>
+                            <div class="fieldDescription" id="TvTrendingLanguagesDesc">For the Requests section above. Only titles made in the ticked languages are listed. Nothing ticked: every language. The search still finds everything.</div>
+                            <div class="amb-cfg-langs" id="TvTrendingLanguages">
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="en" /><span>English</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="fr" /><span>French</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="es" /><span>Spanish</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="pt" /><span>Portuguese</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="it" /><span>Italian</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="de" /><span>German</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="nl" /><span>Dutch</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="sv" /><span>Swedish</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="no" /><span>Norwegian</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="da" /><span>Danish</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="pl" /><span>Polish</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="ru" /><span>Russian</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="tr" /><span>Turkish</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="ar" /><span>Arabic</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="hi" /><span>Hindi</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="ja" /><span>Japanese</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="ko" /><span>Korean</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="zh" /><span>Chinese</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="th" /><span>Thai</span></label>
+                                <label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" data-trend-lang="id" /><span>Indonesian</span></label>
+                            </div>
+                        </fieldset>
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
                                 <input id="TvArt" name="TvArt" type="checkbox" is="emby-checkbox" />
@@ -749,6 +776,10 @@
                         }
                     });
                     return keys.join(',');
+                }
+
+                function trendLanguages() {
+                    return Array.prototype.slice.call(form.querySelectorAll('[data-trend-lang]'));
                 }
 
                 /* ---- welcome guide pages ---- */
@@ -1155,6 +1186,10 @@
                     guideRevision = config.WelcomeRevision | 0;
                     byId(form, 'WelcomeRevision').checked = false;
                     setRecipeChecks(config.RowRecipes);
+                    var languages = String(config.TvTrendingLanguages || '').split(',');
+                    trendLanguages().forEach(function (input) {
+                        input.checked = languages.indexOf(input.getAttribute('data-trend-lang')) >= 0;
+                    });
                     var recipeField = byId(form, 'RowRecipes');
                     if (recipeField) {
                         recipeField.value = collectRowRecipes();
@@ -1192,6 +1227,11 @@
                         return li.getAttribute('data-key');
                     }).join(',');
                     values.RowRecipes = collectRowRecipes();
+                    values.TvTrendingLanguages = trendLanguages().filter(function (input) {
+                        return input.checked;
+                    }).map(function (input) {
+                        return input.getAttribute('data-trend-lang');
+                    }).join(',');
                     values.WelcomePages = collectGuidePages();
                     values.WelcomeRevision = guideRevision + (byId(form, 'WelcomeRevision').checked ? 1 : 0);
                     return values;

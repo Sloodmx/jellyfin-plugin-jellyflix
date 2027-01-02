@@ -314,8 +314,6 @@ html.jellyflix.layout-tv .nf-taste-panel .nf-taste-more:focus {
     gap: 0.55em;
     padding-top: 0.7em;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.8em);
-    padding-left: env(safe-area-inset-left, 0px);
-    padding-right: env(safe-area-inset-right, 0px);
   }
   html.jellyflix .nf-taste-count { flex-basis: 100%; font-size: 0.9em; }
   html.jellyflix .nf-taste-actions { width: 100%; margin-left: 0; }

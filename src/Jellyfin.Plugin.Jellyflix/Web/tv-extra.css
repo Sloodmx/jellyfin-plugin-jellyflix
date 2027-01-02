@@ -348,64 +348,108 @@ html.layout-tv:not(.jellyflix) .homePage .sectionTitleContainer > .sectionTitle-
   overflow: hidden;
   white-space: pre;
 }
-/* Top 10: the rank is on the channel id. */
+/* Top 10: the rank is on the channel id. The numbers are drawn (Inter, weight 800):
+   the font of some TVs has overlapping strokes, which show in an outline. Each
+   poster covers a bit of its number, and half of the zero of 10. */
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"] {
   position: relative;
   box-sizing: border-box;
-  width: 19.6vw !important;
-  padding-left: 6.4vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"]::before {
+  content: "";
   position: absolute;
-  top: 7.4vw;
-  left: 0.4vw;
-  color: #141414;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13vw;
-  font-weight: 900;
-  letter-spacing: -0.08em;
-  line-height: 1;
-  -webkit-text-stroke: 0.2vw rgba(255, 255, 255, 0.55);
-}
-html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="10"] {
-  width: 26vw !important;
-  padding-left: 12.8vw !important;
+  top: 7.84vw;
+  left: 0.21vw;
+  height: 10.22vw;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0.55;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"]:focus::before {
-  -webkit-text-stroke-color: #fff;
+  opacity: 1;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"] .cardBox {
   position: relative;
 }
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="01"] {
+  width: 16.64vw !important;
+  padding-left: 4.04vw !important;
+}
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="01"]::before {
-  content: "1";
+  width: 4.81vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 755 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M689 24L689 1514L343 1514L343 346L341 346L0 559L0 254L367 24Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="02"] {
+  width: 18.14vw !important;
+  padding-left: 5.54vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="02"]::before {
-  content: "2";
+  width: 7.53vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1181 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M10 1514L10 1257L563 798Q618 751 667 706Q715 661 745 608Q775 555 775 488Q775 426 749 380Q723 333 675 308Q627 282 562 282Q492 282 440 314Q387 345 359 405Q330 464 330 549L0 549Q0 381 69 258Q137 134 263 67Q389 0 562 0Q721 0 845 57Q969 114 1040 220Q1110 325 1110 469Q1110 577 1069 663Q1028 749 954 828Q879 907 777 992L498 1229L498 1231L1115 1231L1115 1514Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="03"] {
+  width: 18.43vw !important;
+  padding-left: 5.83vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="03"]::before {
-  content: "3";
+  width: 7.9vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1240 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M585 1538Q386 1538 257 1465Q127 1392 64 1273Q0 1153 0 1013L340 1013Q340 1091 369 1148Q398 1204 453 1234Q507 1264 582 1264Q652 1264 706 1240Q759 1216 789 1172Q818 1128 818 1070Q818 1013 786 971Q754 929 695 906Q636 882 557 882L419 882L419 630L557 630Q631 630 685 609Q738 588 767 549Q796 509 796 455Q796 399 769 356Q742 313 695 290Q648 266 585 266Q520 266 471 292Q421 318 394 366Q366 413 366 476L29 476Q29 340 96 232Q163 124 288 62Q413 0 585 0Q744 0 867 53Q989 106 1059 200Q1128 293 1128 415Q1128 545 1046 630Q964 714 837 735L837 738Q945 750 1020 802Q1095 853 1135 929Q1174 1005 1174 1094Q1174 1222 1099 1323Q1024 1423 892 1481Q759 1538 585 1538Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="04"] {
+  width: 18.84vw !important;
+  padding-left: 6.24vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="04"]::before {
-  content: "4";
+  width: 8.42vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1321 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M0 1209L0 935L633 24L859 24L859 355L735 355L334 936L334 938L1255 938L1255 1209ZM736 1514L736 1125L736 1004L736 24L1074 24L1074 1514Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="05"] {
+  width: 18.3vw !important;
+  padding-left: 5.7vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="05"]::before {
-  content: "5";
+  width: 7.73vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1213 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M573 1537Q408 1537 282 1477Q156 1417 83 1307Q9 1196 0 1046L335 1046Q337 1109 369 1159Q400 1208 454 1237Q507 1266 575 1266Q645 1266 697 1235Q749 1203 779 1147Q808 1091 808 1017Q808 942 779 885Q749 828 698 796Q646 764 578 764Q490 764 428 802Q366 839 345 904L21 904L65 24L1057 24L1057 309L381 309L357 608L359 608Q411 555 484 529Q557 502 644 502Q744 502 835 540Q925 578 996 647Q1066 716 1107 808Q1147 900 1147 1007Q1147 1162 1076 1282Q1004 1401 875 1469Q746 1537 573 1537Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="06"] {
+  width: 18.5vw !important;
+  padding-left: 5.9vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="06"]::before {
-  content: "6";
+  width: 7.99vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1254 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M615 1538Q469 1538 356 1489Q242 1439 163 1344Q83 1248 42 1111Q0 973 0 797Q0 614 41 468Q82 321 162 216Q242 111 358 56Q473 0 623 0Q779 0 898 59Q1016 117 1087 217Q1157 317 1170 443L837 443Q822 363 764 316Q706 269 614 269Q517 269 454 321Q390 373 360 468Q329 562 329 690L331 690Q368 633 420 596Q472 558 537 540Q602 521 677 521Q825 521 941 586Q1056 651 1122 764Q1188 876 1188 1021Q1188 1175 1115 1292Q1041 1408 912 1473Q783 1538 615 1538ZM612 1262Q680 1262 733 1231Q786 1200 817 1145Q848 1090 848 1021Q848 952 818 898Q787 844 735 813Q682 782 614 782Q563 782 521 800Q478 818 446 850Q414 882 396 926Q378 970 378 1022Q378 1090 409 1145Q440 1200 493 1231Q546 1262 612 1262Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="07"] {
+  width: 17.92vw !important;
+  padding-left: 5.32vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="07"]::before {
-  content: "7";
+  width: 7.24vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1136 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M103 1514L708 321L708 319L0 319L0 24L1070 24L1070 311L464 1514Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="08"] {
+  width: 18.47vw !important;
+  padding-left: 5.87vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="08"]::before {
-  content: "8";
+  width: 7.95vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1247 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M590 1538Q413 1538 280 1485Q147 1432 74 1336Q0 1239 0 1112Q0 1010 47 932Q93 854 178 805Q262 755 376 740L376 741Q225 719 137 632Q48 544 48 406Q48 286 117 194Q185 102 307 51Q429 0 590 0Q754 0 876 51Q997 101 1065 192Q1132 283 1132 406Q1132 544 1044 631Q956 718 804 741L804 740Q919 755 1004 805Q1088 854 1135 932Q1181 1010 1181 1112Q1181 1239 1107 1336Q1032 1432 900 1485Q767 1538 590 1538ZM590 1288Q657 1288 709 1263Q761 1237 790 1191Q819 1145 819 1086Q819 1025 790 979Q760 932 709 906Q657 880 590 880Q523 880 472 906Q421 932 391 979Q361 1025 361 1086Q361 1145 391 1191Q420 1237 471 1263Q522 1288 590 1288ZM590 622Q650 622 695 600Q740 577 765 536Q790 494 790 439Q790 384 765 344Q740 303 696 281Q651 258 590 258Q529 258 485 281Q440 303 416 344Q391 384 391 439Q391 494 416 535Q440 576 485 599Q530 622 590 622Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="09"] {
+  width: 18.5vw !important;
+  padding-left: 5.9vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="09"]::before {
-  content: "9";
+  width: 7.99vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1254 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M564 1538Q409 1538 290 1480Q171 1421 100 1321Q29 1220 16 1095L349 1095Q364 1174 423 1222Q481 1269 573 1269Q671 1269 734 1217Q796 1165 827 1070Q858 975 858 848L856 848Q818 904 767 942Q715 979 651 997Q587 1015 511 1015Q363 1015 248 951Q132 886 66 773Q0 660 0 516Q0 362 74 246Q147 130 276 65Q405 0 572 0Q719 0 833 50Q946 99 1026 195Q1105 290 1147 428Q1188 565 1188 741Q1188 924 1147 1071Q1105 1217 1025 1322Q945 1427 829 1483Q713 1538 564 1538ZM574 755Q625 755 668 737Q710 719 742 687Q774 654 792 611Q809 567 809 515Q809 446 779 392Q748 338 695 307Q642 276 576 276Q508 276 455 307Q402 338 371 393Q340 447 340 516Q340 585 371 639Q401 693 454 724Q507 755 574 755Z'/%3E%3C/svg%3E");
+}
+html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="10"] {
+  width: 20.74vw !important;
+  padding-left: 8.14vw !important;
 }
 html.layout-tv:not(.jellyflix) .homePage .card[data-channelid^="0ae91c0d10"][data-channelid$="10"]::before {
-  content: "10";
+  width: 12.57vw;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-33 -33 1973 1604' fill='%23141414' stroke='%23fff' stroke-width='62' stroke-linejoin='round' paint-order='stroke'%3E%3Cpath d='M689 24L689 1514L343 1514L343 346L341 346L0 559L0 254L367 24Z'/%3E%3Cpath d='M1278 1538Q1082 1538 941 1445Q800 1351 725 1179Q649 1007 649 770Q649 532 725 360Q800 187 941 94Q1082 0 1278 0Q1475 0 1616 94Q1757 187 1832 360Q1907 532 1907 770Q1907 1007 1832 1180Q1757 1352 1616 1445Q1475 1538 1278 1538ZM1278 1256Q1369 1256 1434 1198Q1499 1139 1534 1030Q1569 921 1569 770Q1569 618 1534 509Q1499 400 1434 341Q1368 282 1278 282Q1189 282 1124 341Q1058 400 1023 509Q988 618 988 770Q988 921 1023 1030Q1058 1139 1124 1198Q1189 1256 1278 1256Z'/%3E%3C/svg%3E");
 }
 
 /* Requests: the lists are buttons too, and their titles have nothing to mark as watched. */
@@ -581,6 +625,12 @@ html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAn
 /* The poster waits under the art. */
 html.layout-tv:not(.jellyflix) .backgroundContainer:not(.withBackdrop) ~ .mainAnimatedPages .itemDetailPage .detailImageContainer.hide-mobile {
   z-index: -2;
+}
+
+/* ---- Speed: a blur is a layer of its own on each card ---- */
+html.layout-tv:not(.jellyflix) .card .indicator {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* ---- Rows ---- */
@@ -855,9 +905,24 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .detailPageContent {
 }
 /* The client hides .detailLogo when the title has no logo. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.parentNameLast,
-html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.originalTitle,
-html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName {
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .itemName.originalTitle {
   display: none !important;
+}
+/* The name of the series, above a season or an episode: the art hangs on its
+   link, so it is there without any size. The remote skips what has none. */
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName a {
+  visibility: hidden;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailLogo:not(.hide) ~ .detailPageWrapperContainer .nameContainer .parentName a::before {
+  visibility: visible;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .itemName {
   margin: 0 !important;
@@ -1073,8 +1138,28 @@ html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile
   max-height: none !important;
   margin: 0 !important;
 }
+/* A wide picture (episode) fades into the page like the art does. */
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard {
-  width: 30vw !important;
+  position: absolute !important;
+  top: -7vw !important;
+  right: -4vw !important;
+  left: auto !important;
+  width: 46vw !important;
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: -1px;
+  left: -1px;
+  background:
+    linear-gradient(90deg, #141414 0%, rgba(20, 20, 20, 0.55) 30%, rgba(20, 20, 20, 0) 65%),
+    linear-gradient(180deg, rgba(20, 20, 20, 0) 45%, rgba(20, 20, 20, 0.6) 78%, #141414 100%);
+}
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard .cardScalable,
+html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .backdropCard .cardImageContainer {
+  border-radius: 0 !important;
 }
 html.layout-tv:not(.jellyflix) .itemDetailPage .detailImageContainer.hide-mobile .cardBox {
   margin: 0 !important;
@@ -1392,6 +1477,23 @@ html.layout-tv:not(.jellyflix) .libraryPage .noItemsMessage p {
   color: #d2d2d2;
   font-size: 1.2vw;
   line-height: 1.5;
+}
+
+/* The client pads both the page and the grid: a third of the screen was empty
+   under the last row. */
+html.layout-tv:not(.jellyflix) .libraryPage:not(.homePage):not(.itemDetailPage):not(#videoOsdPage) {
+  padding-bottom: 3vw !important;
+}
+html.layout-tv:not(.jellyflix) .libraryPage:not(.homePage) .pageTabContent,
+html.layout-tv:not(.jellyflix) .libraryPage:not(.itemDetailPage) > .padded-bottom-page {
+  padding-bottom: 0 !important;
+}
+/* The client does not scroll by less than the height of .headerTop: the last row
+   of a short list would stay cut. */
+html.layout-tv:not(.jellyflix) body:not(.withSectionTabs) .libraryPage .itemsContainer.vertical-wrap > .portraitCard:first-child:nth-last-child(-n+14) ~ .card:last-child,
+html.layout-tv:not(.jellyflix) body:not(.withSectionTabs) .libraryPage .itemsContainer.vertical-wrap > .squareCard:first-child:nth-last-child(-n+21) ~ .card:last-child,
+html.layout-tv:not(.jellyflix) body:not(.withSectionTabs) .libraryPage .itemsContainer.vertical-wrap > .backdropCard:first-child:nth-last-child(-n+12) ~ .card:last-child {
+  margin-bottom: 7vw;
 }
 
 /* Letters: centred in the right margin, sharing whatever height the screen has

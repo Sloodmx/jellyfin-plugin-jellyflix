@@ -2,6 +2,32 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
+## [1.6.0.1] - 2027-01-02
+
+### Added
+- TV apps: the administrator chooses the languages of the Trending list of the Requests section, in the TV tab (`TvTrendingLanguages`). Every language by default.
+
+### Changed
+- Coming Soon row: it shows every episode of the series in the library that airs in the next 7 days, the same for everyone. It only had the series each user followed. Users still see only the libraries they have access to.
+- Computers and phones: the search and the plain lists hardly use the processor when nobody touches the page. A light moved on every picture that was not loaded yet, also out of the screen.
+- Samsung and LG apps: moving around with the remote is much smoother. A light moved on every picture that was not loaded yet, also out of the screen, and kept the TV busy with nobody touching it. The blurred previews, which stayed on a layer of their own behind each picture, are no longer sent.
+- Samsung and LG apps: the pictures of the cards are about half the size.
+- Samsung app: Home no longer waits for Seerr or for a slow source of similar titles. It shows what it knew last time, and looks for news in the background.
+- TV apps: the lists of the Requests section are prepared in advance, so the first visit is as fast as the next ones.
+
+### Fixed
+- LG app on TVs from 2022 and 2023, and older Android phones: Home showed Jellyfin's own rows on top of the Jellyflix ones, title pages had the audio and subtitle lists twice, and the sign-in labels sat on the text.
+- LG app on TVs from 2021: Jellyflix did not start at all.
+- LG app: the last episode of a season is no longer cut by the bottom of the screen, the remote no longer stops on a hidden link, the player menus let the picture through, the text of the season page is larger, and an episode without art shows its own picture.
+- Phones held sideways: title pages show the title and the buttons, not only the art. My List opens at the top. The player settings no longer go under the notch.
+- Small phones: the next page button, the dates of the calendar and the values of the player settings fit on the screen.
+- Computers: the preview of a card closes when the card is gone or when a selection starts. Posters of the libraries and of the search line up with the logo. Firefox comes back to the exact place in a list. Long titles are no longer hyphenated.
+- iPhone: in the player, the back arrow no longer sits on the title, and the buttons use the whole width. The room for the notch was counted twice.
+- Samsung app: seasons and episodes of a series with a logo have their art again. Without any art, the picture of the episode fades into the page instead of being a small cropped card.
+- Series page and Samsung season page: a series sorted by year (Season 2024, Season 2025) no longer lists seasons numbered another way by TMDb (Season 49, 50, 51).
+- Samsung app: in the Top 10, each poster sits on its number, and covers half of the zero of 10. The numbers are drawn instead of written with the font of the TV, which showed extra lines inside the 6.
+- Samsung app: the large empty space under the last row of the libraries and of the Requests section is gone.
+
 ## [1.6.0.0] - 2027-01-01
 
 ### Added

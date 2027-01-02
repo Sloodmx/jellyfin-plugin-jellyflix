@@ -165,7 +165,7 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>
     /// Gets or sets a value indicating whether the home page shows a "Coming soon"
-    /// row with upcoming episodes from followed series this week.
+    /// row with the episodes of the library's series that air this week.
     /// </summary>
     public bool RowComing { get; set; } = true;
 
@@ -309,6 +309,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// the Seerr server set in Jellyfin Enhanced.
     /// </summary>
     public bool TvRequests { get; set; }
+
+    /// <summary>
+    /// Gets or sets the comma-separated original languages (fr,en...) of the titles in the
+    /// Trending list of the requests section. Empty keeps every language.
+    /// </summary>
+    public string TvTrendingLanguages { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets a value indicating whether the large library tiles row on the home page is hidden.

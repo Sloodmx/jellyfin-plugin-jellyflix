@@ -511,7 +511,7 @@
       ? document.activeElement
       : null;
     A.getItem(id).then(function (item) {
-      if (st.id !== id || st.seq !== seq || st.card !== card || !card.isConnected) { return; }
+      if (st.id !== id || st.seq !== seq || st.card !== card || !card.isConnected || selecting()) { return; }
       var n = node();
       n.textContent = '';
       n.style.pointerEvents = '';
@@ -799,6 +799,10 @@
   });
 
   A.module('nf-preview', {
+    /* Its card is gone (search results), or a selection has started. */
+    run: function () {
+      if (st.card && (!st.card.isConnected || selecting())) { close(); }
+    },
     route: function () {
       close();
       clearRouteTimers();

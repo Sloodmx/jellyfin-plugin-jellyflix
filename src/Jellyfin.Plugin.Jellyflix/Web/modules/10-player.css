@@ -8,8 +8,20 @@ html.jellyflix #videoOsdPage.page {
   background: transparent !important;
 }
 
+/* The client already keeps its bars away from the notch. So do the rules below,
+   on what is inside: counted twice, the back arrow sat on the title. */
+html.jellyflix.amb-player-skin .skinHeader.osdHeader {
+  padding: 0 !important;
+}
+html.jellyflix.amb-player-skin .osdHeader .videoOsd-appBar {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
 /* ---- Bottom scrim ---- */
 html.jellyflix.amb-player-skin .videoOsdBottom {
+  padding-left: 0;
+  padding-right: 0;
   padding-top: clamp(80px, 16vh, 160px);
   padding-bottom: max(clamp(10px, 2.2vh, 24px), env(safe-area-inset-bottom));
   font-family: var(--amb-font);
@@ -731,7 +743,7 @@ html.jellyflix .amb-pause-overview {
 }
 html.jellyflix .amb-pause-flag {
   position: absolute;
-  right: clamp(24px, 4vw, 64px);
+  right: max(clamp(24px, 4vw, 64px), env(safe-area-inset-right, 0px));
   bottom: clamp(24px, 7vh, 72px);
   font-size: clamp(18px, 2vw, 28px);
   font-weight: 700;
@@ -842,6 +854,7 @@ html.jellyflix.amb-in-player .actionSheet.amb-sheet-settings .actionSheetItemAsi
 }
 html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
   font-size: 15px;
+  margin-left: 0;
   padding-left: 1.5em;
   color: #808080;
 }
@@ -1031,6 +1044,19 @@ html.jellyflix.amb-in-player .actionSheet.opened:has(.jf-sheet-close) .actionShe
 }
 html.jellyflix.amb-in-player .actionSheet.opened:has(.jf-sheet-close) .actionSheetContent:not(:has(.actionSheetTitle)) {
   padding-top: 40px;
+}
+/* The client puts the menu next to its button, notch or not. */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  html.jellyflix.amb-in-player:not(.layout-tv) .actionSheet.opened {
+    left: auto !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+  }
+}
+@media (max-width: 360px) {
+  html.jellyflix.amb-in-player .actionSheet.opened .actionSheetItemAsideText {
+    padding-left: 0.6em;
+    font-size: 14px;
+  }
 }
 /* TV: sofa-size text, and the current row as a white bar with black content. */
 html.jellyflix.layout-tv.amb-in-player .actionSheet.opened .actionSheetMenuItem {

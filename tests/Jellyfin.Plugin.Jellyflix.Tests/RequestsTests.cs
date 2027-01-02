@@ -26,6 +26,23 @@ public class RequestsTests
         }
     }
 
+    [Theory]
+    [InlineData("", "en,ko,cn,fr,")]
+    [InlineData("fr,en", "en,fr")]
+    [InlineData("zh", "cn")]
+    public void FilterLanguages_KeepsTheChosenOnes(string languages, string expected)
+    {
+        using var json = System.Text.Json.JsonDocument.Parse("""
+            {"results":[
+              {"id":1,"mediaType":"movie","title":"A","posterPath":"/a.jpg","originalLanguage":"en"},
+              {"id":2,"mediaType":"tv","name":"B","posterPath":"/b.jpg","originalLanguage":"ko"},
+              {"id":3,"mediaType":"movie","title":"C","posterPath":"/c.jpg","originalLanguage":"cn"},
+              {"id":4,"mediaType":"tv","name":"D","posterPath":"/d.jpg","originalLanguage":"fr"},
+              {"id":5,"mediaType":"movie","title":"E","posterPath":"/e.jpg"}]}
+            """);
+        Assert.Equal(expected, string.Join(',', RequestsChannel.FilterLanguages(SeerrClient.Parse(json.RootElement), languages).Select(t => t.Language)));
+    }
+
     [Fact]
     public void TitleKey_IsTheSameInEveryList()
     {

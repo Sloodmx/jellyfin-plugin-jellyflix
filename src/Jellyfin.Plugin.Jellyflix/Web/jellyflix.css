@@ -274,7 +274,11 @@ html.jellyflix .navMenuOption-selected {
 html.jellyflix .amb-page-enter {
   animation: amb-page-in 0.25s ease-out both;
 }
-html.jellyflix .cardImageContainer.lazy:not(.lazy-image-fadein-fast),
+/* No moving light here: it also ran on the hundreds of pictures out of the
+   screen, and kept the processor busy with nobody touching the page. */
+html.jellyflix .cardImageContainer.lazy:not(.lazy-image-fadein-fast) {
+  background-color: var(--amb-surface) !important;
+}
 html.jellyflix .amb-skeleton {
   background-color: var(--amb-surface) !important;
   background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent) !important;
@@ -881,6 +885,11 @@ html.jellyflix .itemDetailPage.amb-has-parent-logo .nameContainer .parentName {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+/* The remote must not stop on a name that is not shown. */
+html.jellyflix.layout-tv .itemDetailPage.amb-has-logo .nameContainer .parentName a,
+html.jellyflix.layout-tv .itemDetailPage.amb-has-parent-logo .nameContainer .parentName a {
+  display: none;
 }
 html.jellyflix .itemDetailPage.amb-has-parent-logo .nameContainer .itemName {
   font-size: 22px !important;

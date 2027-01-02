@@ -24,6 +24,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<AvatarGuardFilter>();
         serviceCollection.AddSingleton<KnownAddressStore>();
         serviceCollection.AddSingleton<TvStylesheetStore>();
+        serviceCollection.AddSingleton<TvLightFilter>();
         serviceCollection.AddSingleton<KnownAddressFilter>();
         serviceCollection.AddSingleton<BrandingTokenFilter>();
         serviceCollection.AddSingleton<SeriesPosterFilter>();
@@ -37,6 +38,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.Configure<MvcOptions>(options =>
         {
             options.Filters.Add<AvatarGuardFilter>();
+            options.Filters.AddService<TvLightFilter>();
             options.Filters.AddService<KnownAddressFilter>();
             options.Filters.AddService<BrandingTokenFilter>();
             options.Filters.AddService<SeriesPosterFilter>();
@@ -51,6 +53,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<RequestsChannel>();
         serviceCollection.AddSingleton<IChannel>(services => services.GetRequiredService<RequestsChannel>());
         serviceCollection.AddSingleton<RequestTitles>();
+        serviceCollection.AddHostedService<RequestsWarmup>();
+        serviceCollection.AddHostedService<ComingWarmup>();
         MediaSourceManagerProxy.Register(serviceCollection);
     }
 }

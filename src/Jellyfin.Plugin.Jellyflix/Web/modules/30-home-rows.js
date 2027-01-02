@@ -1452,12 +1452,26 @@
       });
   }
 
-  function loadComing() {
+  /* Every series of the library, the same for everyone. The server answers
+     with what it has while it still reads TMDb: ask again for the rest. */
+  function loadComing(again) {
+    again = again || 0;
     var start = ymd(new Date());
-    return json('Jellyflix/Calendar', { start: start, days: 7, filter: 'following', tzOffset: new Date().getTimezoneOffset() }).then(function (res) {
+    return json('Jellyflix/Calendar', { start: start, days: 7, filter: 'all', popular: false, tzOffset: new Date().getTimezoneOffset() }).then(function (res) {
+      if (res && res.Partial && again < 5) {
+        return loadComing(again + 1);
+      }
       var list = Array.isArray(res) ? res : ((res && (res.Items || res.Events)) || []);
+      var seen = {};
       list = list.filter(function (ev) {
-        return ev && ev.SeriesId && ev.Date;
+        if (!ev || !ev.SeriesId || !ev.Date) {
+          return false;
+        }
+        // A series can be in two libraries.
+        var key = [ev.TmdbId || ev.SeriesId, ev.SeasonNumber, ev.EpisodeNumber, ev.Date].join('|');
+        var twice = seen[key];
+        seen[key] = true;
+        return !twice;
       }).sort(function (a, b) {
         return String(a.Date).localeCompare(String(b.Date));
       });
@@ -1931,7 +1945,7 @@
         }
       }
       if (cfg.RowComing !== false) {
-        var comingRow = makeRow('coming', A.t('hrComingSoon'), loadComing, {
+        var comingRow = makeRow('coming', A.t('hrComingSoon'), function () { return loadComing(); }, {
           renderItem: comingCard,
           lastCard: A.isTv() && typeof A.openCalendar === 'function' ? seeAllCard : null
         });

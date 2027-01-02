@@ -280,6 +280,39 @@ public class TmdbUpcomingServiceTests
         Assert.Equal(4, handler.Requests.Count);
     }
 
+    [Theory]
+    [InlineData(new[] { 2024, 2025 }, new[] { 49, 50, 51 }, true)]
+    [InlineData(new[] { 1, 2025 }, new[] { 1, 2, 3 }, true)]
+    [InlineData(new[] { 49 }, new[] { 2024, 2025 }, true)]
+    [InlineData(new[] { 2024 }, new[] { 2024, 2025 }, false)]
+    [InlineData(new[] { 2 }, new[] { 1, 2, 3 }, false)]
+    [InlineData(new[] { 0 }, new[] { 1, 2 }, false)]
+    [InlineData(new int[0], new[] { 1, 2 }, false)]
+    [InlineData(new[] { 1 }, new int[0], false)]
+    public void UsesOtherNumbering_ComparesTheSeasons(int[] local, int[] remote, bool expected)
+        => Assert.Equal(expected, TmdbUpcomingService.UsesOtherNumbering(remote, local.ToDictionary(n => n, _ => new HashSet<int> { 1 })));
+
+    [Fact]
+    public async Task GetAsync_SeasonsSortedByYear_AddsNoSeasonCountedByTmdb()
+    {
+        var today = new DateTime(2026, 12, 26);
+        var tmdbId = "900004";
+        var handler = new FakeHandler(req => req.RequestUri!.AbsolutePath.EndsWith("/tv/" + tmdbId, StringComparison.Ordinal)
+            ? Json("{\"status\":\"Returning Series\",\"number_of_seasons\":51,\"seasons\":["
+                + "{\"season_number\":49,\"air_date\":\"2024-01-01\",\"episode_count\":5},"
+                + "{\"season_number\":50,\"air_date\":\"2025-01-01\",\"episode_count\":5},"
+                + "{\"season_number\":51,\"air_date\":\"2026-01-01\",\"episode_count\":5}]}")
+            : Json("{\"episodes\":[{\"episode_number\":1,\"air_date\":\"2025-01-01\"},{\"episode_number\":2,\"air_date\":\"2027-01-05\"}]}"));
+        var factory = new FakeFactory(handler);
+        var byYear = new Dictionary<int, HashSet<int>> { [2024] = [1], [2025] = [1] };
+        var counted = new Dictionary<int, HashSet<int>> { [49] = [1], [50] = [1] };
+
+        Assert.Empty(await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today, byYear));
+        Assert.Contains(
+            await TmdbUpcomingService.GetAsync(factory, Key, tmdbId, "en-US", CancellationToken.None, today, counted),
+            e => e.ParentIndexNumber == 51);
+    }
+
     [Fact]
     public async Task GetAsync_CancelledCallerDoesNotKillSharedFetch()
     {

@@ -34,6 +34,7 @@ public class RequestsChannel : IChannel
     internal const string Mine = "mine";
 
     private const int Pages = 3;
+    private const int PageSize = 20;
 
     // Folder id, Seerr list, English and French names.
     private static readonly (string Id, string Path, string English, string French)[] Lists =
@@ -85,13 +86,23 @@ public class RequestsChannel : IChannel
     public string Description => IsFrench ? "Demandez un film ou une série." : "Request a movie or a series.";
 
     /// <inheritdoc />
-    public string DataVersion => "2";
+    /// <remarks>
+    /// Jellyfin asks for the lists again when it changes: after each save of the
+    /// settings, since going back to a former choice would bring back its old cache.
+    /// </remarks>
+    public string DataVersion => "3-" + (Plugin.Instance is { } plugin ? File.GetLastWriteTimeUtc(plugin.ConfigurationFilePath).Ticks : 0).ToString(CultureInfo.InvariantCulture);
 
     /// <inheritdoc />
     public string HomePageUrl => string.Empty;
 
     /// <inheritdoc />
     public ChannelParentalRating ParentalRating => ChannelParentalRating.GeneralAudience;
+
+    /// <summary>Gets the id of the section in Jellyfin.</summary>
+    internal Guid Id => _library.GetNewItemId("Channel " + Name, typeof(Channel));
+
+    // Original languages of the trending titles, empty for all.
+    private static string Languages => Plugin.Instance?.Configuration.TvTrendingLanguages ?? string.Empty;
 
     internal string Language => IsFrench ? "fr" : "en";
 
@@ -178,6 +189,23 @@ public class RequestsChannel : IChannel
     /// <returns>The end, such as |movie|603.</returns>
     internal static string GetTitleKey(string id) => id[Math.Max(0, id.IndexOf('|', StringComparison.Ordinal))..];
 
+    /// <summary>
+    /// Keeps the titles made in some languages.
+    /// </summary>
+    /// <param name="titles">The titles.</param>
+    /// <param name="languages">Languages such as fr,en. Empty keeps every title.</param>
+    /// <returns>The titles left, in the same order.</returns>
+    internal static IEnumerable<SeerrClient.SeerrTitle> FilterLanguages(IEnumerable<SeerrClient.SeerrTitle> titles, string languages)
+    {
+        var wanted = languages.Split(',', StringSplitOptions.RemoveEmptyEntries);
+        return wanted.Length == 0 ? titles : titles.Where(t => wanted.Contains(t.Language switch
+        {
+            "cn" => "zh", // Cantonese on TMDb.
+            "nb" or "nn" => "no",
+            var language => language
+        }));
+    }
+
     /// <inheritdoc />
     public InternalChannelFeatures GetChannelFeatures() => new()
     {
@@ -200,7 +228,7 @@ public class RequestsChannel : IChannel
     // The channels of a user, as Jellyfin checks them.
     private bool IsAllowed(User user)
     {
-        var id = _library.GetNewItemId("Channel " + Name, typeof(Channel));
+        var id = Id;
         return user.GetPreferenceValues<Guid>(PreferenceKind.BlockedChannels) is { Length: > 0 } blocked
             ? !blocked.Contains(id)
             : user.HasPermission(PermissionKind.EnableAllChannels) || user.GetPreferenceValues<Guid>(PreferenceKind.EnabledChannels).Contains(id);
@@ -228,7 +256,10 @@ public class RequestsChannel : IChannel
             return Result([]);
         }
 
-        var titles = await _seerr.GetTitlesAsync(folder.Path, Pages, Language, cancellationToken).ConfigureAwait(false);
+        // Further down the list, so that it stays as long once filtered.
+        var languages = folder.Id == "trending" ? Languages : string.Empty;
+        var titles = await _seerr.GetTitlesAsync(folder.Path, languages.Length > 0 ? Pages * 2 : Pages, Language, cancellationToken).ConfigureAwait(false);
+        titles = FilterLanguages(titles, languages).Take(Pages * PageSize).ToList();
         string GetId(SeerrClient.SeerrTitle title) => folder.Id + (title.IsSeries ? "|tv|" : "|movie|") + title.TmdbId.ToString(CultureInfo.InvariantCulture);
         SaveRanks(folder.Id, titles.Select(GetId).Distinct(StringComparer.Ordinal).ToList());
         return Result(titles.Select((title, index) => new ChannelItemInfo

@@ -48,6 +48,8 @@ public class TvHomeRows
 
     private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, Row>> _rows = new();
     private readonly ConcurrentDictionary<(Guid User, string Key), Kept> _kept = new();
+    // Whether a user had requests last time.
+    private readonly ConcurrentDictionary<Guid, bool> _hasMine = new();
     private readonly ILibraryManager _library;
     private readonly ISimilarItemsManager _similar;
     private readonly IDtoService _dtos;
@@ -137,34 +139,33 @@ public class TvHomeRows
         var settings = Plugin.Instance!.Configuration;
         var views = new List<BaseItemDto>();
         var known = new ConcurrentDictionary<Guid, Row>();
-        foreach (var key in GetOrder(settings.RowOrder))
+
+        // All at once: Home waits for the slowest, not for each in turn.
+        var order = GetOrder(settings.RowOrder);
+        var found = await Task.WhenAll(order.Select(key => key == "latest"
+            ? Task.FromResult<IReadOnlyList<Row>>([])
+            : Task.Run(() => TryGetRowsAsync(key, settings, user, cancellationToken), cancellationToken))).ConfigureAwait(false);
+        for (var i = 0; i < order.Count; i++)
         {
-            if (key == "latest")
+            if (order[i] == "latest")
             {
                 views.AddRange(libraries);
                 continue;
             }
 
-            try
+            foreach (var row in found[i])
             {
-                foreach (var row in await GetRowsAsync(key, settings, user, cancellationToken).ConfigureAwait(false))
+                var id = GetId(row.Key);
+                known[id] = row;
+                views.Add(new BaseItemDto
                 {
-                    var id = GetId(row.Key);
-                    known[id] = row;
-                    views.Add(new BaseItemDto
-                    {
-                        Id = id,
-                        ServerId = _host.SystemId,
-                        Name = ToName(row.Title),
-                        Type = BaseItemKind.CollectionFolder,
-                        CollectionType = row.IsShows ? CollectionType.tvshows : CollectionType.movies,
-                        IsFolder = true
-                    });
-                }
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                _logger.LogWarning(ex, "Jellyflix: the {Row} row is left out of the TV home", key);
+                    Id = id,
+                    ServerId = _host.SystemId,
+                    Name = ToName(row.Title),
+                    Type = BaseItemKind.CollectionFolder,
+                    CollectionType = row.IsShows ? CollectionType.tvshows : CollectionType.movies,
+                    IsFolder = true
+                });
             }
         }
 
@@ -172,6 +173,7 @@ public class TvHomeRows
         {
             _rows.Clear();
             _kept.Clear();
+            _hasMine.Clear();
         }
 
         _rows[user.Id] = known;
@@ -193,13 +195,35 @@ public class TvHomeRows
     private static Guid GetId(string key)
         => Guid.ParseExact(string.Concat(RowPrefix, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).AsSpan(0, 32 - RowPrefix.Length)), "N");
 
+    private async Task<IReadOnlyList<Row>> TryGetRowsAsync(string key, PluginConfiguration settings, User user, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await GetRowsAsync(key, settings, user, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "Jellyflix: the {Row} row is left out of the TV home", key);
+            return [];
+        }
+    }
+
     private async Task<IReadOnlyList<Row>> GetRowsAsync(string key, PluginConfiguration settings, User user, CancellationToken cancellationToken)
     {
         switch (key)
         {
             case "requests" when settings.RowRequests && settings.TvRequests:
-                var mine = await GetMineAsync(user, cancellationToken).ConfigureAwait(false);
-                return mine.Count == 0 ? [] : [new Row(key, Text(key), true, context => GetMineAsync(user, context.HttpContext.RequestAborted))];
+                // As it was last time: the row asks Seerr for itself.
+                if (!_hasMine.TryGetValue(user.Id, out var has))
+                {
+                    has = (await GetMineAsync(user, cancellationToken).ConfigureAwait(false)).Count > 0;
+                }
+                else if (!has)
+                {
+                    _ = CheckMineAsync(user);
+                }
+
+                return !has ? [] : [new Row(key, Text(key), true, context => GetMineAsync(user, context.HttpContext.RequestAborted))];
             case "top10" when settings.ShowTop10:
                 var brand = string.IsNullOrWhiteSpace(settings.BrandName) ? _host.FriendlyName : settings.BrandName.Trim();
                 return [new Row(key, Text(key, brand), false, context => GetTop10Async(user, settings, context))];
@@ -235,11 +259,27 @@ public class TvHomeRows
         limit.CancelAfter(SimilarWait);
         try
         {
-            return await _requests.GetMineAsync(user, true, limit.Token).ConfigureAwait(false);
+            var mine = await _requests.GetMineAsync(user, true, limit.Token).ConfigureAwait(false);
+            _hasMine[user.Id] = mine.Count > 0;
+            return mine;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
+            _hasMine.TryAdd(user.Id, false);
             return [];
+        }
+    }
+
+    // For the next visit, with nobody waiting.
+    private async Task CheckMineAsync(User user)
+    {
+        try
+        {
+            _hasMine[user.Id] = (await _requests.GetMineAsync(user, true, CancellationToken.None).ConfigureAwait(false)).Count > 0;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Jellyflix: Seerr did not say what a user requested");
         }
     }
 
@@ -366,14 +406,30 @@ public class TvHomeRows
     // The title names the first candidate with enough titles like it.
     private async Task<IReadOnlyList<Row>> GetSimilarRowAsync(string key, Guid[] candidates, bool unwatched, User user, CancellationToken cancellationToken)
     {
-        foreach (var id in candidates)
+        // What is known comes first: a title watched since gets its row on the next visit.
+        bool IsKnown(Guid id) => _kept.ContainsKey((user.Id, key + id));
+        if (candidates.Length > 0 && !IsKnown(candidates[0]) && candidates.Any(IsKnown) && _library.GetItemById<BaseItem>(candidates[0], user) is { } latest)
+        {
+            _ = FindSimilarAsync(key, latest, user);
+        }
+
+        foreach (var id in candidates.OrderByDescending(IsKnown).ToList())
         {
             if (_library.GetItemById<BaseItem>(id, user) is not { } item)
             {
                 continue;
             }
 
-            if (!_kept.TryGetValue((user.Id, key + id), out var kept) || kept.Until < DateTime.UtcNow)
+            if (_kept.TryGetValue((user.Id, key + id), out var kept))
+            {
+                if (kept.Until < DateTime.UtcNow)
+                {
+                    // The old titles do for this visit.
+                    _kept[(user.Id, key + id)] = kept with { Until = DateTime.UtcNow + Keep };
+                    _ = FindSimilarAsync(key, item, user);
+                }
+            }
+            else
             {
                 // Home waits for this answer: a slow source is for the next visit.
                 var search = FindSimilarAsync(key, item, user);
@@ -431,11 +487,12 @@ public class TvHomeRows
     {
         var today = DateTime.Today;
         var answer = await Ask<JellyflixCalendarController>(context)
-            .GetCalendar(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "7", "following", null, context.HttpContext.RequestAborted)
+            .GetCalendar(today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "7", "all", null, context.HttpContext.RequestAborted, popular: false)
             .ConfigureAwait(false);
         var calendar = answer.Value ?? (answer.Result as ObjectResult)?.Value as CalendarDto;
         var cards = new List<BaseItemDto>();
-        foreach (var day in (calendar?.Items ?? []).Where(e => e.Date.Length > 0).OrderBy(e => e.Date, StringComparer.Ordinal))
+        foreach (var day in (calendar?.Items ?? []).Where(e => e.Date.Length > 0)
+            .DistinctBy(e => (e.TmdbId ?? e.SeriesId, e.SeasonNumber, e.EpisodeNumber, e.Date)).OrderBy(e => e.Date, StringComparer.Ordinal))
         {
             if (Guid.TryParse(day.SeriesId, out var id) && _library.GetItemById<Series>(id, user) is { } series)
             {
