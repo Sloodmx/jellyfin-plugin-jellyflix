@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.6.0.2] - 2027-01-02
 
 ### Fixed
 - Seerr cards, with a mouse: the summary and its shade fade in and out instead of popping up while the poster was still growing, and the Movie or Series badge stays bright.
