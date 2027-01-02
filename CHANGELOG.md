@@ -2,7 +2,7 @@
 
 All notable changes to Jellyflix. Versions follow the Jellyfin plugin format `X.Y.Z.W`.
 
-## [Unreleased]
+## [1.6.0.1] - 2027-01-02
 
 ### Added
 - TV apps: the administrator chooses the languages of the Trending list of the Requests section, in the TV tab (`TvTrendingLanguages`). Every language by default.
